@@ -288,25 +288,25 @@ export function ParentBasketView({
           }
         >
           {basket.items.map((item) => (
-            <li
-              key={item.product.id}
-              className="card-in w-[13.5rem] shrink-0 snap-start sm:w-60"
-            >
-              <Tilt>
-                <ProductCard
-                  product={item.product}
-                  variant={item.selectedVariant}
-                  badge={badgeFor(item, basket, journey.outgrown)}
-                  reason={item.reason}
-                  quantity={item.quantity}
-                  onSelectVariant={(variant) => onSelectVariant(item.product.id, variant)}
-                  onRecolor={
-                    hasColors(item) ? () => setPicking({ item, mode: 'color' }) : undefined
-                  }
-                  onSwap={() => setPicking({ item, mode: 'any' })}
-                  onRemove={() => onRemoveItem(item)}
-                />
-              </Tilt>
+            <li key={item.product.id} className="w-[13.5rem] shrink-0 snap-start sm:w-60">
+              {/* Animated inside the item: moving the item itself shifts where the rail snaps. */}
+              <div className="card-in h-full">
+                <Tilt>
+                  <ProductCard
+                    product={item.product}
+                    variant={item.selectedVariant}
+                    badge={badgeFor(item, basket, journey.outgrown)}
+                    reason={item.reason}
+                    quantity={item.quantity}
+                    onSelectVariant={(variant) => onSelectVariant(item.product.id, variant)}
+                    onRecolor={
+                      hasColors(item) ? () => setPicking({ item, mode: 'color' }) : undefined
+                    }
+                    onSwap={() => setPicking({ item, mode: 'any' })}
+                    onRemove={() => onRemoveItem(item)}
+                  />
+                </Tilt>
+              </div>
             </li>
           ))}
           <li className="w-44 shrink-0 snap-start sm:w-56">
