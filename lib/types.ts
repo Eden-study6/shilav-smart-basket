@@ -124,6 +124,8 @@ export interface Product {
   gender: Gender | null;
   garmentLength?: 'short' | 'long';
   materials: string[];
+  /** Colours and motifs named in the source text, in the chat's vocabulary. */
+  features: string[];
   /** Units in a multipack; 1 for single items. */
   packSize: number;
 }
@@ -207,7 +209,7 @@ export interface BasketItem {
   /** The milestone gap this item closes; `null` for weather- or bestseller-driven picks. */
   closesGap: ProductCategory | null;
   /** What drove the recommendation. */
-  trigger: 'milestone_gap' | 'seasonal' | 'weather' | 'size_upgrade' | 'age_fit';
+  trigger: 'milestone_gap' | 'seasonal' | 'weather' | 'size_upgrade' | 'age_fit' | 'requested';
   /** In-stock size chosen for this line; `null` when the parent must pick one. */
   selectedVariant: ProductVariant | null;
   /** True once a parent action (size override or NL swap) touched this line. */
@@ -431,43 +433,6 @@ export interface WeatherSnapshot {
 }
 
 /* -------------------------- Basket manipulation --------------------------- */
-
-/** A single change the natural-language parser made to a basket. */
-export interface BasketModification {
-  action: 'swapped' | 'removed' | 'added' | 'resized';
-  /** Product removed from the basket, when the action removed or swapped one. */
-  removedProductId?: string;
-  /** Product added to the basket, when the action added or swapped one. */
-  addedProductId?: string;
-  /** Hebrew explanation of the change, shown back to the parent as confirmation. */
-  explanation: string;
-}
-
-/** What the parser understood from a free-text Hebrew instruction. */
-export interface ParsedIntent {
-  /** Attributes the parent rejected, e.g. `['short', 'summer']`. */
-  rejected: string[];
-  /** Attributes the parent asked for instead, e.g. `['long']`. */
-  preferred: string[];
-  /** Categories the instruction targets; empty means "any category in the basket". */
-  categories: ProductCategory[];
-  /** True when the instruction only removes, with no replacement requested. */
-  removeOnly: boolean;
-}
-
-/** Outcome of `modifyBasketWithNaturalLanguage`. */
-export interface BasketModificationResult {
-  /** The updated basket. Unchanged instance-wise when nothing matched. */
-  basket: GeneratedBasket;
-  /** Every change applied, in order. */
-  modifications: BasketModification[];
-  /** What the parser extracted, exposed so the UI can show its reading. */
-  intent: ParsedIntent;
-  /** True when at least one change was applied. */
-  understood: boolean;
-  /** Hebrew message for the parent — a confirmation, or why nothing changed. */
-  message: string;
-}
 
 /** Hebrew display labels for each product category. */
 export const CATEGORY_LABELS: Record<ProductCategory, string> = {

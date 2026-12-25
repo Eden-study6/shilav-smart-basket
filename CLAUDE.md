@@ -8,6 +8,12 @@ The system takes a customer profile (baby age in months, past purchases, locatio
 personalized product basket: the items this baby needs *next*, based on developmental milestones,
 the current season/weather, and what the parent has not bought yet.
 
+### `lib/basketChat.ts`
+
+The basket chat. Rule-based Hebrew parsing (no model, no key): it adds, removes, swaps, shows options,
+changes size and undoes, always from the live catalog. Vocabulary lives in `TOPICS`, `TRAITS` and
+`lib/hebrew.ts`. When a message is unclear it must change nothing and say so.
+
 ## Language & UI
 
 - **Modern Hebrew** throughout the interface. All user-facing strings are Hebrew — no English labels

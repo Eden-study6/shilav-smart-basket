@@ -14,6 +14,7 @@ import type {
   Season,
   SizeCode,
 } from './types';
+import { featuresIn } from './hebrew';
 import { SIZE_BANDS } from './sizeBands';
 
 export const SHILAV_ORIGIN = 'https://www.shilav.co.il';
@@ -294,6 +295,7 @@ export function normalizeProduct(raw: unknown, category: ProductCategory): Produ
       ...(/כותנה/.test(text) ? ['כותנה'] : []),
       ...(/אורגני/.test(text) ? ['אורגני'] : []),
     ],
+    features: featuresIn(text),
     packSize: inferPackSize(name),
   };
 }

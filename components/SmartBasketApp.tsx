@@ -3,8 +3,16 @@
 import { useMemo, useState } from 'react';
 import { AdminDashboard } from '@/components/AdminDashboard';
 import { CatalogView } from '@/components/CatalogView';
-import { ParentBasketView, type BasketNotice } from '@/components/ParentBasketView';
+import type { ChatMessage } from '@/components/BasketChat';
+import { ParentBasketView } from '@/components/ParentBasketView';
 import { SiteHeader, type AppView } from '@/components/SiteHeader';
+import {
+  EMPTY_MEMORY,
+  addFromChat,
+  handleChatMessage,
+  type ChatMemory,
+  type ChatProduct,
+} from '@/lib/basketChat';
 import {
   approveCampaign,
   detectAllCampaigns,
@@ -14,7 +22,6 @@ import {
 } from '@/lib/campaignEngine';
 import {
   generateBasket,
-  modifyBasketWithNaturalLanguage,
   removeItem,
   replaceItem,
   selectItemVariant,
@@ -58,11 +65,12 @@ export function SmartBasketApp({
   const [editedBasket, setEditedBasket] = useState<GeneratedBasket | null>(null);
   /** Basket as it was before the last removal, for undo. */
   const [removal, setRemoval] = useState<{ name: string; before: GeneratedBasket } | null>(null);
-  const [basketNotice, setBasketNotice] = useState<BasketNotice | null>(null);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [chatMemory, setChatMemory] = useState<ChatMemory>(EMPTY_MEMORY);
   const [campaigns, setCampaigns] = useState<Campaign[]>(() =>
     detectAllCampaigns({ now: new Date(nowIso), customers, catalog }),
   );
-  const [adminNotice, setAdminNotice] = useState<BasketNotice | null>(null);
+  const [adminNotice, setAdminNotice] = useState<{ text: string; ok: boolean } | null>(null);
 
   const customer = customers.find((profile) => profile.id === activeCustomerId) ?? customers[0];
   const baseBasket = useMemo(
@@ -75,11 +83,32 @@ export function SmartBasketApp({
   const applyBasket = (next: GeneratedBasket | null) => {
     setEditedBasket(next);
     setRemoval(null);
+    setChatMemory((memory) => ({ ...memory, before: null }));
   };
 
-  const clearEdits = (notice: BasketNotice | null) => {
-    applyBasket(null);
-    setBasketNotice(notice);
+  const say = (...added: Array<Omit<ChatMessage, 'id'>>) =>
+    setMessages((current) => [
+      ...current,
+      ...added.map((message, index) => ({ ...message, id: current.length + index })),
+    ]);
+
+  const sendChat = (text: string) => {
+    const reply = handleChatMessage(
+      text,
+      { basket, catalog, gender: customer.babyGender },
+      chatMemory,
+    );
+    if (reply.basket !== basket) applyBasket(reply.basket);
+    setChatMemory(reply.memory);
+    say(
+      { from: 'parent', text },
+      { from: 'basket', text: reply.text, products: reply.products, link: reply.link },
+    );
+  };
+
+  const addOption = (option: ChatProduct) => {
+    applyBasket(addFromChat(basket, option));
+    say({ from: 'basket', text: `הוספתי לסל את ${option.product.name}.` });
   };
 
   /**
@@ -117,12 +146,14 @@ export function SmartBasketApp({
             customers={customers}
             onSelectCustomer={(id) => {
               setActiveCustomerId(id);
-              clearEdits(null);
+              applyBasket(null);
+              setMessages([]);
+              setChatMemory(EMPTY_MEMORY);
             }}
             onApplySize={(size: SizeCode) => {
               const result = updateBasketSizes(basket, size, catalog);
               applyBasket(result.basket);
-              setBasketNotice({ text: result.message, ok: true });
+              say({ from: 'basket', text: result.message });
             }}
             onSelectVariant={(productId, variant) =>
               applyBasket(selectItemVariant(basket, productId, variant))
@@ -139,13 +170,13 @@ export function SmartBasketApp({
             fullCount={baseBasket.items.length}
             catalog={catalog}
             now={now}
-            onNaturalLanguage={(query) => {
-              const result = modifyBasketWithNaturalLanguage(basket, query, catalog);
-              if (result.understood) applyBasket(result.basket);
-              setBasketNotice({ text: result.message, ok: result.understood });
+            messages={messages}
+            onSendChat={sendChat}
+            onAddOption={addOption}
+            onReset={() => {
+              applyBasket(null);
+              say({ from: 'basket', text: 'הסל חזר להמלצה המקורית.' });
             }}
-            onReset={() => clearEdits({ text: 'הסל חזר להמלצה המקורית.', ok: true })}
-            notice={basketNotice}
             isEdited={editedBasket !== null}
             fetchedAt={fetchedAt}
             failedCategories={failedCategories}

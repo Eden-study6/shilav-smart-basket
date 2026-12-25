@@ -2,7 +2,8 @@
 
 import { useState } from 'react';
 import Image from 'next/image';
-import { Check, Lightbulb, Plus, Send, ShoppingBasket } from 'lucide-react';
+import { Check, Lightbulb, Plus, ShoppingBasket } from 'lucide-react';
+import { BasketChat, type ChatMessage } from '@/components/BasketChat';
 import { BasketTotal } from '@/components/BasketTotal';
 import { CATEGORY_ICONS } from '@/components/categoryIcons';
 import { FetchedAt } from '@/components/FetchedAt';
@@ -10,6 +11,7 @@ import { GrowthPath } from '@/components/GrowthPath';
 import { JourneySection } from '@/components/JourneySection';
 import { ProductCard } from '@/components/ProductCard';
 import { SwapDialog } from '@/components/SwapDialog';
+import type { ChatProduct } from '@/lib/basketChat';
 import { getAlternatives, getMilestoneRuleForAge, getSizeBand } from '@/lib/engine';
 import { getJourney } from '@/lib/journey';
 import {
@@ -25,12 +27,6 @@ import {
   type SizeCode,
 } from '@/lib/types';
 import { cn } from '@/lib/utils';
-
-/** Feedback from the last basket manipulation, shown under the controls. */
-export interface BasketNotice {
-  text: string;
-  ok: boolean;
-}
 
 interface ParentBasketViewProps {
   basket: GeneratedBasket;
@@ -49,9 +45,10 @@ interface ParentBasketViewProps {
   /** Live products, for finding alternatives. */
   catalog: Product[];
   now: Date;
-  onNaturalLanguage: (query: string) => void;
+  messages: ChatMessage[];
+  onSendChat: (text: string) => void;
+  onAddOption: (option: ChatProduct) => void;
   onReset: () => void;
-  notice: BasketNotice | null;
   /** True once the parent edited the basket, enabling the reset affordance. */
   isEdited: boolean;
   fetchedAt: string;
@@ -65,16 +62,7 @@ const TRIGGERS: Record<BasketItem['trigger'], { label: string; className: string
   size_upgrade: { label: 'עלייה במידה', className: 'bg-blush text-brand-dark' },
   weather: { label: 'מזג אוויר', className: 'bg-mint text-ink' },
   age_fit: { label: 'מתאים לגיל', className: 'bg-sand text-ink' },
-};
-
-/** Ready-made requests, in words the basket parser understands. */
-const REMOVE_PHRASES: Partial<Record<ProductCategory, string>> = {
-  hat_accessories: 'בלי כובע',
-  bath_care: 'בלי מגבת',
-  outerwear: 'בלי מעיל',
-  sleep_sack: 'בלי שק שינה',
-  bodysuit: 'בלי בגד גוף',
-  footie: 'בלי אוברול',
+  requested: { label: 'לבקשתכם', className: 'bg-mint text-ink' },
 };
 
 const PROFILE_COLORS = ['bg-blush', 'bg-mint', 'bg-sand'];
@@ -93,22 +81,19 @@ export function ParentBasketView({
   fullCount,
   catalog,
   now,
-  onNaturalLanguage,
+  messages,
+  onSendChat,
+  onAddOption,
   onReset,
-  notice,
   isEdited,
   fetchedAt,
   failedCategories,
 }: ParentBasketViewProps) {
-  const [query, setQuery] = useState('');
   const [swapping, setSwapping] = useState<BasketItem | null>(null);
   const journey = getJourney(customer, basket, now);
   const rule = getMilestoneRuleForAge(customer.babyAgeMonths);
   const inBasket = new Set(basket.items.map((item) => item.product.category));
   const missing = new Set(basket.gapCategories);
-  const suggestions = basket.items
-    .flatMap((item) => REMOVE_PHRASES[item.product.category] ?? [])
-    .slice(0, 3);
   const itemsKey = basket.items
     .map((item) => `${item.product.id}:${item.selectedVariant?.id ?? ''}`)
     .join('|');
@@ -248,74 +233,15 @@ export function ParentBasketView({
           </p>
         </section>
 
-        <section aria-labelledby="edit-title" className="rounded-panel bg-white p-6 sm:p-8">
-          <h2 id="edit-title" className="text-xl font-bold">
-            רוצים לשנות משהו?
-          </h2>
-          <form
-            onSubmit={(event) => {
-              event.preventDefault();
-              if (!query.trim()) return;
-              onNaturalLanguage(query.trim());
-              setQuery('');
-            }}
-          >
-            <label className="mt-2 block text-base" htmlFor="nl-input">
-              כתבו במילים שלכם, ונעדכן את הסל.
-            </label>
-            <div className="mt-4 flex rounded-full border border-control bg-white p-1 focus-within:border-brand focus-within:ring-2 focus-within:ring-brand">
-              <input
-                id="nl-input"
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                placeholder="מעדיפה מכנסיים ארוכים"
-                className="min-h-11 min-w-0 flex-1 rounded-full bg-transparent px-4 text-base outline-none"
-              />
-              <button
-                type="submit"
-                aria-label="עדכון הסל"
-                className="grid size-11 shrink-0 place-items-center rounded-full bg-brand text-white hover:bg-brand-dark"
-              >
-                <Send className="size-4 rtl:-scale-x-100" aria-hidden />
-              </button>
-            </div>
-          </form>
-          {suggestions.length > 0 && (
-            <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label="בקשות מוכנות">
-              {suggestions.map((phrase) => (
-                <button
-                  key={phrase}
-                  type="button"
-                  onClick={() => onNaturalLanguage(phrase)}
-                  className="min-h-11 rounded-full bg-sand px-4 text-sm font-bold transition-colors hover:bg-blush"
-                >
-                  {phrase}
-                </button>
-              ))}
-            </div>
-          )}
-          <div aria-live="polite">
-            {notice && (
-              <p
-                className={cn(
-                  'mt-4 rounded-3xl px-5 py-3.5 text-sm leading-relaxed',
-                  notice.ok ? 'bg-mint' : 'bg-blush',
-                )}
-              >
-                {notice.text}
-              </p>
-            )}
-          </div>
-          {isEdited && (
-            <button
-              type="button"
-              onClick={onReset}
-              className="mt-3 min-h-11 rounded-full px-2 text-sm font-bold text-brand underline underline-offset-4"
-            >
-              חזרה להמלצה המקורית
-            </button>
-          )}
-        </section>
+        <BasketChat
+          babyName={customer.babyName}
+          basket={basket}
+          messages={messages}
+          onSend={onSendChat}
+          onAddOption={onAddOption}
+          isEdited={isEdited}
+          onReset={onReset}
+        />
       </div>
 
       {/* ------------------------------ Items ------------------------------ */}

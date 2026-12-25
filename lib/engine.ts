@@ -17,13 +17,10 @@ import {
   SIZE_ORDER,
   STAGE_LABELS,
   type BasketItem,
-  type BasketModification,
-  type BasketModificationResult,
   type CustomerProfile,
   type GeneratedBasket,
   type GrowthProjection,
   type MilestoneRule,
-  type ParsedIntent,
   type Product,
   type ProductVariant,
   type ProductCategory,
@@ -154,7 +151,7 @@ export function getCurrentSeason(date: Date = new Date()): Season {
 }
 
 /** How well a product's season fits the season we are buying for. */
-function seasonFit(
+export function seasonFit(
   productSeason: Season | null,
   target: Season,
 ): 'match' | 'neutral' | 'clash' {
@@ -404,7 +401,7 @@ const WEIGHTS = {
  * allowed and labelled in the UI, except for toys: small parts make "unknown"
  * unsafe, and buying ahead of the stated age is not offered either.
  */
-function fitsAgeWindow(product: Product, ageMonths: number): boolean {
+export function fitsAgeWindow(product: Product, ageMonths: number): boolean {
   if (SIZED_CATEGORIES.has(product.category)) return true;
   const isToy = product.category === 'toys_development';
   if (!product.ageRange) return !isToy;
@@ -415,7 +412,7 @@ function fitsAgeWindow(product: Product, ageMonths: number): boolean {
   );
 }
 
-const fitsGender = (product: Product, babyGender: Product['gender']): boolean =>
+export const fitsGender = (product: Product, babyGender: Product['gender']): boolean =>
   product.gender === null ||
   product.gender === 'unisex' ||
   babyGender === 'unisex' ||
@@ -425,7 +422,7 @@ const fitsGender = (product: Product, babyGender: Product['gender']): boolean =>
  * The size to put in the basket. `null` with `orderable: true` means the parent
  * has to choose (shoe sizes); `orderable: false` means nothing in stock fits.
  */
-function chooseVariant(
+export function chooseVariant(
   product: Product,
   size: SizeCode,
 ): { orderable: boolean; variant: ProductVariant | null } {
@@ -899,307 +896,5 @@ export function updateBasketSizes(
       ...(swapped.length > 0 ? [`הוחלפו כי המידה אזלה: ${swapped.join(', ')}.`] : []),
       ...(removed.length > 0 ? [`הוסרו כי אין חלופה במלאי: ${removed.join(', ')}.`] : []),
     ].join(' '),
-  };
-}
-
-/* ------------------------ Natural-language modification ------------------- */
-
-/** Attributes the parser understands, and the Hebrew stems that signal them. */
-const ATTRIBUTE_LEXICON: Array<{ attribute: string; stems: string[] }> = [
-  { attribute: 'short', stems: ['קצר'] },
-  { attribute: 'long', stems: ['ארוך', 'ארוכ'] },
-  { attribute: 'summer', stems: ['קיץ', 'קיצי'] },
-  { attribute: 'winter', stems: ['חורף', 'חמים', 'מחמם'] },
-  { attribute: 'organic', stems: ['אורגני'] },
-  { attribute: 'cotton', stems: ['כותנה'] },
-];
-
-/** Hebrew stems that identify a product category. Longest stem wins. */
-const CATEGORY_LEXICON: Array<{ category: ProductCategory; stems: string[] }> = [
-  { category: 'bodysuit', stems: ['בגד גוף', 'בגדי גוף'] },
-  { category: 'footie', stems: ['אוברול', 'סרבל', 'רגליות'] },
-  { category: 'crawling_pants', stems: ['מכנס', 'טרנינג', 'לגינגס'] },
-  { category: 'sleep_sack', stems: ['שק שינה', 'שקי שינה'] },
-  { category: 'feeding_set', stems: ['האכלה', 'גמילה', 'סינר', 'כוס', 'כלי אוכל'] },
-  { category: 'outerwear', stems: ['מעיל', "ז'קט", 'סוודר', 'הלבשה עליונה'] },
-  { category: 'hat_accessories', stems: ['כובע'] },
-  { category: 'socks_shoes', stems: ['גרב'] },
-  { category: 'first_walk', stems: ['נעל'] },
-  { category: 'bath_care', stems: ['מגבת', 'רחצה'] },
-  { category: 'bedding', stems: ['שמיכ', 'מצע', 'חיתול'] },
-  { category: 'toys_development', stems: ['צעצוע', 'קובי'] },
-];
-
-const REJECTION_MARKERS = [
-  'לא רוצה',
-  'לא רוצים',
-  'לא צריך',
-  'לא צריכה',
-  'לא מעוניין',
-  'לא מתאים',
-  'להוריד',
-  'תוריד',
-  'תורידי',
-  'להסיר',
-  'בלי',
-  'מיותר',
-];
-
-const PREFERENCE_MARKERS = [
-  'מעדיפה',
-  'מעדיף',
-  'במקום',
-  'תוסיף',
-  'תוסיפי',
-  'אשמח',
-  'עדיף',
-  'רוצה דווקא',
-];
-
-/** Attribute pairs the parser can flip when only one side is stated. */
-const OPPOSITE_ATTRIBUTE: Record<string, string> = {
-  short: 'long',
-  long: 'short',
-  summer: 'winter',
-  winter: 'summer',
-};
-
-/**
- * Hebrew final letters (ך ם ן ף ץ) appear only at the end of a word, so the stem
- * "חורף" never substring-matches "חורפיים". Folding finals to their base form
- * lets one stem cover every inflection of a word.
- */
-const foldFinals = (text: string): string =>
-  text
-    .replace(/\u05da/g, '\u05db')
-    .replace(/\u05dd/g, '\u05de')
-    .replace(/\u05df/g, '\u05e0')
-    .replace(/\u05e3/g, '\u05e4')
-    .replace(/\u05e5/g, '\u05e6');
-
-const containsAny = (text: string, needles: string[]): boolean => {
-  const haystack = foldFinals(text);
-  return needles.some((needle) => haystack.includes(foldFinals(needle)));
-};
-
-const attributesIn = (text: string): string[] =>
-  ATTRIBUTE_LEXICON.filter((entry) => containsAny(text, entry.stems)).map(
-    (entry) => entry.attribute,
-  );
-
-const categoriesIn = (text: string): ProductCategory[] =>
-  CATEGORY_LEXICON.filter((entry) => containsAny(text, entry.stems)).map(
-    (entry) => entry.category,
-  );
-
-/** Does a product carry this attribute? */
-function productHasAttribute(product: Product, attribute: string): boolean {
-  switch (attribute) {
-    case 'short':
-    case 'long':
-      return product.garmentLength === attribute;
-    case 'summer':
-    case 'winter':
-      return product.season === attribute;
-    default: {
-      const entry = ATTRIBUTE_LEXICON.find((item) => item.attribute === attribute);
-      if (!entry) return false;
-      const haystack = `${product.name} ${product.materials.join(' ')}`;
-      return containsAny(haystack, entry.stems);
-    }
-  }
-}
-
-/**
- * Parse a short Hebrew instruction into rejected/preferred attributes.
- *
- * Deliberately rule-based rather than model-backed: the vocabulary of basket
- * edits is small and closed, and a lexicon keeps the engine pure, offline and
- * deterministic. Clauses are split on commas and on "אבל"/"אלא", then each
- * clause is classified as a rejection or a preference by its marker phrase.
- */
-export function parseBasketInstruction(query: string): ParsedIntent {
-  const normalized = query.replace(/[.!?;:]/g, ' ').replace(/\s+/g, ' ').trim();
-  const clauses = normalized
-    .split(/,| אבל | אלא /)
-    .map((clause) => clause.trim())
-    .filter(Boolean);
-
-  const rejected = new Set<string>();
-  const preferred = new Set<string>();
-  const categories = new Set<ProductCategory>();
-  let sawPreferenceMarker = false;
-
-  for (const clause of clauses) {
-    categoriesIn(clause).forEach((category) => categories.add(category));
-    const attributes = attributesIn(clause);
-    const isRejection = containsAny(clause, REJECTION_MARKERS);
-    const isPreference = containsAny(clause, PREFERENCE_MARKERS);
-    if (isPreference) sawPreferenceMarker = true;
-
-    if (isRejection && !isPreference) {
-      attributes.forEach((attribute) => rejected.add(attribute));
-    } else if (isPreference && !isRejection) {
-      attributes.forEach((attribute) => preferred.add(attribute));
-    } else if (isRejection && isPreference) {
-      // "לא רוצה קצר אלא ארוך" inside one clause: first attribute is the reject.
-      attributes.forEach((attribute, index) =>
-        index === 0 ? rejected.add(attribute) : preferred.add(attribute),
-      );
-    }
-  }
-
-  // A stated preference implies rejecting its opposite, and vice versa.
-  for (const attribute of preferred) {
-    const opposite = OPPOSITE_ATTRIBUTE[attribute];
-    if (opposite && !preferred.has(opposite)) rejected.add(opposite);
-  }
-  if (preferred.size === 0 && sawPreferenceMarker) {
-    for (const attribute of rejected) {
-      const opposite = OPPOSITE_ATTRIBUTE[attribute];
-      if (opposite && !rejected.has(opposite)) preferred.add(opposite);
-    }
-  }
-  for (const attribute of preferred) rejected.delete(attribute);
-
-  return {
-    rejected: [...rejected],
-    preferred: [...preferred],
-    categories: [...categories],
-    removeOnly: preferred.size === 0,
-  };
-}
-
-/** Pick the best catalog replacement for an item the parent rejected. */
-function findReplacement(
-  removed: BasketItem,
-  intent: ParsedIntent,
-  basket: GeneratedBasket,
-  catalog: Product[],
-): Product | undefined {
-  const inBasket = new Set([
-    ...basket.items.map((item) => item.product.id),
-    ...basket.secondarySuggestions.map((item) => item.product.id),
-  ]);
-
-  return catalog
-    .filter(
-      (product) =>
-        product.id !== removed.product.id &&
-        product.category === removed.product.category &&
-        product.available &&
-        chooseVariant(product, basket.targetSize).orderable &&
-        fitsGender(product, removed.product.gender) &&
-        !inBasket.has(product.id) &&
-        fitsAgeWindow(product, basket.babyAgeMonths) &&
-        intent.preferred.every((attribute) => productHasAttribute(product, attribute)) &&
-        !intent.rejected.some((attribute) => productHasAttribute(product, attribute)),
-    )
-    .sort((a, b) => {
-      const seasonRank = (product: Product) =>
-        seasonFit(product.season, basket.season) === 'match' ? 0 : 1;
-      return (
-        seasonRank(a) - seasonRank(b) ||
-        a.id.localeCompare(b.id)
-      );
-    })[0];
-}
-
-/**
- * Apply a free-text Hebrew instruction to a basket.
- *
- * Example: "לא רוצה מכנסיים קצרים לקיץ, מעדיפה ארוכים" removes the short summer
- * pants and swaps in the best long-legged alternative from the same category.
- * Pure: returns a new basket alongside a description of every change.
- */
-export function modifyBasketWithNaturalLanguage(
-  basket: GeneratedBasket,
-  query: string,
-  catalog: Product[],
-): BasketModificationResult {
-  const intent = parseBasketInstruction(query);
-  const modifications: BasketModification[] = [];
-
-  const inTargetCategory = (item: BasketItem) =>
-    intent.categories.length === 0 || intent.categories.includes(item.product.category);
-
-  const categoryScoped = basket.items.filter(inTargetCategory);
-
-  // Prefer lines that match every rejected attribute; fall back to any match.
-  let doomed = categoryScoped.filter(
-    (item) =>
-      intent.rejected.length > 0 &&
-      intent.rejected.every((attribute) => productHasAttribute(item.product, attribute)),
-  );
-  if (doomed.length === 0 && intent.rejected.length > 0) {
-    doomed = categoryScoped.filter((item) =>
-      intent.rejected.some((attribute) => productHasAttribute(item.product, attribute)),
-    );
-  }
-  // "תורידי את המכנסיים" — a category with no attributes at all.
-  if (doomed.length === 0 && intent.rejected.length === 0 && intent.categories.length > 0) {
-    doomed = categoryScoped;
-  }
-
-  const doomedIds = new Set(doomed.map((item) => item.product.id));
-  let items = basket.items.filter((item) => !doomedIds.has(item.product.id));
-
-  for (const removed of doomed) {
-    const replacement = intent.removeOnly
-      ? undefined
-      : findReplacement(removed, intent, { ...basket, items }, catalog);
-
-    if (!replacement) {
-      modifications.push({
-        action: 'removed',
-        removedProductId: removed.product.id,
-        explanation: `הסרנו מהסל: ${removed.product.name}.`,
-      });
-      continue;
-    }
-
-    const tone = getToneForAge(basket.babyAgeMonths);
-    items = [
-      ...items,
-      {
-        product: replacement,
-        quantity: quantityFor(replacement, removed.quantity * removed.product.packSize),
-        score: removed.score,
-        reason: `${buildReason({
-          product: replacement,
-          tone,
-          trigger: removed.trigger,
-          gap: undefined,
-          growth: basket.growth,
-          season: basket.season,
-        })} החלפנו לבקשתכם את «${removed.product.name}».`,
-        closesGap: removed.closesGap,
-        trigger: removed.trigger,
-        selectedVariant: chooseVariant(replacement, basket.targetSize).variant,
-        parentAdjusted: true,
-      },
-    ];
-
-    modifications.push({
-      action: 'swapped',
-      removedProductId: removed.product.id,
-      addedProductId: replacement.id,
-      explanation: `החלפנו «${removed.product.name}» ב«${replacement.name}».`,
-    });
-  }
-
-  const understood = modifications.length > 0;
-  const message = understood
-    ? `עדכנו את הסל: ${modifications.map((change) => change.explanation).join(' ')}`
-    : intent.rejected.length === 0 && intent.categories.length === 0
-      ? 'לא הצלחנו להבין את הבקשה. אפשר לנסח למשל: "לא רוצה מכנסיים קצרים, מעדיפה ארוכים".'
-      : 'לא נמצאו בסל פריטים שתואמים לבקשה, ולכן הסל נשאר ללא שינוי.';
-
-  return {
-    basket: understood ? withRecalculatedTotals({ ...basket, items }) : basket,
-    modifications,
-    intent,
-    understood,
-    message,
   };
 }
