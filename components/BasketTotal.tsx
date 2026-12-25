@@ -91,7 +91,7 @@ export function BasketTotal({ basket }: { basket: GeneratedBasket }) {
   return (
     <section
       aria-label="סיכום הסל"
-      className="sticky bottom-3 z-30 mx-auto max-w-3xl rounded-[2rem] bg-white p-3 shadow-[0_12px_32px_-8px_rgba(139,21,56,0.35)] ring-1 ring-blush"
+      className="sticky bottom-3 z-30 mx-auto max-w-3xl rounded-[2rem] bg-white p-3 shadow-[0_12px_32px_-8px_rgba(154,27,59,0.35)] ring-1 ring-blush"
     >
       <div role="status">
         {outcome && (
@@ -145,7 +145,7 @@ export function BasketTotal({ basket }: { basket: GeneratedBasket }) {
             type="button"
             onClick={() => run('verify')}
             disabled={running !== null}
-            className="flex min-h-12 items-center justify-center gap-2 rounded-full bg-blush px-4 text-sm font-bold text-brand-dark transition-colors hover:bg-stone disabled:opacity-70"
+            className="flex min-h-12 items-center justify-center gap-2 rounded-full bg-blush px-4 text-sm font-bold text-brand transition-colors hover:bg-stone disabled:opacity-70"
           >
             <RefreshCw
               className={cn('hidden size-4 sm:block', running === 'verify' && 'animate-spin')}

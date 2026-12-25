@@ -6,7 +6,7 @@ import { CampaignReview, type CampaignActions } from '@/components/admin/Campaig
 import { FamiliesPanel } from '@/components/admin/FamiliesPanel';
 import { PromotionsPanel } from '@/components/admin/PromotionsPanel';
 import { SiteOnPhone } from '@/components/admin/SiteOnPhone';
-import { generateBasket } from '@/lib/engine';
+import { generateBasket, getCurrentSeason } from '@/lib/engine';
 import type { Promotion } from '@/lib/promotions';
 import type { Campaign, CustomerProfile, GeneratedBasket, Product } from '@/lib/types';
 import { cn, formatRoundPrice } from '@/lib/utils';
@@ -58,8 +58,8 @@ export function AdminDashboard({
     .reduce((sum, campaign) => sum + campaign.audience.projectedRevenue, 0);
 
   return (
-    <div className="space-y-6">
-      <section className="grid items-center gap-x-10 gap-y-5 rounded-panel bg-blush px-6 py-6 sm:px-10 md:grid-cols-[1.2fr_1fr] md:py-8">
+    <div className="space-y-6" data-season={getCurrentSeason(now)}>
+      <section className="grid items-center gap-x-10 gap-y-5 rounded-panel bg-rose px-6 py-6 sm:px-10 md:grid-cols-[1.2fr_1fr] md:py-8">
         <div>
           <h1 className="text-3xl font-bold leading-[1.1] sm:text-5xl">הם גדלים כל כך מהר</h1>
           <p className="mt-3 max-w-md text-base leading-relaxed sm:text-lg">

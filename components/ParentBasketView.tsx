@@ -74,11 +74,11 @@ const EMPHASIS = 'bg-badge text-badge-ink';
 const QUIET = 'bg-badge-quiet text-badge-quiet-ink';
 
 const LABELS: Record<BasketItem['trigger'], { label: string; className: string }> = {
-  milestone_gap: { label: 'לגיל הזה', className: EMPHASIS },
+  milestone_gap: { label: 'לגיל הזה', className: QUIET },
   seasonal: { label: 'לעונה', className: EMPHASIS },
   size_upgrade: { label: 'מידה חדשה', className: EMPHASIS },
   weather: { label: 'מזג אוויר', className: EMPHASIS },
-  age_fit: { label: 'לגיל הזה', className: EMPHASIS },
+  age_fit: { label: 'לגיל הזה', className: QUIET },
   requested: { label: 'הוספתם', className: QUIET },
   essential: { label: 'תמיד צריך', className: QUIET },
 };
@@ -138,7 +138,7 @@ export function ParentBasketView({
     .join('|');
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6" data-season={basket.season}>
       {/* ----------------------- Demo profile picker ----------------------- */}
       <div role="group" aria-label="בחירת פרופיל להדגמה">
         <div className="-mx-4 flex gap-2 overflow-x-auto px-4 py-1">
@@ -182,7 +182,7 @@ export function ParentBasketView({
             {customer.name.split(' ')[0]}, איך הזמן טס{' '}
             <span className="ms-1 inline-block">❤️</span>
           </p>
-          <h1 className="mt-1 text-3xl font-bold leading-[1.1] text-brand sm:text-5xl">
+          <h1 className="mt-1 text-3xl font-bold leading-[1.1] sm:text-5xl">
             הסל של {customer.babyName}
           </h1>
         </div>
@@ -217,7 +217,7 @@ export function ParentBasketView({
       {/* ------------------------------ Items ------------------------------ */}
       <section
         aria-labelledby="items-title"
-        className="rounded-panel bg-powder px-5 py-6 sm:px-8"
+        className="rounded-panel bg-cream px-5 py-6 sm:px-8"
       >
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1">
           <h2 id="items-title" className="text-2xl font-bold sm:text-3xl">

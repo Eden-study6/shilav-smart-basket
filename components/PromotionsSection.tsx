@@ -40,7 +40,7 @@ export function PromotionsSection({
   if (shown.length === 0) return null;
 
   return (
-    <section aria-labelledby="deals-title" className="rounded-panel bg-blush px-5 py-6 sm:px-8">
+    <section aria-labelledby="deals-title" className="rounded-panel bg-rose px-5 py-6 sm:px-8">
       <h2 id="deals-title" className="text-xl font-bold sm:text-2xl">
         מבצעים של שילב במידה של {customer.babyName}
       </h2>

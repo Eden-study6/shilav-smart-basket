@@ -10,11 +10,14 @@ function Change({
   from,
   to,
   isSmall,
+  isSeason = false,
 }: {
   label: string;
   from: ReactNode;
   to: ReactNode;
   isSmall: boolean;
+  /** The season wears its own colour; a size goes from it to the brand. */
+  isSeason?: boolean;
 }) {
   const pill = cn(
     'flex items-center gap-1.5 rounded-full font-display font-bold',
@@ -25,11 +28,27 @@ function Change({
       <span className="sr-only">{label}: </span>
       {from && (
         <>
-          <span className={cn(pill, 'bg-white ring-1 ring-inset ring-line')}>{from}</span>
+          <span
+            className={cn(
+              pill,
+              'ring-1 ring-inset',
+              isSeason ? 'bg-white ring-line' : 'bg-season ring-season-line',
+            )}
+          >
+            {from}
+          </span>
           <ArrowLeft className="size-4 text-brand" aria-label="ועכשיו" />
         </>
       )}
-      <span className={cn(pill, 'bg-brand text-white', !isSmall && 'size-ball')}>{to}</span>
+      <span
+        className={cn(
+          pill,
+          isSeason ? 'bg-season ring-1 ring-inset ring-season-line' : 'bg-brand text-white',
+          !isSmall && !isSeason && 'size-ball',
+        )}
+      >
+        {to}
+      </span>
     </span>
   );
 }
@@ -75,6 +94,7 @@ export function SeasonChange({
   return (
     <Change
       label="עונה"
+      isSeason
       isSmall={isSmall}
       from={
         from && (

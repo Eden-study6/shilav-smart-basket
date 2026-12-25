@@ -1,41 +1,53 @@
 @import "tailwindcss";
 
 /**
- * Deep burgundy on warm white, rose, powder pink and warm stone. Shapes are round throughout:
- * circles for people and sizes, pills for actions, large soft corners for panels.
+ * Rich burgundy as the anchor, over quiet neutrals that leave the colour to the product
+ * photos. Shapes are round throughout: circles for people and sizes, pills for actions,
+ * large soft corners for panels.
  */
 @theme {
-  --color-brand: #8b1538;
-  --color-brand-dark: #70102d;
+  --color-brand: #9a1b3b;
+  --color-brand-dark: #7d142f;
   --color-brand-tint: #fcf5f6;
 
   --color-page: #fffaf8;
-  /* The opening banner, then the lighter powder of the basket below it. */
-  --color-rose: #f5dce2;
-  --color-powder: #faf0f2;
-  --color-powder-line: #ead6db;
-  --color-blush: #f8e9ec;
-  --color-cream: #f7f5f2;
-  --color-stone: #ece8e4;
-  --color-line: #ece8e4;
+  /* Banners, then the softer pink of secondary buttons. */
+  --color-rose: #f8e9ec;
+  --color-blush: #fcecef;
+  --color-cream: #f8f7f5;
+  --color-stone: #eceae6;
+  --color-line: #e6dfd6;
 
-  --color-ink: #2c2627;
+  --color-ink: #242220;
   /* Secondary text; above 4.5:1 on every surface here. */
-  --color-ink-muted: #6b6163;
+  --color-ink-muted: #5c5753;
   /* Form-control borders need 3:1 against white and cream. */
   --color-control: #8a7f7b;
 
   /* Badges come in two levels only. */
-  --color-badge: #f3d8de;
-  --color-badge-ink: #7d1332;
-  --color-badge-quiet: #ece8e4;
-  --color-badge-quiet-ink: #524b47;
+  --color-badge: #fcecef;
+  --color-badge-ink: #9a1b3b;
+  --color-badge-quiet: #eceae6;
+  --color-badge-quiet-ink: #4f4b47;
+
+  /* What the season changed, and nothing else. Winter here; other seasons below. */
+  --color-season: #dde7ee;
+  --color-season-line: #c4d4df;
 
   --font-sans: var(--font-assistant), "Assistant", system-ui, sans-serif;
   --font-display: var(--font-rubik), "Rubik", var(--font-sans);
 
   --radius-card: 1.5rem;
   --radius-panel: 2.25rem;
+}
+
+[data-season='summer'] {
+  --color-season: #f7ecd3;
+  --color-season-line: #e6d3a8;
+}
+[data-season='transitional'] {
+  --color-season: #f0e6da;
+  --color-season-line: #dccbb6;
 }
 
 body {
@@ -93,7 +105,7 @@ summary {
   border-radius: 999px 999px 1.25rem 1.25rem;
   background: #fff;
   outline: 0.3rem solid #fff;
-  box-shadow: 0 1.5rem 2.25rem -1.1rem rgb(139 21 56 / 0.45);
+  box-shadow: 0 1.5rem 2.25rem -1.1rem rgb(154 27 59 / 0.45);
   transition:
     transform 1.3s cubic-bezier(0.45, 0, 0.15, 1),
     opacity 1.3s ease;
@@ -158,7 +170,7 @@ summary {
 @media (hover: hover) and (pointer: fine) {
   .tilt:hover {
     transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
-    box-shadow: 0 24px 40px -22px rgb(139 21 56 / 0.45);
+    box-shadow: 0 24px 40px -22px rgb(154 27 59 / 0.45);
   }
   .tilt:hover::after {
     opacity: 1;
@@ -182,7 +194,7 @@ summary {
   box-shadow:
     inset 0 2px 3px rgb(255 255 255 / 0.35),
     inset 0 -3px 5px rgb(0 0 0 / 0.4),
-    0 30px 45px -22px rgb(139 21 56 / 0.55);
+    0 30px 45px -22px rgb(154 27 59 / 0.55);
 }
 
 /* Size path: glossy balls. The highlight stays off the number in the middle. */

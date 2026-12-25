@@ -112,7 +112,7 @@ export function GrowthPath({
                 className="group relative flex shrink-0 flex-col items-center rounded-3xl"
               >
                 {isNow && (
-                  <span className="absolute -top-8 rounded-full bg-stone px-3 py-0.5 text-xs font-bold">
+                  <span className="absolute -top-8 rounded-full bg-season px-3 py-0.5 ring-1 ring-inset ring-season-line text-xs font-bold">
                     עכשיו
                   </span>
                 )}
@@ -129,7 +129,7 @@ export function GrowthPath({
                     isTarget
                       ? 'bg-brand text-white'
                       : isOwned || isNow
-                        ? 'bg-stone text-ink group-hover:bg-blush'
+                        ? 'bg-season text-ink group-hover:bg-blush'
                         : 'bg-cream text-ink group-hover:bg-blush',
                   )}
                 >

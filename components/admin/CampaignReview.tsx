@@ -227,7 +227,7 @@ export function CampaignReview({
 
       <section
         aria-label="החלטה על הקמפיין"
-        className="sticky bottom-3 z-30 mx-auto max-w-3xl rounded-[2rem] bg-white p-3 shadow-[0_12px_32px_-8px_rgba(139,21,56,0.35)] ring-1 ring-blush"
+        className="sticky bottom-3 z-30 mx-auto max-w-3xl rounded-[2rem] bg-white p-3 shadow-[0_12px_32px_-8px_rgba(154,27,59,0.35)] ring-1 ring-blush"
       >
         {blockers.length > 0 && (
           <p className="flex items-start gap-2 px-3 pb-3 text-sm">

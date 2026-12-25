@@ -14,9 +14,7 @@ export function SeasonScene({ season }: { season: Season }) {
         <Icon
           key={index}
           className={
-            season === 'winter'
-              ? 'season-flake text-powder-line'
-              : 'season-flake text-[#d9a273]'
+            season === 'winter' ? 'season-flake text-white' : 'season-flake text-[#d9a273]'
           }
           style={
             {

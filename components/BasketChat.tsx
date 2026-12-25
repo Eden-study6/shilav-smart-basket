@@ -49,7 +49,7 @@ export function BasketChat({
       role="dialog"
       aria-labelledby="chat-title"
       onKeyDown={(event) => event.key === 'Escape' && onClose()}
-      className="chat-in fixed inset-x-3 bottom-3 z-50 flex h-[min(34rem,85dvh)] flex-col overflow-hidden rounded-panel bg-white shadow-[0_24px_60px_-12px_rgba(139,21,56,0.5)] ring-1 ring-blush sm:inset-x-auto sm:end-6 sm:bottom-6 sm:w-[25rem]"
+      className="chat-in fixed inset-x-3 bottom-3 z-50 flex h-[min(34rem,85dvh)] flex-col overflow-hidden rounded-panel bg-white shadow-[0_24px_60px_-12px_rgba(154,27,59,0.5)] ring-1 ring-blush sm:inset-x-auto sm:end-6 sm:bottom-6 sm:w-[25rem]"
     >
       <div className="flex items-center justify-between gap-3 bg-brand py-2.5 pe-3 ps-6 text-white">
         <h2 id="chat-title" className="text-lg font-bold">
