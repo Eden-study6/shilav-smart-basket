@@ -14,6 +14,18 @@ The basket chat. Rule-based Hebrew parsing (no model, no key): it adds, removes,
 changes size and undoes, always from the live catalog. Vocabulary lives in `TOPICS`, `TRAITS` and
 `lib/hebrew.ts`. When a message is unclear it must change nothing and say so.
 
+## Sales rules
+
+- This is a shop: copy invites the next purchase. No lines that talk the parent out of buying, and no
+  "cheaper" prompts. The chat still answers a price request when the parent makes one.
+- Every basket ends with the essentials Shilav stocks (`ESSENTIALS`: diapers, wipes).
+- Stay truthful: no invented urgency, stock, ratings or prices, and keep the safety and size notes.
+
+## Children's pictures
+
+`components/KidPortrait.tsx` draws the six demo children. To use a photo, put a file in `public/kids/`
+and set `photo` on the profile in `lib/demoProfiles.ts`. Use only pictures you have permission for.
+
 ## Language & UI
 
 - **Modern Hebrew** throughout the interface. All user-facing strings are Hebrew — no English labels

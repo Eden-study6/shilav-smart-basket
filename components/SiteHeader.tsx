@@ -25,7 +25,10 @@ export function SiteHeader({
     <header className="border-t-8 border-brand">
       <div className="mx-auto flex max-w-6xl flex-col items-center gap-4 px-4 pt-5 sm:flex-row sm:justify-between">
         <Logo />
-        <nav aria-label="ניווט ראשי" className="flex rounded-full bg-white p-1.5 ring-1 ring-line">
+        <nav
+          aria-label="ניווט ראשי"
+          className="flex rounded-full bg-white p-1.5 ring-1 ring-line"
+        >
           {TABS.map(({ view, label }) => {
             const isActive = activeView === view;
             return (
@@ -36,7 +39,9 @@ export function SiteHeader({
                 onClick={() => onChangeView(view)}
                 className={cn(
                   'flex min-h-11 items-center gap-1.5 rounded-full px-4 text-base transition-colors sm:px-5',
-                  isActive ? 'bg-brand font-bold text-white' : 'hover:bg-brand-tint hover:text-brand',
+                  isActive
+                    ? 'bg-brand font-bold text-white'
+                    : 'hover:bg-brand-tint hover:text-brand',
                 )}
               >
                 {label}

@@ -1,8 +1,16 @@
-import { Repeat2, Trash2 } from 'lucide-react';
+import { Palette, Repeat2, Trash2 } from 'lucide-react';
 import { BuyButton } from '@/components/BuyButton';
 import { ProductImage } from '@/components/ProductImage';
-import type { Product, ProductVariant } from '@/lib/types';
+import type { Product, ProductCategory, ProductVariant } from '@/lib/types';
 import { cn, formatPrice } from '@/lib/utils';
+
+/** Where a missing age is worth a warning; a towel or a wipe has none to state. */
+const AGE_MATTERS: ReadonlySet<ProductCategory> = new Set<ProductCategory>([
+  'toys_development',
+  'feeding_set',
+  'sleep_sack',
+  'first_walk',
+]);
 
 interface ProductCardProps {
   product: Product;
@@ -14,6 +22,7 @@ interface ProductCardProps {
   quantity?: number;
   /** Makes the sizes selectable; omitted where there is no basket line to update. */
   onSelectVariant?: (variant: ProductVariant) => void;
+  onRecolor?: () => void;
   onSwap?: () => void;
   onRemove?: () => void;
 }
@@ -26,6 +35,7 @@ export function ProductCard({
   reason,
   quantity = 1,
   onSelectVariant,
+  onRecolor,
   onSwap,
   onRemove,
 }: ProductCardProps) {
@@ -76,7 +86,9 @@ export function ProductCard({
 
         {sized.length > 0 && (
           <div className="mt-2">
-            <p className={cn('text-xs', needsChoice ? 'font-bold text-brand' : 'text-ink-muted')}>
+            <p
+              className={cn('text-xs', needsChoice ? 'font-bold text-brand' : 'text-ink-muted')}
+            >
               {needsChoice ? 'בחרו מידה:' : onSelectVariant ? 'המידה שלכם:' : 'מידות במלאי:'}
             </p>
             <ul className="mt-1.5 flex flex-wrap gap-1.5">
@@ -116,7 +128,7 @@ export function ProductCard({
             {reason}
           </p>
         )}
-        {!product.ageRange && (
+        {!product.ageRange && AGE_MATTERS.has(product.category) && (
           <p className="mt-2 text-xs text-ink-muted">
             שילב לא מציינת גיל מתאים בנתוני המוצר. כדאי לבדוק בעמוד המוצר.
           </p>
@@ -125,6 +137,17 @@ export function ProductCard({
         <div className="mt-auto pt-3">
           {(onSwap || onRemove) && (
             <div className="mb-2 flex flex-wrap gap-2">
+              {onRecolor && (
+                <button
+                  type="button"
+                  onClick={onRecolor}
+                  aria-label={`החלפת צבע: ${product.name}`}
+                  className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-full bg-mint px-3 text-sm font-bold transition-colors hover:bg-blush"
+                >
+                  <Palette className="size-4" aria-hidden />
+                  החלפת צבע
+                </button>
+              )}
               {onSwap && (
                 <button
                   type="button"

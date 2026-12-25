@@ -110,7 +110,9 @@ export function CatalogView() {
               <span
                 className={cn(
                   'grid size-16 place-items-center rounded-full transition-colors',
-                  isActive ? 'bg-brand text-white' : 'bg-blush text-brand-dark group-hover:bg-mint',
+                  isActive
+                    ? 'bg-brand text-white'
+                    : 'bg-blush text-brand-dark group-hover:bg-mint',
                 )}
               >
                 <Icon className="size-7" strokeWidth={1.75} aria-hidden />
@@ -167,7 +169,8 @@ export function CatalogView() {
         {isLoading && 'טוענים מוצרים משילב…'}
         {page && (
           <>
-            {page.total.toLocaleString('he-IL')} מוצרים במלאי. <FetchedAt iso={page.fetchedAt} />
+            {page.total.toLocaleString('he-IL')} מוצרים במלאי.{' '}
+            <FetchedAt iso={page.fetchedAt} />
           </>
         )}
       </div>
@@ -204,7 +207,9 @@ export function CatalogView() {
           <p className="font-bold">{error}</p>
           <button
             type="button"
-            onClick={() => setRequest((current) => ({ ...current, attempt: current.attempt + 1 }))}
+            onClick={() =>
+              setRequest((current) => ({ ...current, attempt: current.attempt + 1 }))
+            }
             className="mt-3 min-h-11 rounded-full bg-brand px-6 font-bold text-white hover:bg-brand-dark"
           >
             נסו שוב

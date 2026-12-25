@@ -18,7 +18,9 @@ export type ProductCategory =
   | 'bath_care' // רחצה וטיפוח
   | 'bedding' // מצעים ושמיכות
   | 'toys_development' // צעצועי התפתחות
-  | 'first_walk'; // צעדים ראשונים
+  | 'first_walk' // צעדים ראשונים
+  | 'diapers' // חיתולים חד-פעמיים
+  | 'wipes'; // מגבונים
 
 /** Which part of the year an item is meant for. `all_season` fits any weather. */
 export type Season = 'winter' | 'summer' | 'transitional' | 'all_season';
@@ -43,24 +45,54 @@ export type Gender = 'boy' | 'girl' | 'unisex';
 
 /**
  * Israeli retail size codes for baby clothing (European cm-based sizing, as used
- * on Shilav labels). `50-56` covers newborns; `98` runs to the end of month 36.
+ * on Shilav labels). `50-56` covers newborns. The three sizes below it are the
+ * store's own names for preterm and very small babies; 104 and up are its 3Y-6Y.
  */
-export type SizeCode = '50-56' | '62' | '68' | '74' | '80' | '86' | '92' | '98';
+export type SizeCode =
+  | 'XXSNB'
+  | 'XSNB'
+  | 'SNB'
+  | '104'
+  | '110'
+  | '116'
+  | '122'
+  | '50-56'
+  | '62'
+  | '68'
+  | '74'
+  | '80'
+  | '86'
+  | '92'
+  | '98';
 
 /** Ordered smallest to largest — the growth ladder the engine climbs. */
-export const SIZE_ORDER: SizeCode[] = ['50-56', '62', '68', '74', '80', '86', '92', '98'];
+export const SIZE_ORDER: SizeCode[] = [
+  'XXSNB',
+  'XSNB',
+  'SNB',
+  '50-56',
+  '62',
+  '68',
+  '74',
+  '80',
+  '86',
+  '92',
+  '98',
+  '104',
+  '110',
+  '116',
+  '122',
+];
 
 /** One rung of the Baby Growth Index: a size and the babies it fits. */
 export interface SizeBand {
   code: SizeCode;
   /** Hebrew display label, e.g. "מידה 68 (3-6 חודשים)". */
   label: string;
-  /** Age window this size normally fits. */
+  /** Two short lines under the circle on the size path, e.g. "3-4" and "שנים". */
+  short: [string, string];
+  /** Age window this size normally fits; empty (0-0) for sizes below newborn. */
   ageRange: AgeRange;
-  /** Expected height range in cm at this size. */
-  heightCmRange: { min: number; max: number };
-  /** Expected weight range in kg at this size. */
-  weightKgRange: { min: number; max: number };
   stage: MilestoneStage;
 }
 
@@ -69,7 +101,7 @@ export interface GrowthProjection {
   babyAgeMonths: number;
   /** Size that fits the baby's age today. */
   currentSize: SizeCode;
-  /** The next size up; `null` once the baby is past the 0–36m ladder. */
+  /** The next size up; `null` at the top of the ladder. */
   nextSize: SizeCode | null;
   /** Whole months until the baby is expected to move up a size. */
   monthsToNextSize: number | null;
@@ -124,8 +156,16 @@ export interface Product {
   gender: Gender | null;
   garmentLength?: 'short' | 'long';
   materials: string[];
+  /** Main colour in the chat's vocabulary; `null` when the source names none. */
+  color: string | null;
+  /** The store's style number, shared by every colour and print of one model. */
+  styleCode: string | null;
+  /** Name without its colour; `null` when the name states no colour. */
+  modelName: string | null;
   /** Colours and motifs named in the source text, in the chat's vocabulary. */
   features: string[];
+  /** Disposable-diaper size, e.g. "4+"; these go by weight, not by clothing size. */
+  diaperSize: string | null;
   /** Units in a multipack; 1 for single items. */
   packSize: number;
 }
@@ -141,6 +181,8 @@ export interface CustomerProfile {
   city: string;
   /** Hebrew baby name. */
   babyName: string;
+  /** Optional photo under `public/`, e.g. "/kids/itay.jpg"; an illustration otherwise. */
+  photo?: string;
   /** Baby's age in whole months, computed from `babyBirthDate`. */
   babyAgeMonths: number;
   babyGender: Gender;
@@ -209,7 +251,14 @@ export interface BasketItem {
   /** The milestone gap this item closes; `null` for weather- or bestseller-driven picks. */
   closesGap: ProductCategory | null;
   /** What drove the recommendation. */
-  trigger: 'milestone_gap' | 'seasonal' | 'weather' | 'size_upgrade' | 'age_fit' | 'requested';
+  trigger:
+    | 'milestone_gap'
+    | 'seasonal'
+    | 'weather'
+    | 'size_upgrade'
+    | 'age_fit'
+    | 'requested'
+    | 'essential';
   /** In-stock size chosen for this line; `null` when the parent must pick one. */
   selectedVariant: ProductVariant | null;
   /** True once a parent action (size override or NL swap) touched this line. */
@@ -448,6 +497,8 @@ export const CATEGORY_LABELS: Record<ProductCategory, string> = {
   bedding: 'מצעים ושמיכות',
   toys_development: 'צעצועי התפתחות',
   first_walk: 'צעדים ראשונים',
+  diapers: 'חיתולים',
+  wipes: 'מגבונים',
 };
 
 /** Hebrew display labels for each milestone stage. */

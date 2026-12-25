@@ -293,6 +293,14 @@ const REASON_TEMPLATES: Record<ProductCategory, Record<ReasonTone, string>> = {
     clinical: 'משחק שמותאם לגיל מזמן תנועה, מגע והקשבה.',
     warm: 'משחק חדש שמתאים לגיל ומעסיק גם בבית וגם בדרך.',
   },
+  diapers: {
+    clinical: 'חיתולים נגמרים מהר בגיל הזה, ולכן הם תמיד חלק מהסל.',
+    warm: 'חיתולים תמיד נגמרים ברגע הכי פחות מתאים. עכשיו יש חבילה מוכנה.',
+  },
+  wipes: {
+    clinical: 'מגבונים משמשים בכל החתלה, ולכן הם תמיד חלק מהסל.',
+    warm: 'מגבונים לבית, לתיק ולאוטו. תמיד טוב שיש עוד חבילה.',
+  },
   first_walk: {
     clinical: 'לקראת ההליכה כדאי למדוד את כף הרגל לפני שבוחרים נעל.',
     warm: 'הצעדים הראשונים ממש כאן – כדאי למדוד את כף הרגל לפני שבוחרים.',
@@ -370,6 +378,12 @@ export function buildReason(context: ReasonContext): string {
     );
   }
 
+  if (product.diaperSize) {
+    clauses.push(
+      `בחרנו מידה ${product.diaperSize} לפי הגיל. היא נקבעת לפי משקל, אז כדאי לוודא שהיא מתאימה.`,
+    );
+  }
+
   if (product.season === season) {
     clauses.push(`מתאים ל${SEASON_LABELS[season]}.`);
   }
@@ -396,12 +410,31 @@ const WEIGHTS = {
   discount: 4,
 } as const;
 
+/** Used up daily, so every basket carries one of each. */
+export const ESSENTIALS: ProductCategory[] = ['diapers', 'wipes'];
+
+/**
+ * Usual diaper size for an average child of this age. Diapers go by weight, so
+ * wherever this is used the parent is told to check it.
+ */
+export function getDiaperSize(ageMonths: number): string {
+  const steps: Array<[number, string]> = [
+    [1, '1'],
+    [3, '2'],
+    [8, '3'],
+    [16, '4'],
+    [24, '4+'],
+  ];
+  return steps.find(([until]) => ageMonths < until)?.[1] ?? '5';
+}
+
 /**
  * Age check. Sized clothing is decided by its size instead. An unstated age is
  * allowed and labelled in the UI, except for toys: small parts make "unknown"
  * unsafe, and buying ahead of the stated age is not offered either.
  */
 export function fitsAgeWindow(product: Product, ageMonths: number): boolean {
+  if (product.category === 'diapers') return product.diaperSize === getDiaperSize(ageMonths);
   if (SIZED_CATEGORIES.has(product.category)) return true;
   const isToy = product.category === 'toys_development';
   if (!product.ageRange) return !isToy;
@@ -588,6 +621,7 @@ export function generateBasket(
 
   const eligible = catalog.filter(
     (product) =>
+      !ESSENTIALS.includes(product.category) &&
       product.available &&
       chooseVariant(product, growth.recommendedSize).orderable &&
       fitsAgeWindow(product, profile.babyAgeMonths) &&
@@ -623,7 +657,24 @@ export function generateBasket(
     runningTotal += lineTotal;
   }
 
-  const items = chosen.map((candidate) =>
+  // Basics come on top of the suggestion: neither the item cap nor the budget
+  // applies, and small packs win over bulk ones.
+  const essentials = ESSENTIALS.flatMap((category) => {
+    const product = catalog
+      .filter(
+        (entry) =>
+          entry.category === category &&
+          entry.available &&
+          fitsAgeWindow(entry, profile.babyAgeMonths),
+      )
+      .sort((a, b) => a.price - b.price || a.id.localeCompare(b.id))
+      .at(0);
+    return product
+      ? [{ product, score: 0, trigger: 'essential' as const, gap: undefined }]
+      : [];
+  });
+
+  const items = [...chosen, ...essentials].map((candidate) =>
     toBasketItem(candidate, profile, growth, season, history),
   );
 
@@ -768,12 +819,31 @@ export function removeItem(basket: GeneratedBasket, productId: string): Generate
   });
 }
 
-/** Other live products of the same kind that are in stock in the basket's size. */
+/** Same size as the line has now when that is in stock, else the basket's size. */
+export function variantLike(
+  product: Product,
+  item: BasketItem,
+  targetSize: SizeCode,
+): { orderable: boolean; variant: ProductVariant | null } {
+  const size = item.selectedVariant?.size;
+  const same = size
+    ? product.variants.find((variant) => variant.available && variant.size === size)
+    : undefined;
+  return same ? { orderable: true, variant: same } : chooseVariant(product, targetSize);
+}
+
+/** One model in several colours or prints: the store's style number, or its name. */
+export const isSameModel = (a: Product, b: Product): boolean =>
+  a.category === b.category &&
+  a.vendor === b.vendor &&
+  ((a.styleCode !== null && a.styleCode === b.styleCode) ||
+    (a.modelName !== null && a.modelName !== '' && a.modelName === b.modelName));
+
+/** Other live products of the same kind that are in stock in the line's size. */
 export function getAlternatives(
   basket: GeneratedBasket,
   item: BasketItem,
   catalog: Product[],
-  limit = 9,
 ): Product[] {
   const inBasket = new Set(basket.items.map((entry) => entry.product.id));
   const isMatch = (product: Product) => Number(seasonFit(product.season, basket.season) === 'match');
@@ -783,16 +853,42 @@ export function getAlternatives(
         product.category === item.product.category &&
         product.available &&
         !inBasket.has(product.id) &&
-        chooseVariant(product, basket.targetSize).orderable &&
+        variantLike(product, item, basket.targetSize).orderable &&
         fitsAgeWindow(product, basket.babyAgeMonths) &&
         fitsGender(product, item.product.gender) &&
-        seasonFit(product.season, basket.season) !== 'clash',
+        (seasonFit(product.season, basket.season) !== 'clash' ||
+          isSameModel(product, item.product)),
     )
-    .sort((a, b) => isMatch(b) - isMatch(a) || a.id.localeCompare(b.id))
-    .slice(0, limit);
+    .sort((a, b) => isMatch(b) - isMatch(a) || a.id.localeCompare(b.id));
 }
 
-/** Swap one line for a product the parent picked, in the basket's size. Pure. */
+export interface ColorOptions {
+  /** The very same model in another colour or print. */
+  sameModel: Product[];
+  /** Different models of the same kind, in a colour other than the current one. */
+  similar: Product[];
+}
+
+export function getColorOptions(
+  basket: GeneratedBasket,
+  item: BasketItem,
+  catalog: Product[],
+): ColorOptions {
+  if (ESSENTIALS.includes(item.product.category)) return { sameModel: [], similar: [] };
+  const all = getAlternatives(basket, item, catalog);
+  return {
+    sameModel: all.filter((product) => isSameModel(product, item.product)),
+    similar: all.filter(
+      (product) =>
+        !isSameModel(product, item.product) &&
+        product.packSize === item.product.packSize &&
+        product.color !== null &&
+        product.color !== item.product.color,
+    ),
+  };
+}
+
+/** Swap one line for a product the parent picked, in the line's size. Pure. */
 export function replaceItem(
   basket: GeneratedBasket,
   productId: string,
@@ -805,9 +901,15 @@ export function replaceItem(
         ? {
             ...item,
             product,
-            selectedVariant: chooseVariant(product, basket.targetSize).variant,
-            quantity: quantityFor(product, item.quantity * item.product.packSize),
-            reason: `בחרתם את הפריט הזה במקום «${item.product.name}».`,
+            selectedVariant: variantLike(product, item, basket.targetSize).variant,
+            quantity:
+              product.packSize === item.product.packSize
+                ? item.quantity
+                : quantityFor(product, item.quantity * item.product.packSize),
+            reason:
+              isSameModel(product, item.product) && product.color
+                ? `אותו דגם, בצבע שבחרתם: ${product.color}.`
+                : `בחרתם את הפריט הזה במקום «${item.product.name}».`,
             parentAdjusted: true,
           }
         : item,

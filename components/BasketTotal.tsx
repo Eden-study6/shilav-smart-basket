@@ -28,7 +28,9 @@ const toCart = (items: BasketItem[]): string =>
   );
 
 /** Read every line fresh from the store. */
-const checkItems = (items: BasketItem[]): Promise<Array<{ item: BasketItem; check: LiveCheck }>> =>
+const checkItems = (
+  items: BasketItem[],
+): Promise<Array<{ item: BasketItem; check: LiveCheck }>> =>
   Promise.all(
     items.map(async (item) => ({
       item,
@@ -57,7 +59,9 @@ export function BasketTotal({
   const run = async (action: Action) => {
     if (action === 'checkout' && withoutSize.length > 0) {
       setOutcome({
-        problems: withoutSize.map((item) => `${item.product.name}: צריך לבחור מידה בכרטיס המוצר.`),
+        problems: withoutSize.map(
+          (item) => `${item.product.name}: צריך לבחור מידה בכרטיס המוצר.`,
+        ),
         link: null,
         linkCount: 0,
       });

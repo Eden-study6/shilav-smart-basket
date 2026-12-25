@@ -64,7 +64,9 @@ export function SmartBasketApp({
   /** Parent edits (size override, natural-language swaps) layer over the engine output. */
   const [editedBasket, setEditedBasket] = useState<GeneratedBasket | null>(null);
   /** Basket as it was before the last removal, for undo. */
-  const [removal, setRemoval] = useState<{ name: string; before: GeneratedBasket } | null>(null);
+  const [removal, setRemoval] = useState<{ name: string; before: GeneratedBasket } | null>(
+    null,
+  );
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [chatMemory, setChatMemory] = useState<ChatMemory>(EMPTY_MEMORY);
   const [campaigns, setCampaigns] = useState<Campaign[]>(() =>
@@ -79,10 +81,16 @@ export function SmartBasketApp({
   );
   const basket = editedBasket ?? baseBasket;
 
+  /** Basket before the parent began trying sizes, so no size change is lossy. */
+  const [sizeOrigin, setSizeOrigin] = useState<GeneratedBasket | null>(null);
+  const [sizeNotice, setSizeNotice] = useState<string | null>(null);
+
   /** Every edit but a removal makes the old undo point stale. */
   const applyBasket = (next: GeneratedBasket | null) => {
     setEditedBasket(next);
     setRemoval(null);
+    setSizeOrigin(null);
+    setSizeNotice(null);
     setChatMemory((memory) => ({ ...memory, before: null }));
   };
 
@@ -151,9 +159,15 @@ export function SmartBasketApp({
               setChatMemory(EMPTY_MEMORY);
             }}
             onApplySize={(size: SizeCode) => {
-              const result = updateBasketSizes(basket, size, catalog);
-              applyBasket(result.basket);
-              say({ from: 'basket', text: result.message });
+              if (size === basket.targetSize) return;
+              const origin = sizeOrigin ?? basket;
+              const isBack = size === origin.targetSize;
+              const result = isBack
+                ? { basket: origin, message: 'חזרנו למידה הקודמת, עם כל הפריטים שהיו בסל.' }
+                : updateBasketSizes(origin, size, catalog);
+              applyBasket(result.basket === baseBasket ? null : result.basket);
+              setSizeOrigin(isBack ? null : origin);
+              setSizeNotice(result.message);
             }}
             onSelectVariant={(productId, variant) =>
               applyBasket(selectItemVariant(basket, productId, variant))
@@ -164,6 +178,8 @@ export function SmartBasketApp({
             onRemoveItem={(item) => {
               setRemoval({ name: item.product.name, before: basket });
               setEditedBasket(removeItem(basket, item.product.id));
+              setSizeOrigin(null);
+              setSizeNotice(null);
             }}
             removedName={removal?.name ?? null}
             onUndoRemove={() => removal && applyBasket(removal.before)}
@@ -177,6 +193,7 @@ export function SmartBasketApp({
               applyBasket(null);
               say({ from: 'basket', text: 'הסל חזר להמלצה המקורית.' });
             }}
+            sizeNotice={sizeNotice}
             isEdited={editedBasket !== null}
             fetchedAt={fetchedAt}
             failedCategories={failedCategories}
@@ -192,7 +209,9 @@ export function SmartBasketApp({
             reviewer={REVIEWER}
             notice={adminNotice}
             onApprove={(id) =>
-              runCampaignAction(id, (campaign) => approveCampaign(campaign, REVIEWER, { catalog }))
+              runCampaignAction(id, (campaign) =>
+                approveCampaign(campaign, REVIEWER, { catalog }),
+              )
             }
             onReject={(id, reason) =>
               runCampaignAction(id, (campaign) => rejectCampaign(campaign, REVIEWER, reason))

@@ -9,10 +9,17 @@ import { CATEGORY_ICONS } from '@/components/categoryIcons';
 import { FetchedAt } from '@/components/FetchedAt';
 import { GrowthPath } from '@/components/GrowthPath';
 import { JourneySection } from '@/components/JourneySection';
+import { KidPortrait } from '@/components/KidPortrait';
 import { ProductCard } from '@/components/ProductCard';
 import { SwapDialog } from '@/components/SwapDialog';
 import type { ChatProduct } from '@/lib/basketChat';
-import { getAlternatives, getMilestoneRuleForAge, getSizeBand } from '@/lib/engine';
+import {
+  getAlternatives,
+  getColorOptions,
+  getMilestoneRuleForAge,
+  getSizeBand,
+  variantLike,
+} from '@/lib/engine';
 import { getJourney } from '@/lib/journey';
 import {
   CATEGORY_LABELS,
@@ -34,6 +41,8 @@ interface ParentBasketViewProps {
   customers: CustomerProfile[];
   onSelectCustomer: (customerId: string) => void;
   onApplySize: (size: SizeCode) => void;
+  /** What the last size change did to the basket. */
+  sizeNotice: string | null;
   onSelectVariant: (productId: string, variant: ProductVariant) => void;
   onReplaceItem: (productId: string, product: Product) => void;
   onRemoveItem: (item: BasketItem) => void;
@@ -63,9 +72,8 @@ const TRIGGERS: Record<BasketItem['trigger'], { label: string; className: string
   weather: { label: 'מזג אוויר', className: 'bg-mint text-ink' },
   age_fit: { label: 'מתאים לגיל', className: 'bg-sand text-ink' },
   requested: { label: 'לבקשתכם', className: 'bg-mint text-ink' },
+  essential: { label: 'תמיד צריך', className: 'bg-blush text-brand-dark' },
 };
-
-const PROFILE_COLORS = ['bg-blush', 'bg-mint', 'bg-sand'];
 
 export function ParentBasketView({
   basket,
@@ -73,6 +81,7 @@ export function ParentBasketView({
   customers,
   onSelectCustomer,
   onApplySize,
+  sizeNotice,
   onSelectVariant,
   onReplaceItem,
   onRemoveItem,
@@ -89,11 +98,17 @@ export function ParentBasketView({
   fetchedAt,
   failedCategories,
 }: ParentBasketViewProps) {
-  const [swapping, setSwapping] = useState<BasketItem | null>(null);
+  const [picking, setPicking] = useState<{ item: BasketItem; mode: 'any' | 'color' } | null>(
+    null,
+  );
   const journey = getJourney(customer, basket, now);
   const rule = getMilestoneRuleForAge(customer.babyAgeMonths);
   const inBasket = new Set(basket.items.map((item) => item.product.category));
   const missing = new Set(basket.gapCategories);
+  const hasColors = (item: BasketItem): boolean => {
+    const { sameModel, similar } = getColorOptions(basket, item, catalog);
+    return sameModel.length + similar.length > 0;
+  };
   const itemsKey = basket.items
     .map((item) => `${item.product.id}:${item.selectedVariant?.id ?? ''}`)
     .join('|');
@@ -104,7 +119,7 @@ export function ParentBasketView({
       <div role="group" aria-label="בחירת פרופיל להדגמה">
         <p className="text-sm text-ink-muted">בחרו פרופיל להדגמה</p>
         <div className="-mx-4 mt-2 flex gap-2 overflow-x-auto px-4 py-1">
-          {customers.map((profile, index) => {
+          {customers.map((profile) => {
             const isActive = profile.id === customer.id;
             return (
               <button
@@ -117,16 +132,8 @@ export function ParentBasketView({
                   isActive ? 'ring-2 ring-brand' : 'ring-line hover:ring-brand',
                 )}
               >
-                <span
-                  className={cn(
-                    'grid size-11 place-items-center rounded-full font-display text-lg font-bold',
-                    isActive
-                      ? 'bg-brand text-white'
-                      : PROFILE_COLORS[index % PROFILE_COLORS.length],
-                  )}
-                  aria-hidden
-                >
-                  {profile.babyName[0]}
+                <span className="size-12 shrink-0 overflow-hidden rounded-full" aria-hidden>
+                  <KidPortrait customer={profile} />
                 </span>
                 <span>
                   <span className="block text-base font-bold leading-tight">
@@ -162,14 +169,14 @@ export function ParentBasketView({
             ))}
           </ul>
         </div>
-        <HeroPhotos items={basket.items} />
+        <HeroPhotos customer={customer} items={basket.items} />
       </section>
 
       {failedCategories.length > 0 && (
         <p role="status" className="rounded-card bg-sand px-5 py-4 text-sm">
           לא הצלחנו לטעון עכשיו:{' '}
-          {failedCategories.map((category) => CATEGORY_LABELS[category]).join(', ')}. שאר המוצרים
-          מעודכנים.
+          {failedCategories.map((category) => CATEGORY_LABELS[category]).join(', ')}. שאר
+          המוצרים מעודכנים.
         </p>
       )}
 
@@ -179,6 +186,7 @@ export function ParentBasketView({
         babyName={customer.babyName}
         growth={basket.growth}
         targetSize={basket.targetSize}
+        notice={sizeNotice}
         onApplySize={onApplySize}
       />
 
@@ -196,7 +204,10 @@ export function ParentBasketView({
               const isAdded = !isOwned && inBasket.has(category);
               const outgrown = isOwned ? undefined : journey.outgrown.get(category);
               return (
-                <li key={category} className="flex items-center gap-3 rounded-full bg-white p-1.5">
+                <li
+                  key={category}
+                  className="flex items-center gap-3 rounded-full bg-white p-1.5"
+                >
                   <span className="grid size-10 shrink-0 place-items-center rounded-full bg-mint">
                     <Icon className="size-5" aria-hidden />
                   </span>
@@ -277,7 +288,10 @@ export function ParentBasketView({
                   reason={item.reason}
                   quantity={item.quantity}
                   onSelectVariant={(variant) => onSelectVariant(item.product.id, variant)}
-                  onSwap={() => setSwapping(item)}
+                  onRecolor={
+                    hasColors(item) ? () => setPicking({ item, mode: 'color' }) : undefined
+                  }
+                  onSwap={() => setPicking({ item, mode: 'any' })}
                   onRemove={() => onRemoveItem(item)}
                 />
               </li>
@@ -294,39 +308,45 @@ export function ParentBasketView({
         <BasketTotal key={itemsKey} basket={basket} fullCount={fullCount} />
       )}
 
-      {swapping && (
+      {picking && (
         <SwapDialog
-          item={swapping}
-          alternatives={getAlternatives(basket, swapping, catalog)}
-          size={basket.targetSize}
+          key={`${picking.item.product.id}:${picking.mode}`}
+          item={picking.item}
+          options={
+            picking.mode === 'color'
+              ? getColorOptions(basket, picking.item, catalog)
+              : { sameModel: [], similar: getAlternatives(basket, picking.item, catalog) }
+          }
+          mode={picking.mode}
+          getVariant={(product) =>
+            variantLike(product, picking.item, basket.targetSize).variant
+          }
           onPick={(product) => {
-            onReplaceItem(swapping.product.id, product);
-            setSwapping(null);
+            onReplaceItem(picking.item.product.id, product);
+            setPicking(null);
           }}
-          onClose={() => setSwapping(null)}
+          onClose={() => setPicking(null)}
         />
       )}
     </div>
   );
 }
 
-/** Live photos of what is in the basket, in overlapping round frames. */
-function HeroPhotos({ items }: { items: BasketItem[] }) {
-  const photos = items.filter((item) => item.product.images.length > 0).slice(0, 3);
-  const frames = [
-    'z-10 w-[52%] start-[24%] top-0',
-    'w-[42%] start-0 bottom-0',
-    'z-20 w-[38%] end-0 bottom-[6%]',
-  ];
-  if (photos.length === 0) return null;
+/** The child in the middle, with live photos of two items from the basket. */
+function HeroPhotos({ customer, items }: { customer: CustomerProfile; items: BasketItem[] }) {
+  const photos = items.filter((item) => item.product.images.length > 0).slice(0, 2);
+  const frames = ['w-[36%] start-0 bottom-0', 'w-[32%] end-0 bottom-[8%]'];
 
   return (
-    <div className="relative mx-auto aspect-[5/4] w-full max-w-sm md:max-w-md" aria-hidden>
+    <div className="relative mx-auto aspect-[5/4] w-full max-w-sm md:max-w-md">
+      <span className="absolute start-[16%] top-0 aspect-square w-[68%] overflow-hidden rounded-full ring-8 ring-white">
+        <KidPortrait customer={customer} isLabelled />
+      </span>
       {photos.map((item, index) => (
         <span
           key={item.product.id}
           className={cn(
-            'absolute aspect-square overflow-hidden rounded-full bg-white ring-8 ring-white',
+            'absolute aspect-square overflow-hidden rounded-full bg-white ring-[6px] ring-white',
             frames[index],
           )}
         >
@@ -334,7 +354,7 @@ function HeroPhotos({ items }: { items: BasketItem[] }) {
             src={item.product.images[0]}
             alt=""
             fill
-            sizes="230px"
+            sizes="160px"
             loading="eager"
             className="object-cover"
           />

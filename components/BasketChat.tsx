@@ -15,8 +15,8 @@ export interface ChatMessage {
   link?: ChatReply['link'];
 }
 
-const STARTERS = ['עוד שני זוגות מכנסיים', 'יש לכם כובעים?', 'צעצוע עד 100 שקל'];
-const FOLLOW_UPS = ['משהו אחר', 'משהו יותר זול', 'ביטול'];
+const STARTERS = ['עוד שני זוגות מכנסיים', 'עוד חבילת חיתולים', 'תראו לי צעצועים'];
+const FOLLOW_UPS = ['עוד אחד', 'בצבע אחר', 'משהו אחר', 'ביטול'];
 
 /** Chat that searches the live catalog and changes the basket as asked. */
 export function BasketChat({
@@ -184,7 +184,9 @@ function ProductRow({
       <span className="min-w-0 flex-1 text-sm leading-snug">
         {product.name}
         <span className="mt-0.5 block">
-          <span className="ltr-nums font-bold">{formatPrice(variant?.price ?? product.price)}</span>
+          <span className="ltr-nums font-bold">
+            {formatPrice(variant?.price ?? product.price)}
+          </span>
           {variant?.size && (
             <span>
               , מידה <span className="ltr-nums">{variant.size}</span>

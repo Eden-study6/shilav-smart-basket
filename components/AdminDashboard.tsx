@@ -117,12 +117,8 @@ export function AdminDashboard({
       campaigns.some((campaign) => campaign.stream === tab.stream),
   );
   const visible = campaigns.filter((campaign) => campaign.stream === activeStream);
-  const pendingAll = campaigns.filter(
-    (campaign) => campaign.status === 'pending_approval',
-  );
-  const previewCampaign = campaigns.find(
-    (campaign) => campaign.id === previewCampaignId,
-  );
+  const pendingAll = campaigns.filter((campaign) => campaign.status === 'pending_approval');
+  const previewCampaign = campaigns.find((campaign) => campaign.id === previewCampaignId);
   const previewCustomer = previewCampaign
     ? customers.find((customer) => customer.id === previewCampaign.previewCustomerId)
     : undefined;
@@ -158,9 +154,7 @@ export function AdminDashboard({
       {/* ------------------------------ Tabs ------------------------------ */}
       <div role="tablist" aria-label="סוגי קמפיינים" className="grid gap-2 sm:grid-cols-2">
         {visibleTabs.map((tab) => {
-          const inStream = campaigns.filter(
-            (campaign) => campaign.stream === tab.stream,
-          );
+          const inStream = campaigns.filter((campaign) => campaign.stream === tab.stream);
           const pending = inStream.filter(
             (campaign) => campaign.status === 'pending_approval',
           ).length;
@@ -253,11 +247,7 @@ export function AdminDashboard({
         <WhatsAppPreview
           campaign={previewCampaign}
           customer={previewCustomer}
-          message={renderCampaignMessage(
-            previewCampaign.copy.message,
-            previewCustomer,
-            now,
-          )}
+          message={renderCampaignMessage(previewCampaign.copy.message, previewCustomer, now)}
           onClose={() => setPreviewCampaignId(null)}
         />
       )}
@@ -349,11 +339,7 @@ function CampaignCard({
             value={audience.estimatedReach.toLocaleString('en-US')}
             suffix="הורים"
           />
-          <Metric
-            label="צפי הכנסה"
-            value={formatPrice(audience.projectedRevenue)}
-            highlight
-          />
+          <Metric label="צפי הכנסה" value={formatPrice(audience.projectedRevenue)} highlight />
           <Metric
             label={isWardrobeAov ? 'סל ממוצע' : 'פריט ממוצע'}
             value={formatPrice(audience.averageBasketValue)}
@@ -374,11 +360,9 @@ function CampaignCard({
             ממוצע
           </p>
           <p className="text-[11px] leading-relaxed text-ink-muted">
-            {isWardrobeAov
-              ? 'סל עונתי מלא (5-8 פריטי בסיס)'
-              : 'פריט בודד ברכישת דחף'}{' '}
-            · נגזר מ-<span className="ltr-nums">{audience.matchedInSample}</span> הורים בדגימה ·
-            הערכה לתכנון, לא נתוני אמת.
+            {isWardrobeAov ? 'סל עונתי מלא (5-8 פריטי בסיס)' : 'פריט בודד ברכישת דחף'} · נגזר מ-
+            <span className="ltr-nums">{audience.matchedInSample}</span> הורים בדגימה · הערכה
+            לתכנון, לא נתוני אמת.
           </p>
         </div>
 
@@ -484,9 +468,7 @@ function CampaignCard({
           <summary className="cursor-pointer list-none text-xs font-bold">
             מה הפעיל את ההצעה
           </summary>
-          <p className="mt-1.5 text-xs leading-relaxed text-ink-muted">
-            {summary.whyItFired}
-          </p>
+          <p className="mt-1.5 text-xs leading-relaxed text-ink-muted">{summary.whyItFired}</p>
 
           {campaign.evidence.lifecycleRows && (
             <ul className="mt-3 space-y-1.5">
@@ -500,8 +482,7 @@ function CampaignCard({
                   </span>
                   <span className="ltr-nums text-ink-muted">
                     {row.babyAgeMonths} ח׳ · מידה {row.currentSize}
-                    {row.nextSize ? `→${row.nextSize}` : ''} · לפני{' '}
-                    {row.monthsSincePurchase} ח׳
+                    {row.nextSize ? `→${row.nextSize}` : ''} · לפני {row.monthsSincePurchase} ח׳
                   </span>
                 </li>
               ))}
@@ -511,10 +492,7 @@ function CampaignCard({
           {campaign.evidence.temperatureDropC !== undefined && (
             <dl className="mt-3 grid grid-cols-3 gap-2 text-center">
               <Metric label="עכשיו" value={`${campaign.evidence.temperatureC}°`} />
-              <Metric
-                label="ממוצע שבועי"
-                value={`${campaign.evidence.averageTemperatureC}°`}
-              />
+              <Metric label="ממוצע שבועי" value={`${campaign.evidence.averageTemperatureC}°`} />
               <Metric
                 label="פער"
                 value={`${campaign.evidence.temperatureDropC > 0 ? '-' : '+'}${Math.abs(
@@ -676,12 +654,7 @@ function Metric({
   return (
     <div className={cn('rounded-2xl px-2 py-2', highlight ? 'bg-brand-tint' : 'bg-mist')}>
       <dt className="text-[11px] text-ink-muted">{label}</dt>
-      <dd
-        className={cn(
-          'ltr-nums text-sm font-bold',
-          highlight ? 'text-brand' : 'text-ink',
-        )}
-      >
+      <dd className={cn('ltr-nums text-sm font-bold', highlight ? 'text-brand' : 'text-ink')}>
         {value}
         {suffix && <span className="text-[10px] font-normal text-ink-muted"> {suffix}</span>}
       </dd>

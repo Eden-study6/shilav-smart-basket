@@ -1,5 +1,7 @@
 import {
   Baby,
+  BadgeCheck,
+  Droplets,
   Bath,
   Blocks,
   CloudSnow,
@@ -27,4 +29,6 @@ export const CATEGORY_ICONS: Record<ProductCategory, LucideIcon> = {
   bedding: Layers,
   toys_development: Blocks,
   first_walk: Footprints,
+  diapers: BadgeCheck,
+  wipes: Droplets,
 };

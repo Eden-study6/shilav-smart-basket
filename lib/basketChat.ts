@@ -6,10 +6,12 @@
  * caller owns the state and passes it back in.
  */
 import {
+  ESSENTIALS,
   chooseVariant,
   fitsAgeWindow,
   fitsGender,
   getSizeBand,
+  isSameModel,
   itemPrice,
   seasonFit,
   updateBasketSizes,
@@ -44,41 +46,165 @@ interface Topic {
 
 /** Specific terms come first: the earliest match at a position wins. */
 const TOPICS: Topic[] = [
-  { label: 'בגדי גוף', stems: ['בגד גוף', 'בגדי גוף', 'בגדי הגוף', 'אוברבודי'], categories: ['bodysuit'] },
-  { label: 'שקי שינה', stems: ['שק שינה', 'שקי שינה', 'שק השינה', 'שקש'], categories: ['sleep_sack'] },
+  {
+    label: 'חיתולי בד',
+    stems: [
+      'חיתולי בד',
+      'חיתול בד',
+      'חיתולי טטרה',
+      'חיתולי טטרא',
+      'חיתולי במבוק',
+      'טטרה',
+      'טטרא',
+    ],
+    categories: ['bedding'],
+  },
+  {
+    label: 'חיתולים',
+    stems: ['חיתול', 'טיטול', 'האגיס', 'בייביסיטר'],
+    categories: ['diapers'],
+  },
+  { label: 'מגבונים', stems: ['מגבונ'], categories: ['wipes'] },
+  {
+    label: 'בגדי גוף',
+    stems: ['בגד גוף', 'בגדי גוף', 'בגדי הגוף', 'אוברבודי'],
+    categories: ['bodysuit'],
+  },
+  {
+    label: 'שקי שינה',
+    stems: ['שק שינה', 'שקי שינה', 'שק השינה', 'שקש'],
+    categories: ['sleep_sack'],
+  },
   { label: 'סרבלים חמים', stems: ['חרמונית'], categories: ['outerwear'], name: ['חרמונית'] },
   { label: 'אוברולים', stems: ['אוברול', 'סרבל', "פיג'מ"], categories: ['footie'] },
-  { label: 'טייצים', stems: ['טייצ', 'לגינגס'], categories: ['crawling_pants'], name: ['טייצ'] },
-  { label: 'מכנסי טרנינג', stems: ['טרנינג'], categories: ['crawling_pants'], name: ['טרנינג', 'פוטר'] },
+  {
+    label: 'טייצים',
+    stems: ['טייצ', 'לגינגס'],
+    categories: ['crawling_pants'],
+    name: ['טייצ'],
+  },
+  {
+    label: 'מכנסי טרנינג',
+    stems: ['טרנינג'],
+    categories: ['crawling_pants'],
+    name: ['טרנינג', 'פוטר'],
+  },
   { label: "מכנסי ג'ינס", stems: ["ג'ינס"], categories: ['crawling_pants'], name: ["ג'ינס"] },
   { label: 'מכנסיים', stems: ['מכנס', 'רגליות'], categories: ['crawling_pants'] },
   { label: 'סינרים', stems: ['סינר'], categories: ['feeding_set'], name: ['סינר'] },
   { label: 'כוסות', stems: ['כוס'], categories: ['feeding_set'], name: ['כוס'] },
-  { label: 'כפיות', stems: ['כפית', 'כפיות', 'סכומ', 'מזלג'], categories: ['feeding_set'], name: ['כפית', 'כפיות', 'סכו'] },
-  { label: 'צלחות וקערות', stems: ['צלחת', 'צלחות', 'קערה', 'קערות', 'קערית'], categories: ['feeding_set'], name: ['צלח', 'קער'] },
-  { label: 'כלי אוכל', stems: ['כלי אוכל', 'כלי האוכל', 'האכלה', 'ערכת אוכל', 'טעימות'], categories: ['feeding_set'] },
-  { label: 'סוודרים וקרדיגנים', stems: ['סוודר', 'קרדיגן', 'סריג'], categories: ['outerwear'], name: ['סוודר', 'קרדיגן', 'סריג'] },
-  { label: 'מעילים וז׳קטים', stems: ['מעיל', "ז'קט", "ג'קט", 'הלבשה עליונה', 'שכבה עליונה'], categories: ['outerwear'], name: ['מעיל', "ז'קט", "ג'קט", 'חרמונית'] },
+  {
+    label: 'כפיות',
+    stems: ['כפית', 'כפיות', 'סכומ', 'מזלג'],
+    categories: ['feeding_set'],
+    name: ['כפית', 'כפיות', 'סכו'],
+  },
+  {
+    label: 'צלחות וקערות',
+    stems: ['צלחת', 'צלחות', 'קערה', 'קערות', 'קערית'],
+    categories: ['feeding_set'],
+    name: ['צלח', 'קער'],
+  },
+  {
+    label: 'כלי אוכל',
+    stems: ['כלי אוכל', 'כלי האוכל', 'האכלה', 'ערכת אוכל', 'טעימות'],
+    categories: ['feeding_set'],
+  },
+  {
+    label: 'סוודרים וקרדיגנים',
+    stems: ['סוודר', 'קרדיגן', 'סריג'],
+    categories: ['outerwear'],
+    name: ['סוודר', 'קרדיגן', 'סריג'],
+  },
+  {
+    label: 'מעילים וז׳קטים',
+    stems: ['מעיל', "ז'קט", "ג'קט", 'הלבשה עליונה', 'שכבה עליונה'],
+    categories: ['outerwear'],
+    name: ['מעיל', "ז'קט", "ג'קט", 'חרמונית'],
+  },
   { label: 'כובעים', stems: ['כובע'], categories: ['hat_accessories'] },
   { label: 'גרביים', stems: ['גרב'], categories: ['socks_shoes'], name: ['גרב'] },
-  { label: 'סנדלים', stems: ['סנדל'], categories: ['first_walk', 'socks_shoes'], name: ['סנדל'] },
-  { label: 'נעליים', stems: ['נעל', 'סניקרס'], categories: ['first_walk', 'socks_shoes'], name: ['נעל', 'סניקרס', 'סנדל', 'מגפ'] },
+  {
+    label: 'סנדלים',
+    stems: ['סנדל'],
+    categories: ['first_walk', 'socks_shoes'],
+    name: ['סנדל'],
+  },
+  {
+    label: 'נעליים',
+    stems: ['נעל', 'סניקרס'],
+    categories: ['first_walk', 'socks_shoes'],
+    name: ['נעל', 'סניקרס', 'סנדל', 'מגפ'],
+  },
   { label: 'חלוקים', stems: ['חלוק'], categories: ['bath_care'], name: ['חלוק'] },
   { label: 'מגבות', stems: ['מגבת', 'מגבות', 'רחצה', 'אמבט'], categories: ['bath_care'] },
-  { label: 'חיתולי בד', stems: ['חיתול', 'טטרה', 'טטרא'], categories: ['bedding'] },
   { label: 'צעצועים', stems: ['צעצוע', 'משחק'], categories: ['toys_development'] },
-  { label: 'קוביות', stems: ['קוביות', 'קוביה', 'קובייה'], categories: ['toys_development'], name: ['קובי'] },
+  {
+    label: 'קוביות',
+    stems: ['קוביות', 'קוביה', 'קובייה'],
+    categories: ['toys_development'],
+    name: ['קובי'],
+  },
   { label: 'נשכנים', stems: ['נשכנ'], categories: ['toys_development'], name: ['נשכנ'] },
   { label: 'רעשנים', stems: ['רעשנ'], categories: ['toys_development'], name: ['רעשנ'] },
-  { label: 'בובות', stems: ['בובה', 'בובות', 'בובת'], categories: ['toys_development'], name: ['בוב'] },
+  {
+    label: 'בובות',
+    stems: ['בובה', 'בובות', 'בובת'],
+    categories: ['toys_development'],
+    name: ['בוב'],
+  },
 ];
 
 /** Common asks the basket's collections do not hold; never answered with a guess. */
 const OUTSIDE_TOPICS = [
-  'עגלה', 'עגלות', 'טיולון', 'סלקל', 'כיסא', 'כסא', 'מיטה', 'מיטת', 'מזרון', 'שידה', 'מוצץ',
-  'מוצצים', 'בקבוק', 'בקבוקים', 'שמיכה', 'שמיכות', 'מצעים', 'סדין', 'מנשא', 'טרמפולינה', 'משאבה',
-  'מוניטור', 'חולצה', 'חולצות', 'שמלה', 'שמלות', 'תחתונים', 'שמפו', 'מגבונים', 'לול', 'תיק',
+  'עגלה',
+  'עגלות',
+  'טיולון',
+  'סלקל',
+  'כיסא',
+  'כסא',
+  'מיטה',
+  'מיטת',
+  'מזרון',
+  'שידה',
+  'מוצץ',
+  'מוצצים',
+  'בקבוק',
+  'בקבוקים',
+  'שמיכה',
+  'שמיכות',
+  'מצעים',
+  'סדין',
+  'מנשא',
+  'טרמפולינה',
+  'משאבה',
+  'מוניטור',
+  'חולצה',
+  'חולצות',
+  'שמלה',
+  'שמלות',
+  'תחתונים',
+  'שמפו',
+  'לול',
+  'תיק',
 ];
+
+/** Shilav sells no baby food; the closest thing it has is what to eat with. */
+const FOOD = [
+  'אוכל',
+  'לאכול',
+  'מזון',
+  'תמל',
+  'מטרנה',
+  'סימילאק',
+  'נוטרילון',
+  'מחית',
+  'דייסה',
+  'גרבר',
+  'חטיף',
+  'חטיפים',
+];
+const FEEDING_TOPIC = TOPICS.find((topic) => topic.label === 'כלי אוכל') ?? null;
 
 const words = (...forms: string[]) => wordPattern(forms);
 const stems = (...list: string[]) =>
@@ -99,6 +225,7 @@ const ADD = new RegExp(
   'g',
 );
 const SAME = words('אותו', 'אותה', 'אותם', 'אותן', 'כזה', 'כזאת', 'כזו', 'כאלה', 'מזה');
+const COLOR_WORD = words('צבע', 'צבעים', 'גוון');
 const SOMETHING = words('משהו');
 const OTHER = words('אחר', 'אחרת', 'אחרים', 'אחרות', 'שונה');
 const CHEAP = stems('זול');
@@ -148,6 +275,8 @@ interface Request {
   isCheap: boolean;
   isSame: boolean;
   isOther: boolean;
+  /** "תחליפי צבע": another colour, without saying which. */
+  isRecolor: boolean;
   wantsPack: boolean;
   text: string;
 }
@@ -205,10 +334,12 @@ function splitByItem(clause: string): string[] {
 }
 
 function parseSize(text: string): { size: RequestedSize | null; rest: string } {
-  const match = text.match(/[והלבמשכ]{0,3}מידה\s*(?:של\s*)?(\d+\s*-\s*\d+|\d+|nb)\s*([my])?/);
+  const match = text.match(
+    /[והלבמשכ]{0,3}מידה\s*(?:של\s*)?(\d+\s*-\s*\d+|\d+\+?|x{0,2}snb|nb)\s*([my])?/,
+  );
   if (!match) return { size: null, rest: text };
   const value = match[1].replace(/\s/g, '');
-  const code = SIZE_ORDER.find((entry) => entry === value);
+  const code = SIZE_ORDER.find((entry) => entry.toLowerCase() === value);
   const isRange = value.includes('-');
   const size: RequestedSize =
     code && !match[2] ? { code } : { name: `${value}${match[2] ?? (isRange ? 'm' : '')}` };
@@ -244,6 +375,10 @@ function parseRequest(piece: string): Request {
   const { maxPrice, rest } = parsePrice(withoutSize);
   const topic = findMentions(rest)[0]?.topic ?? null;
   const isRemoval = test(REMOVE, rest);
+  const features = featuresIn(rest);
+  const isRecolor =
+    test(COLOR_WORD, rest) &&
+    !features.some((name) => FEATURES.some((f) => f.name === name && f.kind === 'color'));
   const action: Action | null = test(SWAP, rest)
     ? 'swap'
     : isRemoval
@@ -254,18 +389,21 @@ function parseRequest(piece: string): Request {
           ? 'show'
           : test(ADD, rest)
             ? 'add'
-            : null;
+            : isRecolor
+              ? 'swap'
+              : null;
   return {
     action,
     topic,
     quantity: parseQuantity(rest, topic),
     traits: TRAITS.filter(({ pattern }) => test(pattern, rest)).map(({ trait }) => trait),
-    features: featuresIn(rest),
+    features,
     maxPrice,
     size,
     isCheap: test(CHEAP, rest),
     isSame: test(SAME, rest),
     isOther: test(OTHER, rest),
+    isRecolor,
     wantsPack: test(PACK, rest),
     text: piece,
   };
@@ -324,6 +462,10 @@ function variantFor(
   target: SizeCode,
 ): { orderable: boolean; variant: ProductVariant | null } {
   if (!size) return chooseVariant(product, target);
+  if (product.category === 'diapers') {
+    const isMatch = 'name' in size && size.name === product.diaperSize;
+    return isMatch ? chooseVariant(product, target) : { orderable: false, variant: null };
+  }
   if ('code' in size) {
     const variant = variantForSize(product, size.code);
     return { orderable: variant !== null, variant };
@@ -477,7 +619,7 @@ export const EMPTY_MEMORY: ChatMemory = {
 };
 
 const HELP =
-  'אפשר לבקש ממני להוסיף, להסיר או להחליף פריטים. למשל: ״עוד שני זוגות מכנסיים״, ״מעיל בצבע חום עד 200 שקל״ או ״תחליפי את הכובע״.';
+  'אפשר לבקש ממני להוסיף, להסיר או להחליף פריטים. למשל: ״עוד שני זוגות מכנסיים״, ״מעיל בצבע חום״, ״חבילת חיתולים״ או ״תחליפי את הכובע״.';
 
 function createItem(
   product: Product,
@@ -591,12 +733,21 @@ function add(
 ): StepResult {
   const { basket } = context;
 
-  if (request.isSame && topic) {
+  // "עוד חבילת חיתולים" means more of the ones already chosen.
+  const isRestock =
+    topic !== null &&
+    topic.categories.every((category) => ESSENTIALS.includes(category)) &&
+    test(words('עוד'), request.text) &&
+    request.size === null;
+
+  if ((request.isSame || isRestock) && topic) {
     const line = matchingLines(request, topic, basket).at(-1);
     if (line) {
       const extra = Math.min(request.quantity ?? 1, MAX_QUANTITY);
       const items = basket.items.map((item) =>
-        item === line ? { ...item, quantity: item.quantity + extra, parentAdjusted: true } : item,
+        item === line
+          ? { ...item, quantity: item.quantity + extra, parentAdjusted: true }
+          : item,
       );
       return {
         basket: withRecalculatedTotals({ ...basket, items }),
@@ -610,7 +761,9 @@ function add(
   const exclude = new Set([...inBasket, ...seen]);
   const units = Math.min(Math.max(request.quantity ?? 1, 1), MAX_QUANTITY);
   // With a pack, the number says what is inside it ("מארז 3 מכנסיים").
-  const picks = pickForQuantity(search(request, topic, context, exclude), units, request.wantsPack);
+  const isPack =
+    request.wantsPack && !topic?.categories.some((category) => ESSENTIALS.includes(category));
+  const picks = pickForQuantity(search(request, topic, context, exclude), units, isPack);
   if (picks.length === 0) return nearMisses(request, topic, context, inBasket);
 
   const added = picks.map(({ product, quantity }) =>
@@ -680,9 +833,26 @@ function swapLines(
   const used = new Set([...basket.items.map((item) => item.product.id), ...seen]);
   const swaps = new Map<BasketItem, BasketItem>();
   for (const line of lines) {
-    const target: Topic =
-      topic ?? { label: CATEGORY_LABELS[line.product.category], stems: [], categories: [line.product.category] };
-    const pool = search(request, target, context, used).filter(
+    const target: Topic = topic ?? {
+      label: CATEGORY_LABELS[line.product.category],
+      stems: [],
+      categories: [line.product.category],
+    };
+    const isAboutColor = request.isRecolor || request.features.length > 0;
+    const found = search(request, target, context, used).filter(
+      (product) =>
+        !request.isRecolor ||
+        (product.color !== line.product.color &&
+          (product.color !== null || isSameModel(product, line.product))),
+    );
+    // A colour change should keep the garment itself whenever the store allows it.
+    const sorted = isAboutColor
+      ? [
+          ...found.filter((product) => isSameModel(product, line.product)),
+          ...found.filter((product) => !isSameModel(product, line.product)),
+        ]
+      : found;
+    const pool = sorted.filter(
       (product) =>
         !request.isCheap ||
         (variantFor(product, request.size, basket.targetSize).variant?.price ?? product.price) <
@@ -699,7 +869,12 @@ function swapLines(
     return { basket, text: 'זה כבר הכי זול שמצאתי במלאי במידה הזאת.' };
   }
   if (swaps.size === 0) {
-    return nearMisses(request, topic, context, new Set(basket.items.map((item) => item.product.id)));
+    return nearMisses(
+      request,
+      topic,
+      context,
+      new Set(basket.items.map((item) => item.product.id)),
+    );
   }
   const items = basket.items.map((item) => swaps.get(item) ?? item);
   const added = [...swaps.values()];
@@ -780,7 +955,9 @@ function handleGeneral(
           : 'הסל ריק כרגע. מה להוסיף?',
     };
   }
-  if (/(?:תרוקנ\S*|לרוקנ|תמחק\S*|תוריד\S*|להסיר|תסיר\S*) ?(?:את )?(?:הכל|הסל|כל הסל)/.test(text)) {
+  if (
+    /(?:תרוקנ\S*|לרוקנ|תמחק\S*|תוריד\S*|להסיר|תסיר\S*) ?(?:את )?(?:הכל|הסל|כל הסל)/.test(text)
+  ) {
     return {
       basket: withRecalculatedTotals({ ...basket, items: [] }),
       text: 'רוקנתי את הסל. אפשר לכתוב ״ביטול״ כדי להחזיר הכול.',
@@ -821,6 +998,19 @@ export function handleChatMessage(
 
   const requests = parseMessage(message);
   for (const [index, request] of requests.entries()) {
+    if (!request.topic && test(words(...FOOD), request.text)) {
+      const offer = show(
+        { ...parseRequest(''), text: request.text },
+        FEEDING_TOPIC,
+        { ...context, basket },
+        new Set(),
+      );
+      texts.push('לא מצאתי אצל שילב מזון לתינוקות, אבל יש כל מה שצריך לארוחה:');
+      products.push(...(offer.products ?? []));
+      current = { ...current, topic: FEEDING_TOPIC };
+      continue;
+    }
+
     const outside = OUTSIDE_TOPICS.find((term) => test(words(term), request.text));
     if (!request.topic && outside) {
       texts.push(`אי אפשר להוסיף מכאן ${outside}, אבל אפשר לחפש באתר של שילב.`);
@@ -834,6 +1024,7 @@ export function handleChatMessage(
       request.maxPrice !== null ||
       request.size !== null ||
       request.isCheap ||
+      request.isRecolor ||
       request.isOther;
     // "משהו עם דובי" starts a new search; "משהו בכחול" still means the last item.
     const isOpenSearch =
@@ -874,9 +1065,13 @@ export function handleChatMessage(
       const units = justRemoved.reduce((sum, item) => sum + item.quantity, 0);
       result = add({ ...request, quantity: request.quantity ?? units }, topic, step, seen);
     } else if (request.action === 'swap' || request.action === 'prefer') {
-      const lines = topic
-        ? basket.items.filter((item) => matchesTopic(item.product, topic))
-        : lastAdded;
+      // "בצבע אחר" right after adding is about what was just added.
+      const lines =
+        isFollowUp && lastAdded.length > 0
+          ? lastAdded
+          : topic
+            ? basket.items.filter((item) => matchesTopic(item.product, topic))
+            : lastAdded;
       const wrong = lines.filter(
         (item) =>
           !request.traits.every((trait) => hasTrait(item.product, trait)) ||
@@ -920,9 +1115,11 @@ export function handleChatMessage(
   const inBasket = new Set(basket.items.map((item) => item.product.id));
   return {
     basket,
-    text: texts.join(' '),
+    text: [...new Set(texts)].join(' '),
     products: products.filter(
-      ({ product, state }) => state === 'option' || inBasket.has(product.id),
+      ({ product, state }, index) =>
+        (state === 'option' || inBasket.has(product.id)) &&
+        products.findIndex((other) => other.product.id === product.id) === index,
     ),
     link,
     memory: current,
@@ -932,4 +1129,3 @@ export function handleChatMessage(
 /** Opening line, naming what the chat can do for this basket. */
 export const greeting = (babyName: string, basket: GeneratedBasket): string =>
   `מה להוסיף או לשנות בסל של ${babyName}? החיפוש הוא במוצרים שבמלאי אצל שילב, ב${getSizeBand(basket.targetSize).label}.`;
-

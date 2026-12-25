@@ -112,7 +112,9 @@ function Bubble({
       <span
         className={cn(
           'ltr-nums grid place-items-center rounded-full font-display font-bold',
-          small ? 'size-16 bg-white text-base text-ink' : 'size-20 bg-brand text-2xl text-white',
+          small
+            ? 'size-16 bg-white text-base text-ink'
+            : 'size-20 bg-brand text-2xl text-white',
         )}
       >
         {children}

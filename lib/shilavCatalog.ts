@@ -14,8 +14,8 @@ import type {
   Season,
   SizeCode,
 } from './types';
-import { featuresIn } from './hebrew';
-import { SIZE_BANDS } from './sizeBands';
+import { featuresIn, mainColor, withoutColor } from './hebrew';
+import { PRETERM_SIZES, SIZE_BANDS } from './sizeBands';
 
 export const SHILAV_ORIGIN = 'https://www.shilav.co.il';
 
@@ -32,6 +32,9 @@ interface CategorySource {
 
 /** Order matters: a product in two categories belongs to the first one listed. */
 export const CATEGORY_SOURCES: Record<ProductCategory, CategorySource> = {
+  // Swim diapers share the collection but are not a daily basic.
+  diapers: { collections: ['diapers'], exclude: /סווימ|בגד.?ים/ },
+  wipes: { collections: ['wipes'], include: /מגבונ/ },
   first_walk: { collections: ['נעלי-צעד-ראשון'] },
   bodysuit: { collections: ['בגדי-גוף', 'newborn-bodysuits-sets'] },
   footie: { collections: ['אוברולים'] },
@@ -139,6 +142,13 @@ const overlap = (a: AgeRange, b: AgeRange): number =>
 export function variantForSize(product: Product, code: SizeCode): ProductVariant | null {
   const band = SIZE_BANDS.find((entry) => entry.code === code);
   if (!band) return null;
+  if (PRETERM_SIZES.has(code)) {
+    return (
+      product.variants.find(
+        (variant) => variant.available && variant.size?.toUpperCase() === code,
+      ) ?? null
+    );
+  }
   const needed = (band.ageRange.maxMonths - band.ageRange.minMonths) / 2;
 
   let best: ProductVariant | null = null;
@@ -209,11 +219,19 @@ function inferPackSize(title: string): number {
   const digits = title.match(/(?:מארז|סט)\s*(\d+)|(\d+)\s*יח/);
   const count = digits ? Number(digits[1] ?? digits[2]) : 0;
   if (count >= 2 && count <= 50) return count;
-  if (/חמישיי?ת/.test(title)) return 5;
-  if (/רביעיי?ת/.test(title)) return 4;
-  if (/שלישיי?ת/.test(title)) return 3;
+  if (/חמישיי?[תה]/.test(title)) return 5;
+  if (/רביעיי?[תה]/.test(title)) return 4;
+  if (/שלישיי?[תה]/.test(title)) return 3;
   if (/זוגות|^זוג|זוג |שני |שתי /.test(title)) return 2;
   return 1;
+}
+
+/** Diaper size from the name: "מידה 4+", "קסטרה קר 4+", "+4", "NB". */
+function inferDiaperSize(name: string): string | null {
+  const withoutCount = name.replace(/\d+\s*יח.*/, '');
+  const match = withoutCount.match(/(?:^|\s)(\+?)([1-7])(\+?)(?=\s|$)/);
+  if (match) return `${match[2]}${match[1] || match[3]}`;
+  return /\bNB\b/.test(name) ? '1' : null;
 }
 
 /* ------------------------------- Normalizer ------------------------------- */
@@ -295,18 +313,35 @@ export function normalizeProduct(raw: unknown, category: ProductCategory): Produ
       ...(/כותנה/.test(text) ? ['כותנה'] : []),
       ...(/אורגני/.test(text) ? ['אורגני'] : []),
     ],
+    color: mainColor(name) ?? mainColor(text),
+    styleCode: tags.find((tag) => /^\d{7,8}$/.test(tag)) ?? null,
+    modelName: withoutColor(name),
+    diaperSize: category === 'diapers' ? inferDiaperSize(name) : null,
     features: featuresIn(text),
     packSize: inferPackSize(name),
   };
 }
 
-/** Does this product belong in the category, for a 0–36 month audience? */
+/** Categories followed up to size 6Y; the rest stop at age 3. */
+const GROWS_WITH_CHILD: ReadonlySet<ProductCategory> = new Set<ProductCategory>([
+  ...SIZED_CATEGORIES,
+  'hat_accessories',
+  'socks_shoes',
+]);
+
+/** Does this product belong in the category, for the sizes on our ladder? */
 export function belongsToCategory(product: Product, category: ProductCategory): boolean {
   const { include, exclude } = CATEGORY_SOURCES[category];
   if (include && !include.test(product.name)) return false;
   if (exclude && exclude.test(product.name)) return false;
-  if (product.ageRange && product.ageRange.minMonths >= 36) return false;
-  if (SIZED_CATEGORIES.has(category)) return product.ageRange !== null;
+  const ageLimit = GROWS_WITH_CHILD.has(category) ? 84 : 36;
+  if (product.ageRange && product.ageRange.minMonths >= ageLimit) return false;
+  if (SIZED_CATEGORIES.has(category)) {
+    return (
+      product.ageRange !== null ||
+      product.variants.some((variant) => PRETERM_SIZES.has(variant.size as SizeCode))
+    );
+  }
   return true;
 }
 

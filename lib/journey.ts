@@ -91,10 +91,10 @@ export function getJourney(
   const { nextSize, monthsToNextSize } = basket.growth;
   const sizeText =
     !nextSize || monthsToNextSize === null
-      ? 'זו המידה האחרונה בסולם עד גיל 3.'
+      ? 'זו המידה האחרונה בסולם.'
       : monthsToNextSize <= 2
-        ? `${inMonths(monthsToNextSize)} צפוי מעבר למידה ${nextSize}, אז לא כדאי לקנות יותר מדי מאותה מידה.`
-        : `המעבר למידה ${nextSize} צפוי רק ${inMonths(monthsToNextSize)}, כך שיש זמן ליהנות מהבגדים.`;
+        ? `${inMonths(monthsToNextSize)} צפוי מעבר למידה ${nextSize}. זה הזמן להתחיל להצטייד גם בה.`
+        : `הבגדים במידה הזאת ישמשו עוד כ-${monthsToNextSize} חודשים, עד המעבר למידה ${nextSize}.`;
 
   const seasonal = basket.items.filter((item) => item.product.season === toSeason).length;
   const upcoming = getUpcomingSeason(now);
