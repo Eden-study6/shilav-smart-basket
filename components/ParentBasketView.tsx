@@ -173,7 +173,7 @@ export function ParentBasketView({
       </div>
 
       {/* ------------------------------- Hero ------------------------------- */}
-      <section className="relative grid grid-cols-[1fr_9rem] items-center gap-x-3 gap-y-2 overflow-hidden rounded-panel bg-blush px-5 py-4 sm:px-10 md:grid-cols-[1.4fr_1fr] md:gap-x-6 md:py-5">
+      <section className="relative grid grid-cols-[1fr_9rem] items-center gap-x-3 gap-y-2 overflow-hidden rounded-panel bg-rose px-5 py-4 sm:px-10 md:grid-cols-[1.4fr_1fr] md:gap-x-6 md:py-5">
         <div className="md:self-end">
           <span className="mb-1.5 hidden size-12 overflow-hidden md:block rounded-full bg-white ring-2 ring-white">
             <KidPortrait customer={customer} />
@@ -182,7 +182,7 @@ export function ParentBasketView({
             {customer.name.split(' ')[0]}, איך הזמן טס{' '}
             <span className="ms-1 inline-block">❤️</span>
           </p>
-          <h1 className="mt-1 text-3xl font-bold leading-[1.1] sm:text-5xl">
+          <h1 className="mt-1 text-3xl font-bold leading-[1.1] text-brand sm:text-5xl">
             הסל של {customer.babyName}
           </h1>
         </div>
@@ -217,7 +217,7 @@ export function ParentBasketView({
       {/* ------------------------------ Items ------------------------------ */}
       <section
         aria-labelledby="items-title"
-        className="rounded-panel bg-cream px-5 py-6 sm:px-8"
+        className="rounded-panel bg-powder px-5 py-6 sm:px-8"
       >
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1">
           <h2 id="items-title" className="text-2xl font-bold sm:text-3xl">

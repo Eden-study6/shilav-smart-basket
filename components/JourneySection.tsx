@@ -14,11 +14,11 @@ export function JourneySection({
   return (
     <section
       aria-label={`הקניות הקודמות של ${customer.babyName}`}
-      className="relative overflow-hidden rounded-panel bg-stone px-5 py-3 sm:px-8"
+      className="relative overflow-hidden rounded-panel bg-powder ring-1 ring-inset ring-powder-line px-5 py-3 sm:px-8"
     >
       <SeasonScene season={journey.toSeasonKey} />
       <details className="relative">
-        <summary className="inline-flex min-h-11 items-center text-base font-bold">
+        <summary className="inline-flex min-h-11 items-center text-base font-bold text-brand">
           הקניות הקודמות של {customer.babyName} (לדוגמה)
         </summary>
         <p className="text-sm leading-relaxed">{journey.sizeText}</p>

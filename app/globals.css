@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 /**
- * Deep burgundy on white, powder pink and warm stone. Shapes are round throughout:
+ * Deep burgundy on warm white, rose, powder pink and warm stone. Shapes are round throughout:
  * circles for people and sizes, pills for actions, large soft corners for panels.
  */
 @theme {
@@ -9,7 +9,11 @@
   --color-brand-dark: #70102d;
   --color-brand-tint: #fcf5f6;
 
-  /* Surfaces, on a white page. */
+  --color-page: #fffaf8;
+  /* The opening banner, then the lighter powder of the basket below it. */
+  --color-rose: #f5dce2;
+  --color-powder: #faf0f2;
+  --color-powder-line: #ead6db;
   --color-blush: #f8e9ec;
   --color-cream: #f7f5f2;
   --color-stone: #ece8e4;
@@ -35,7 +39,7 @@
 }
 
 body {
-  background-color: #fff;
+  background-color: var(--color-page);
   color: var(--color-ink);
 }
 

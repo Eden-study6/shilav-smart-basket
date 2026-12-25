@@ -76,8 +76,8 @@ and set `photo` on the profile in `lib/demoProfiles.ts`. Use only pictures you h
   in the UI.
 - `dir="rtl"` on the root `<html>` element; layouts, icons, and animations must respect RTL
   (use logical CSS properties — `ms-*` / `me-*` / `ps-*` / `pe-*` — never `ml-*` / `mr-*`).
-- **Brand-coloured and round** — burgundy `brand` (#8b1538) for actions and the chosen state, on a white
-  page, with `blush`, `cream` and `stone` surfaces. Badges have two levels only: `badge` and `badge-quiet`. Tokens live in `app/globals.css`. Everything is round:
+- **Brand-coloured and round** — burgundy `brand` (#8b1538) for actions and the chosen state, on a warm
+  white `page`, with `rose` (opening), `powder` (basket), `blush`, `cream` and `stone` surfaces. Badges have two levels only: `badge` and `badge-quiet`. Tokens live in `app/globals.css`. Everything is round:
   circles for people, sizes and categories, pills for buttons and inputs, `rounded-panel` for sections.
   Headings in Rubik, body in Assistant.
 - The product name and logo is "הסל החכם שלי" (`components/Logo.tsx`), an original mark. Do not use

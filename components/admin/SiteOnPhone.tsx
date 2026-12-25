@@ -13,7 +13,7 @@ export function SiteOnPhone() {
         <iframe
           src="/"
           title="הסל החכם שלי בתצוגת טלפון"
-          className="block h-[46rem] max-h-[80dvh] w-full rounded-[2.6rem] bg-white"
+          className="block h-[46rem] max-h-[80dvh] w-full rounded-[2.6rem] bg-page"
         />
       </div>
     </div>
