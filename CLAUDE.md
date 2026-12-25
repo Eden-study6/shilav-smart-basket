@@ -22,6 +22,13 @@ products, free-shipping progress, sizes, and folded history. One purchase action
 Shilav's shipping terms live in `lib/shipping.ts`; keep them in step with the store. Browsing the full
 catalog happens on Shilav's site, not here.
 
+## Admin
+
+`components/admin/`: a queue of proposals, one open proposal (who gets it, what it is worth, what it says)
+beside a phone that shows the message as the chosen family would get it, with their real basket, and a
+sticky decision bar. `FamiliesPanel` lists every demo family. Keep the estimate labels: reach and
+conversion are assumptions. Sending only marks the campaign, and the copy must keep saying so.
+
 ## Admin password
 
 `/api/admin/login` checks `ADMIN_PASSWORD`, or 1111 when unset. It is a demo gate: campaign data is

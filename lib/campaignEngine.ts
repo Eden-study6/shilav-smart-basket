@@ -328,18 +328,21 @@ export function detectLifecycleCampaigns(
       ),
     ];
 
+    const hasSeasonShift = sorted.some((s) => s.hasSeasonShift);
     const triggers = [
       `עברו ${Math.floor(minMonths)}+ חודשים מהרכישה האחרונה`,
       ...(type === 'growth_milestone' && sizeJumps.length > 0
         ? [`קפיצת מידה ${sizeJumps.join(', ')}`]
         : []),
-      ...(sorted.some((s) => s.hasSeasonShift) ? [enteringSeasonLabel(season)] : []),
+      ...(hasSeasonShift ? [enteringSeasonLabel(season)] : []),
     ];
 
     const segment: CampaignSegment = {
       label:
         type === 'growth_milestone'
-          ? `מעבר מידה + ${enteringSeasonLabel(season)}`
+          ? hasSeasonShift
+            ? `מעבר מידה ו${enteringSeasonLabel(season)}`
+            : 'מעבר מידה'
           : `${LIFECYCLE_TITLES[type]} · ${SEASON_LABELS[season]}`,
       triggers,
     };
@@ -353,11 +356,11 @@ export function detectLifecycleCampaigns(
       title: `${LIFECYCLE_TITLES[type]} – ${SEASON_LABELS[season]}`,
       message:
         type === 'growth_milestone'
-          ? 'היי {{parentName}}, שמנו לב שעברו {{monthsSincePurchase}} חודשים מהרכישה האחרונה. {{babyName}} כבר {{ageWord}} {{babyAgeMonths}} חודשים {{transitionClause}} לקראת {{upcomingSeason}}. הכנו לך סל מותאם אישית להשלמת המלתחה והשלב ההתפתחותי הבא.'
+          ? `היי {{parentName}}, שמנו לב שעברו {{monthsSincePurchase}} חודשים מהרכישה האחרונה. {{babyName}} כבר {{ageWord}} {{babyAgeMonths}} חודשים {{transitionClause}}${hasSeasonShift ? ' לקראת {{upcomingSeason}}' : ''}. הכנו לך סל מותאם אישית להשלמת המלתחה והשלב ההתפתחותי הבא.`
           : type === 'season_shift'
             ? 'היי {{parentName}}, {{upcomingSeason}} כבר כאן ועברו {{monthsSincePurchase}} חודשים מהרכישה האחרונה. אספנו ל{{babyName}} סל מותאם לעונה ולשלב ההתפתחותי הנוכחי.'
             : 'היי {{parentName}}, מזמן לא התראינו. {{babyName}} כבר {{ageWord}} {{babyAgeMonths}} חודשים, והכנו סל שמשלים בדיוק את מה שחסר בארון.',
-      ctaLabel: 'צפי בסל המותאם אישית 🛍️',
+      ctaLabel: 'לצפייה בסל',
       discountPercent: 0,
     };
 
@@ -395,7 +398,7 @@ export function detectLifecycleCampaigns(
           detectedAt,
           'detected',
           'system',
-          `נבנה סגמנט שוטף (${segment.label}); ההצעה ממתינה לאישור אנושי.`,
+          `זוהו ${matched.length} משפחות מתאימות. ההצעה מחכה להחלטה.`,
         ),
       ],
       reviewedBy: null,
@@ -716,6 +719,13 @@ export interface CampaignActionResult {
   message: string;
 }
 
+const FIELD_LABELS: Record<keyof CampaignCopy, string> = {
+  title: 'כותרת',
+  message: 'תוכן ההודעה',
+  ctaLabel: 'כפתור',
+  discountPercent: 'הנחה',
+};
+
 /**
  * Edit the customer-facing copy or discount before approving.
  * Only pending campaigns are editable — approved copy is frozen for audit.
@@ -756,7 +766,7 @@ export function editCampaignCopy(
           nowIso(now),
           'edited',
           reviewer,
-          `עודכנו השדות: ${changedFields.join(', ')}.`,
+          `עודכנו: ${changedFields.map((field) => FIELD_LABELS[field]).join(', ')}.`,
         ),
       ],
     },
@@ -809,7 +819,7 @@ export function approveCampaign(
       ],
     },
     ok: true,
-    message: 'הקמפיין אושר וממתין לשליחה.',
+    message: 'אושר. עכשיו אפשר לשלוח.',
   };
 }
 
@@ -875,12 +885,12 @@ export function markCampaignSent(
           'sent',
           actor,
           campaign.targetCustomerIds.length === 1
-            ? 'נשלח לנמען אחד.'
-            : `נשלח ל-${campaign.targetCustomerIds.length} נמענים.`,
+            ? 'סומן כנשלח לנמען אחד.'
+            : `סומן כנשלח ל-${campaign.targetCustomerIds.length} נמענים.`,
         ),
       ],
     },
     ok: true,
-    message: 'הקמפיין נשלח.',
+    message: 'סומן כנשלח. בהדגמה לא יוצאת הודעה בפועל.',
   };
 }

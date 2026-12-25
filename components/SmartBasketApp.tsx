@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { AdminDashboard } from '@/components/AdminDashboard';
+import { AdminDashboard } from '@/components/admin/AdminDashboard';
 import { AdminLogin } from '@/components/AdminLogin';
 import type { ChatMessage } from '@/components/BasketChat';
 import { ParentBasketView } from '@/components/ParentBasketView';
@@ -76,7 +76,11 @@ export function SmartBasketApp({
   const [campaigns, setCampaigns] = useState<Campaign[]>(() =>
     detectAllCampaigns({ now: new Date(nowIso), customers, catalog }),
   );
-  const [adminNotice, setAdminNotice] = useState<{ text: string; ok: boolean } | null>(null);
+  const [adminNotice, setAdminNotice] = useState<{
+    campaignId: string;
+    text: string;
+    ok: boolean;
+  } | null>(null);
 
   const customer = customers.find((profile) => profile.id === activeCustomerId) ?? customers[0];
   const baseBasket = useMemo(
@@ -96,6 +100,13 @@ export function SmartBasketApp({
     setSizeOrigin(null);
     setSizeNotice(null);
     setChatMemory((memory) => ({ ...memory, before: null }));
+  };
+
+  const selectCustomer = (id: string) => {
+    setActiveCustomerId(id);
+    applyBasket(null);
+    setMessages([]);
+    setChatMemory(EMPTY_MEMORY);
   };
 
   const say = (...added: Array<Omit<ChatMessage, 'id'>>) =>
@@ -134,7 +145,7 @@ export function SmartBasketApp({
     const target = campaigns.find((campaign) => campaign.id === campaignId);
     if (!target) return;
     const result = action(target);
-    setAdminNotice({ text: result.message, ok: result.ok });
+    setAdminNotice({ campaignId, text: result.message, ok: result.ok });
     setCampaigns((current) =>
       current.map((campaign) => (campaign.id === campaignId ? result.campaign : campaign)),
     );
@@ -158,12 +169,7 @@ export function SmartBasketApp({
             basket={basket}
             customer={customer}
             customers={customers}
-            onSelectCustomer={(id) => {
-              setActiveCustomerId(id);
-              applyBasket(null);
-              setMessages([]);
-              setChatMemory(EMPTY_MEMORY);
-            }}
+            onSelectCustomer={selectCustomer}
             onApplySize={(size: SizeCode) => {
               if (size === basket.targetSize) return;
               const origin = sizeOrigin ?? basket;
@@ -213,8 +219,12 @@ export function SmartBasketApp({
             catalog={catalog}
             customers={customers}
             now={now}
-            reviewer={REVIEWER}
             notice={adminNotice}
+            onOpenBasket={(id) => {
+              if (id !== activeCustomerId) selectCustomer(id);
+              setActiveView('basket');
+              window.scrollTo(0, 0);
+            }}
             onApprove={(id) =>
               runCampaignAction(id, (campaign) =>
                 approveCampaign(campaign, REVIEWER, { catalog }),
