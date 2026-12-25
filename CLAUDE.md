@@ -22,6 +22,19 @@ products, free-shipping progress, sizes, and folded history. One purchase action
 Shilav's shipping terms live in `lib/shipping.ts`; keep them in step with the store. Browsing the full
 catalog happens on Shilav's site, not here.
 
+## The story
+
+Everything serves one moment: since the last purchase the child moved up a size and the season turned.
+`getLifecycleSignals` compares that purchase with today, and the message, the top of the basket page, the
+badges and the reasons all tell the same change. A family with no change gets no message.
+
+Wording: open with the child, tell size and season together, say "כנראה" about size (it is estimated by
+age), and end with the basket that is waiting. No prices, discounts or urgency in the message. Season names
+come from `lib/season.ts` (spring and autumn, never "עונת מעבר" in a sentence).
+
+Promotions are separate: `lib/promotions.ts` reads them from Shilav's menu, and they appear in their own
+section and admin tab. The store applies the discount outside its prices, so never calculate it here.
+
 ## Admin
 
 `components/admin/`: a queue of proposals, one open proposal (who gets it, what it is worth, what it says)

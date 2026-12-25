@@ -324,9 +324,8 @@ export type CampaignStream = 'lifecycle' | 'anomaly';
 
 export type CampaignType =
   // lifecycle stream
-  | 'growth_milestone' // מעבר מידה לפי מדד הגדילה
-  | 'season_shift' // כניסה לעונה חדשה
-  | 'replenishment' // זמן רב מהרכישה האחרונה
+  | 'growth_milestone' // עלה מידה מאז הקנייה האחרונה, בדרך כלל עם עונה חדשה
+  | 'season_shift' // רק העונה התחלפה
   // anomaly stream
   | 'cold_snap'
   | 'heatwave';
@@ -375,15 +374,18 @@ export interface CampaignCopy {
   title: string;
   /**
    * Hebrew body copy. Lifecycle messages are templates containing placeholders
-   * ({{parentName}}, {{babyName}}, {{babyAgeMonths}}, {{monthsSincePurchase}},
-   * {{nextSize}}, {{upcomingSeason}}) resolved per recipient by
+   * (see `renderCampaignMessage`) resolved per recipient by
    * `renderCampaignMessage`.
    */
   message: string;
   /** Hebrew call-to-action label, e.g. "לצפייה בסל". */
   ctaLabel: string;
-  /** Discount offered, 0–100. `0` means the campaign carries no discount. */
-  discountPercent: number;
+}
+
+/** A ready message the reviewer can switch to in one tap. */
+export interface CampaignWording {
+  label: string;
+  message: string;
 }
 
 /** One entry in a campaign's audit trail. */
@@ -416,6 +418,8 @@ export interface Campaign {
   copy: CampaignCopy;
   /** Copy exactly as the detector proposed it, kept for diffing against edits. */
   originalCopy: CampaignCopy;
+  /** Alternative messages; the first is the recommended one. */
+  wordings: CampaignWording[];
   /** Products the campaign promotes. */
   productIds: string[];
   /** Customers matched to the campaign. */
@@ -448,16 +452,18 @@ export interface LifecycleEvidenceRow {
   babyAgeMonths: number;
   /** Whole months since this parent's last order. */
   monthsSincePurchase: number;
-  currentSize: SizeCode;
-  nextSize: SizeCode | null;
+  /** Size of the last clothes bought, when the child has since outgrown it. */
+  fromSize: SizeCode | null;
+  toSize: SizeCode;
+  /** Season name at the last purchase, when it is a different one now. */
+  fromSeason: string | null;
+  toSeason: string;
 }
 
 /** The measurements that triggered a campaign, surfaced to the reviewer. */
 export interface CampaignEvidence {
   /** Per-parent breakdown, for lifecycle campaigns. */
   lifecycleRows?: LifecycleEvidenceRow[];
-  /** Season the segment is being prepared for. */
-  upcomingSeason?: Season;
   /** Hebrew city name, for cold-snap campaigns. */
   city?: string;
   /** Current temperature in °C. */

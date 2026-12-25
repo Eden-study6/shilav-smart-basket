@@ -214,7 +214,7 @@ export const getCustomers = (now: Date): CustomerProfile[] =>
 /** Invented past orders, kept by kind of item rather than by product. */
 export const PURCHASE_HISTORY: PurchaseHistory[] = [
   { id: 'h001', customerId: 'c001', category: 'bodysuit', label: 'בגדי גוף ליילוד', purchaseDate: '2026-07-02', quantity: 2, size: '50-56', channel: 'online' },
-  { id: 'h002', customerId: 'c001', category: 'bodysuit', label: 'בגדי גוף קצרים', purchaseDate: '2026-07-02', quantity: 2, size: '50-56', channel: 'online' },
+  { id: 'h002', customerId: 'c001', category: 'bodysuit', label: 'בגדי גוף קצרים', purchaseDate: '2026-08-22', quantity: 2, size: '50-56', channel: 'online' },
   { id: 'h003', customerId: 'c001', category: 'bedding', label: 'חיתולי טטרא', purchaseDate: '2026-08-22', quantity: 1, size: null, channel: 'app' },
   { id: 'h004', customerId: 'c002', category: 'bodysuit', label: 'בגדי גוף ליילוד', purchaseDate: '2026-05-18', quantity: 2, size: '50-56', channel: 'store' },
   { id: 'h005', customerId: 'c002', category: 'sleep_sack', label: 'שק שינה לקיץ', purchaseDate: '2026-06-04', quantity: 1, size: null, channel: 'online' },
@@ -223,7 +223,7 @@ export const PURCHASE_HISTORY: PurchaseHistory[] = [
   { id: 'h008', customerId: 'c003', category: 'bodysuit', label: 'בגד גוף ליילוד', purchaseDate: '2026-03-08', quantity: 1, size: '50-56', channel: 'store' },
   { id: 'h009', customerId: 'c003', category: 'feeding_set', label: 'סינר סיליקון', purchaseDate: '2026-05-19', quantity: 1, size: null, channel: 'app' },
   { id: 'h010', customerId: 'c003', category: 'toys_development', label: 'צעצוע התפתחות', purchaseDate: '2026-05-19', quantity: 1, size: null, channel: 'app' },
-  { id: 'h011', customerId: 'c004', category: 'crawling_pants', label: 'מכנסיים קצרים', purchaseDate: '2026-06-15', quantity: 2, size: '74', channel: 'online' },
+  { id: 'h011', customerId: 'c004', category: 'crawling_pants', label: 'מכנסיים קצרים', purchaseDate: '2026-08-12', quantity: 2, size: '80', channel: 'online' },
   { id: 'h012', customerId: 'c004', category: 'feeding_set', label: 'סט אוכל ראשון', purchaseDate: '2026-05-30', quantity: 1, size: null, channel: 'store' },
   { id: 'h013', customerId: 'c004', category: 'feeding_set', label: 'כוס אימון', purchaseDate: '2026-08-12', quantity: 1, size: null, channel: 'app' },
   { id: 'h014', customerId: 'c004', category: 'bodysuit', label: 'בגד גוף', purchaseDate: '2026-04-22', quantity: 1, size: '68', channel: 'online' },

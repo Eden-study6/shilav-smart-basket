@@ -27,6 +27,7 @@ import {
   selectItemVariant,
   updateBasketSizes,
 } from '@/lib/engine';
+import type { Promotion } from '@/lib/promotions';
 import { useMotion } from '@/lib/useMotion';
 import type {
   Campaign,
@@ -45,6 +46,7 @@ interface SmartBasketAppProps {
   /** Live products the engine may recommend. */
   catalog: Product[];
   customers: CustomerProfile[];
+  promotions: Promotion[];
   /** Request time, so server and client build the same basket. */
   nowIso: string;
   fetchedAt: string;
@@ -54,6 +56,7 @@ interface SmartBasketAppProps {
 export function SmartBasketApp({
   catalog,
   customers,
+  promotions,
   nowIso,
   fetchedAt,
   failedCategories,
@@ -200,6 +203,8 @@ export function SmartBasketApp({
             messages={messages}
             onSendChat={sendChat}
             onAddOption={addOption}
+            promotions={promotions}
+            onAddDeal={(deal) => applyBasket(addFromChat(basket, { ...deal, state: 'option' }))}
             onReset={() => {
               applyBasket(null);
               say({ from: 'basket', text: 'הסל חזר להמלצה המקורית.' });
@@ -219,6 +224,7 @@ export function SmartBasketApp({
             catalog={catalog}
             customers={customers}
             now={now}
+            promotions={promotions}
             notice={adminNotice}
             onOpenBasket={(id) => {
               if (id !== activeCustomerId) selectCustomer(id);

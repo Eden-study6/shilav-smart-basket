@@ -7,11 +7,13 @@ import { BasketTotal } from '@/components/BasketTotal';
 import { CATEGORY_ICONS } from '@/components/categoryIcons';
 import { FetchedAt } from '@/components/FetchedAt';
 import { GrowthPath } from '@/components/GrowthPath';
+import { SeasonChange, SizeChange } from '@/components/Change';
 import { HeroStage } from '@/components/HeroStage';
 import { JourneySection } from '@/components/JourneySection';
 import { KidPortrait } from '@/components/KidPortrait';
 import { MotionToggle } from '@/components/MotionToggle';
 import { ProductCard } from '@/components/ProductCard';
+import { PromotionsSection } from '@/components/PromotionsSection';
 import { ShippingBar } from '@/components/ShippingBar';
 import { SwapDialog } from '@/components/SwapDialog';
 import { Tilt } from '@/components/Tilt';
@@ -32,7 +34,9 @@ import {
   type ProductCategory,
   type ProductVariant,
   type SizeCode,
+  SEASON_LABELS,
 } from '@/lib/types';
+import type { Deal, Promotion } from '@/lib/promotions';
 import { cn } from '@/lib/utils';
 
 interface ParentBasketViewProps {
@@ -55,6 +59,8 @@ interface ParentBasketViewProps {
   messages: ChatMessage[];
   onSendChat: (text: string) => void;
   onAddOption: (option: ChatProduct) => void;
+  promotions: Promotion[];
+  onAddDeal: (deal: Deal) => void;
   onReset: () => void;
   /** True once the parent edited the basket, enabling the reset affordance. */
   isEdited: boolean;
@@ -63,15 +69,29 @@ interface ParentBasketViewProps {
   failedCategories: ProductCategory[];
 }
 
-const TRIGGERS: Record<BasketItem['trigger'], { label: string; className: string }> = {
-  milestone_gap: { label: 'השלמת שלב', className: 'bg-brand text-white' },
-  seasonal: { label: 'מתאים לעונה', className: 'bg-mint text-ink' },
-  size_upgrade: { label: 'עלייה במידה', className: 'bg-blush text-brand-dark' },
+const LABELS: Record<BasketItem['trigger'], { label: string; className: string }> = {
+  milestone_gap: { label: 'לגיל הזה', className: 'bg-sand text-ink' },
+  seasonal: { label: 'לעונה', className: 'bg-mint text-ink' },
+  size_upgrade: { label: 'מידה חדשה', className: 'bg-brand text-white' },
   weather: { label: 'מזג אוויר', className: 'bg-mint text-ink' },
-  age_fit: { label: 'מתאים לגיל', className: 'bg-sand text-ink' },
-  requested: { label: 'לבקשתכם', className: 'bg-mint text-ink' },
+  age_fit: { label: 'לגיל הזה', className: 'bg-sand text-ink' },
+  requested: { label: 'הוספתם', className: 'bg-mint text-ink' },
   essential: { label: 'תמיד צריך', className: 'bg-blush text-brand-dark' },
 };
+
+/** The strongest true reason, in the order of the story: new size, then season, then age. */
+function badgeFor(
+  item: BasketItem,
+  basket: GeneratedBasket,
+  outgrown: ReadonlyMap<ProductCategory, SizeCode>,
+) {
+  if (item.trigger === 'requested' || item.trigger === 'essential') return LABELS[item.trigger];
+  if (outgrown.has(item.product.category)) return LABELS.size_upgrade;
+  if (item.product.season === basket.season) {
+    return { label: `ל${SEASON_LABELS[basket.season]}`, className: LABELS.seasonal.className };
+  }
+  return LABELS[item.trigger];
+}
 
 /** The "missing something?" tile takes whatever the last row of four leaves empty. */
 const FILL_ROW = ['lg:col-span-4', 'lg:col-span-3', 'lg:col-span-2', 'lg:col-span-1'];
@@ -93,6 +113,8 @@ export function ParentBasketView({
   messages,
   onSendChat,
   onAddOption,
+  promotions,
+  onAddDeal,
   onReset,
   isEdited,
   fetchedAt,
@@ -159,12 +181,21 @@ export function ParentBasketView({
             הסל של {customer.babyName}
           </h1>
         </div>
-        <div className="md:row-span-2">
+        <div className="md:row-span-3">
           <HeroStage customer={customer} items={basket.items} />
         </div>
-        <p className="col-span-2 max-w-xl text-base leading-relaxed sm:text-lg md:col-span-1 md:self-start">
+        <p className="col-span-2 max-w-xl text-base leading-relaxed sm:text-lg md:col-span-1">
           {journey.headline}
         </p>
+        <div className="col-span-2 flex flex-wrap gap-x-5 gap-y-2 pb-1 md:col-span-1">
+          <SizeChange from={journey.fromSize} to={journey.toSize} />
+          <SeasonChange
+            from={journey.fromSeason}
+            to={journey.toSeason}
+            fromKey={journey.fromSeasonKey}
+            toKey={journey.toSeasonKey}
+          />
+        </div>
         <div className="absolute end-1 top-1 md:end-3 md:top-3">
           <MotionToggle />
         </div>
@@ -249,7 +280,7 @@ export function ParentBasketView({
                 <ProductCard
                   product={item.product}
                   variant={item.selectedVariant}
-                  badge={TRIGGERS[item.trigger]}
+                  badge={badgeFor(item, basket, journey.outgrown)}
                   reason={item.reason}
                   quantity={item.quantity}
                   onSelectVariant={(variant) => onSelectVariant(item.product.id, variant)}
@@ -287,6 +318,15 @@ export function ParentBasketView({
         targetSize={basket.targetSize}
         notice={sizeNotice}
         onApplySize={onApplySize}
+      />
+
+      <PromotionsSection
+        promotions={promotions}
+        customer={customer}
+        basket={basket}
+        catalog={catalog}
+        now={now}
+        onAdd={onAddDeal}
       />
 
       <JourneySection customer={customer} journey={journey} />

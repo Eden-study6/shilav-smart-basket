@@ -1,11 +1,13 @@
 'use client';
 
 import { useState } from 'react';
-import { ArrowLeft, Check, Pencil, Send, TriangleAlert, X } from 'lucide-react';
+import { Check, Pencil, Send, TriangleAlert, X } from 'lucide-react';
 import { KidPortrait } from '@/components/KidPortrait';
+import { SeasonChange, SizeChange } from '@/components/Change';
 import { MessageEditor } from '@/components/admin/MessageEditor';
 import { PhonePreview } from '@/components/admin/PhonePreview';
 import { buildReviewSummary, renderCampaignMessage } from '@/lib/campaignEngine';
+import { ageText, monthsText } from '@/lib/season';
 import type {
   Campaign,
   CampaignCopy,
@@ -87,9 +89,9 @@ export function CampaignReview({
 
           <section aria-labelledby="who-title">
             <h2 id="who-title" className="text-xl font-bold">
-              מי יקבל
+              מה השתנה אצל כל ילד
             </h2>
-            <p className="mt-1 text-sm">בחרו משפחה כדי לראות את ההודעה שלה בטלפון.</p>
+            <p className="mt-1 text-sm">בחרו ילד כדי לראות את ההודעה שההורים שלו יקבלו.</p>
             <ul className="mt-3 space-y-2">
               {recipients.map((customer) => {
                 const row = rows.get(customer.id);
@@ -101,7 +103,7 @@ export function CampaignReview({
                       aria-pressed={isShown}
                       onClick={() => setRecipientId(customer.id)}
                       className={cn(
-                        'flex w-full items-center gap-3 rounded-full p-1.5 pe-5 text-start transition-colors',
+                        'flex w-full flex-wrap items-center gap-x-3 gap-y-2 rounded-[2rem] p-2 pe-4 text-start transition-colors',
                         isShown ? 'bg-mint' : 'bg-mist hover:bg-brand-tint',
                       )}
                     >
@@ -110,20 +112,16 @@ export function CampaignReview({
                       </span>
                       <span className="min-w-0 flex-1 leading-tight">
                         <span className="block text-base font-bold">{customer.babyName}</span>
-                        <span className="block text-sm">{customer.name}</span>
+                        <span className="block text-sm">
+                          {ageText(customer.babyAgeMonths)}
+                          {row &&
+                            `, ${monthsText(Math.floor(row.monthsSincePurchase))} מהקנייה האחרונה`}
+                        </span>
                       </span>
                       {row && (
-                        <span className="shrink-0 text-end text-sm leading-tight max-[359px]:text-xs">
-                          {row.nextSize && (
-                            <span className="flex items-center justify-end gap-1 font-bold">
-                              <span className="ltr-nums">{row.currentSize}</span>
-                              <ArrowLeft className="size-3.5 text-brand" aria-label="ואז" />
-                              <span className="ltr-nums">{row.nextSize}</span>
-                            </span>
-                          )}
-                          <span className="block">
-                            {Math.floor(row.monthsSincePurchase)} חודשים בלי קנייה
-                          </span>
+                        <span className="flex flex-wrap gap-x-3 gap-y-1.5 max-sm:w-full max-sm:ps-1">
+                          <SizeChange from={row.fromSize} to={row.toSize} isSmall />
+                          <SeasonChange from={row.fromSeason} to={row.toSeason} isSmall />
                         </span>
                       )}
                     </button>
@@ -172,13 +170,14 @@ export function CampaignReview({
                   className="flex min-h-11 items-center gap-2 rounded-full bg-sand px-5 text-sm font-bold transition-colors hover:bg-mint"
                 >
                   <Pencil className="size-4" aria-hidden />
-                  עריכה
+                  שינוי הנוסח
                 </button>
               )}
             </div>
             {draft ? (
               <MessageEditor
                 draft={draft}
+                wordings={campaign.wordings}
                 onChange={setDraft}
                 onCancel={() => setDraft(null)}
                 onSave={() => {

@@ -1,0 +1,109 @@
+import Image from 'next/image';
+import { ExternalLink, Plus } from 'lucide-react';
+import {
+  dealsFor,
+  promotedInBasket,
+  promotionsNow,
+  type Deal,
+  type Promotion,
+} from '@/lib/promotions';
+import type { CustomerProfile, GeneratedBasket, Product } from '@/lib/types';
+import { formatPrice } from '@/lib/utils';
+
+/**
+ * Shilav's running promotions, in this child's size. Kept apart from the basket, whose
+ * story is growth and season. The store applies the discount, so prices are shown before it.
+ */
+export function PromotionsSection({
+  promotions,
+  customer,
+  basket,
+  catalog,
+  now,
+  onAdd,
+}: {
+  promotions: Promotion[];
+  customer: CustomerProfile;
+  basket: GeneratedBasket;
+  catalog: Product[];
+  now: Date;
+  onAdd: (deal: Deal) => void;
+}) {
+  const shown = promotionsNow(promotions, now)
+    .map((promotion) => ({
+      promotion,
+      deals: dealsFor(promotion, customer, basket, catalog),
+      already: promotedInBasket(promotion, basket),
+    }))
+    .filter(({ deals, already }) => deals.length > 0 || already > 0);
+  if (shown.length === 0) return null;
+
+  return (
+    <section aria-labelledby="deals-title" className="rounded-panel bg-sand px-5 py-6 sm:px-8">
+      <h2 id="deals-title" className="text-xl font-bold sm:text-2xl">
+        מבצעים של שילב במידה של {customer.babyName}
+      </h2>
+      {shown.map(({ promotion, deals, already }) => (
+        <div key={promotion.handle} className="mt-3">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <h3 className="rounded-full bg-brand px-4 py-1.5 text-base font-bold text-white">
+              {promotion.title}
+            </h3>
+            <a
+              href={promotion.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex min-h-11 items-center gap-1.5 text-sm font-bold text-brand-dark underline underline-offset-4"
+            >
+              לכל המבצע בשילב
+              <ExternalLink className="size-4" aria-hidden />
+            </a>
+          </div>
+          <p className="mt-1 text-sm">
+            {already > 0 &&
+              (already === 1
+                ? 'פריט אחד בסל שלך כבר נכלל במבצע. '
+                : `${already} פריטים בסל שלך כבר נכללים במבצע. `)}
+            המחירים כאן הם לפני ההנחה. המחיר הסופי ותנאי המבצע מופיעים באתר שילב.
+          </p>
+          <ul className="-mx-5 mt-3 flex gap-3 overflow-x-auto px-5 pb-2 sm:-mx-8 sm:px-8">
+            {deals.map((deal) => (
+              <li
+                key={deal.product.id}
+                className="flex w-40 shrink-0 flex-col rounded-card bg-white p-2 sm:w-44"
+              >
+                <span className="relative block aspect-square overflow-hidden rounded-2xl bg-mist">
+                  {deal.product.images[0] && (
+                    <Image
+                      src={deal.product.images[0]}
+                      alt=""
+                      fill
+                      sizes="176px"
+                      className="object-cover"
+                    />
+                  )}
+                </span>
+                <span className="mt-2 block px-1 text-sm leading-snug">
+                  {deal.product.name}
+                </span>
+                <span className="mt-1 block px-1 pb-2 text-sm">
+                  <strong className="ltr-nums">{formatPrice(deal.variant.price)}</strong>, מידה{' '}
+                  <span className="ltr-nums">{deal.variant.size}</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => onAdd(deal)}
+                  aria-label={`הוספה לסל: ${deal.product.name}`}
+                  className="mt-auto flex min-h-11 items-center justify-center gap-1.5 rounded-full bg-blush text-sm font-bold text-brand-dark transition-colors hover:bg-brand hover:text-white"
+                >
+                  <Plus className="size-4" aria-hidden />
+                  לסל
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </section>
+  );
+}

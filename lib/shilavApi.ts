@@ -14,6 +14,7 @@ import {
   dedupeProducts,
   normalizeProduct,
 } from './shilavCatalog';
+import { parsePromotions, type Promotion } from './promotions';
 import type { Product, ProductCategory } from './types';
 
 const PAGE_SIZE = 250;
@@ -24,7 +25,8 @@ const TIMEOUT_MS = 12_000;
 const MAX_CONCURRENT = 3;
 const MAX_RETRY_WAIT_MS = 5_000;
 
-export type ShilavErrorCode = 'blocked' | 'rate_limited' | 'not_found' | 'unavailable' | 'invalid';
+export type ShilavErrorCode =
+  'blocked' | 'rate_limited' | 'not_found' | 'unavailable' | 'invalid';
 
 export class ShilavApiError extends Error {
   constructor(
@@ -63,7 +65,16 @@ function retryDelay(header: string | null): number {
   return Number.isFinite(delay) ? Math.max(0, delay) : 1_000;
 }
 
-async function requestJson(path: string, canRetry = true): Promise<unknown> {
+async function requestJson(path: string): Promise<unknown> {
+  const response = await request(path, 'application/json');
+  try {
+    return await response.json();
+  } catch {
+    throw new ShilavApiError('invalid', 'Store did not return JSON');
+  }
+}
+
+async function request(path: string, accept: string, canRetry = true): Promise<Response> {
   let response: Response;
   try {
     response = await fetch(`${SHILAV_ORIGIN}${path}`, {
@@ -71,7 +82,7 @@ async function requestJson(path: string, canRetry = true): Promise<unknown> {
       redirect: 'error',
       signal: AbortSignal.timeout(TIMEOUT_MS),
       headers: {
-        Accept: 'application/json',
+        Accept: accept,
         // Identify ourselves honestly rather than posing as a browser.
         'User-Agent': 'shilav-smart-basket/1.0 (+https://shilav-smart-basket.vercel.app)',
       },
@@ -84,7 +95,7 @@ async function requestJson(path: string, canRetry = true): Promise<unknown> {
     const delay = retryDelay(response.headers.get('retry-after'));
     if (canRetry && delay <= MAX_RETRY_WAIT_MS) {
       await new Promise((resolve) => setTimeout(resolve, delay));
-      return requestJson(path, false);
+      return request(path, accept, false);
     }
     throw new ShilavApiError('rate_limited', 'Store rate limit reached');
   }
@@ -92,13 +103,9 @@ async function requestJson(path: string, canRetry = true): Promise<unknown> {
     throw new ShilavApiError('blocked', `Store refused the request (${response.status})`);
   }
   if (response.status === 404) throw new ShilavApiError('not_found', 'Not found');
-  if (!response.ok) throw new ShilavApiError('unavailable', `Store answered ${response.status}`);
-
-  try {
-    return await response.json();
-  } catch {
-    throw new ShilavApiError('invalid', 'Store did not return JSON');
-  }
+  if (!response.ok)
+    throw new ShilavApiError('unavailable', `Store answered ${response.status}`);
+  return response;
 }
 
 interface CollectionPage {
@@ -213,10 +220,53 @@ export async function getLiveProduct(
   handle: string,
   category: ProductCategory,
 ): Promise<Product> {
-  const body = await withSlot(() =>
-    requestJson(`/products/${encodeURIComponent(handle)}.js`),
-  );
+  const body = await withSlot(() => requestJson(`/products/${encodeURIComponent(handle)}.js`));
   const product = normalizeProduct(body, category);
   if (!product) throw new ShilavApiError('invalid', 'Unexpected product format');
   return product;
+}
+
+/** A light page that carries the store's full menu. */
+const MENU_PAGE = '/policies/shipping-policy';
+const MAX_PROMOTIONS = 4;
+
+async function fetchPromotions(): Promise<Promotion[]> {
+  const html = await withSlot(async () => (await request(MENU_PAGE, 'text/html')).text());
+  return Promise.all(
+    parsePromotions(html)
+      .slice(0, MAX_PROMOTIONS)
+      .map(async ({ title, handle }) => {
+        const path = `/collections/${encodeURIComponent(handle)}`;
+        const productIds: string[] = [];
+        for (let page = 1; page <= MAX_PAGES; page += 1) {
+          const body = await withSlot(() =>
+            requestJson(`${path}/products.json?limit=${PAGE_SIZE}&page=${page}`),
+          );
+          const rows = (body as { products?: Array<{ id?: unknown }> } | null)?.products;
+          if (!Array.isArray(rows)) throw new ShilavApiError('invalid', 'Unexpected promotion');
+          productIds.push(...rows.map((row) => String(row.id)));
+          if (rows.length < PAGE_SIZE) break;
+        }
+        return { title, handle, url: `${SHILAV_ORIGIN}${path}`, productIds };
+      }),
+  );
+}
+
+const cachedPromotions = unstable_cache(
+  (window: number) => {
+    void window; // part of the key only
+    return fetchPromotions();
+  },
+  ['shilav-promotions-v1'],
+  { revalidate: CACHE_MS / 1000 },
+);
+
+/** Promotions are an extra: when they cannot be read, the basket goes on without them. */
+export async function getPromotions(): Promise<Promotion[]> {
+  try {
+    return await cachedPromotions(Math.floor(Date.now() / CACHE_MS));
+  } catch (error) {
+    console.error('Promotions could not be read', error);
+    return [];
+  }
 }

@@ -1,17 +1,9 @@
-import type { ReactNode } from 'react';
-import { ArrowLeft, Leaf, Snowflake, Sun, type LucideIcon } from 'lucide-react';
+import { SEASON_ICONS } from '@/components/categoryIcons';
 import { SeasonScene } from '@/components/SeasonScene';
 import type { Journey } from '@/lib/journey';
-import { SEASON_LABELS, type CustomerProfile, type Season } from '@/lib/types';
+import { SEASON_LABELS, type CustomerProfile } from '@/lib/types';
 
-const SEASON_ICONS: Record<Season, LucideIcon> = {
-  winter: Snowflake,
-  summer: Sun,
-  transitional: Leaf,
-  all_season: Leaf,
-};
-
-/** Size and season since the last purchase, in one strip; past purchases fold away. */
+/** Past purchases, folded away. What changed since then is told at the top of the page. */
 export function JourneySection({
   customer,
   journey,
@@ -19,38 +11,14 @@ export function JourneySection({
   customer: CustomerProfile;
   journey: Journey;
 }) {
-  const { fromSize, toSize, fromSeason, toSeason } = journey;
-  const FromIcon = fromSeason ? SEASON_ICONS[fromSeason] : null;
-  const ToIcon = SEASON_ICONS[toSeason];
-
   return (
     <section
-      aria-labelledby="journey-title"
-      className="relative overflow-hidden rounded-panel bg-[#dbe7ee] px-5 py-4 sm:px-8"
+      aria-label={`הקניות הקודמות של ${customer.babyName}`}
+      className="relative overflow-hidden rounded-panel bg-[#dbe7ee] px-5 py-3 sm:px-8"
     >
-      <SeasonScene season={toSeason} />
-      <div className="relative flex flex-wrap items-center gap-x-8 gap-y-3">
-        <h2 id="journey-title" className="text-lg font-bold">
-          מה השתנה מאז הקנייה האחרונה
-        </h2>
-        <Change
-          from={fromSize && <span className="ltr-nums">{fromSize}</span>}
-          to={<span className="ltr-nums">{toSize}</span>}
-          label="מידה"
-        />
-        <Change
-          from={FromIcon && <FromIcon className="size-4" aria-hidden />}
-          to={<ToIcon className="size-5" aria-hidden />}
-          label={
-            fromSeason
-              ? `מ${SEASON_LABELS[fromSeason]} ל${SEASON_LABELS[toSeason]}`
-              : SEASON_LABELS[toSeason]
-          }
-        />
-      </div>
-
-      <details className="relative mt-1">
-        <summary className="inline-flex min-h-11 items-center text-sm font-bold text-brand-dark">
+      <SeasonScene season={journey.toSeasonKey} />
+      <details className="relative">
+        <summary className="inline-flex min-h-11 items-center text-base font-bold">
           הקניות הקודמות של {customer.babyName} (לדוגמה)
         </summary>
         <p className="text-sm leading-relaxed">{journey.sizeText}</p>
@@ -79,25 +47,5 @@ export function JourneySection({
         </ol>
       </details>
     </section>
-  );
-}
-
-/** "Before" in white, "now" in crimson. */
-function Change({ from, to, label }: { from: ReactNode; to: ReactNode; label: string }) {
-  return (
-    <p className="flex items-center gap-2 font-display text-sm font-bold">
-      {from && (
-        <>
-          <span className="grid h-10 min-w-10 place-items-center rounded-full bg-white px-2.5">
-            {from}
-          </span>
-          <ArrowLeft className="size-4 text-brand" aria-label="ועכשיו" />
-        </>
-      )}
-      <span className="grid h-11 min-w-11 place-items-center rounded-full bg-brand px-2.5 text-base text-white">
-        {to}
-      </span>
-      <span className="font-sans">{label}</span>
-    </p>
   );
 }

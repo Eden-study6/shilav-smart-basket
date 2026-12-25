@@ -1,18 +1,10 @@
-import {
-  Baby,
-  CalendarSync,
-  Flame,
-  HeartHandshake,
-  Snowflake,
-  type LucideIcon,
-} from 'lucide-react';
+import { Baby, CalendarSync, Flame, Snowflake, type LucideIcon } from 'lucide-react';
 import type { Campaign, CampaignType } from '@/lib/types';
 
 /** Icon and panel colour per campaign type. */
 export const TYPE_META: Record<CampaignType, { icon: LucideIcon; tone: string }> = {
   growth_milestone: { icon: Baby, tone: 'bg-mint' },
   season_shift: { icon: CalendarSync, tone: 'bg-[#dbe7ee]' },
-  replenishment: { icon: HeartHandshake, tone: 'bg-blush' },
   cold_snap: { icon: Snowflake, tone: 'bg-[#dbe7ee]' },
   heatwave: { icon: Flame, tone: 'bg-sand' },
 };

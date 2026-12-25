@@ -12,6 +12,9 @@ const CHAT_TIME = new Intl.DateTimeFormat('he-IL', {
 
 const MAX_PHOTOS = 4;
 
+/** Every marketing message must say who sent it and how to stop, so it is not editable. */
+const OPT_OUT = 'שילב. להסרה מהרשימה השיבו: הסר';
+
 /**
  * The message as one family would get it on WhatsApp, with the real products of
  * their basket. An illustration only: nothing in it can be pressed.
@@ -71,18 +74,8 @@ export function PhonePreview({
                 </div>
               )}
               <div className="px-3 pb-2 pt-1.5 text-[#111b21]">
-                {basket && basket.items.length > 0 && (
-                  <p className="text-sm font-bold">
-                    הסל של {customer.babyName}: {basket.items.length} מוצרים,{' '}
-                    <span className="ltr-nums">{formatPrice(basket.totalPrice)}</span>
-                  </p>
-                )}
                 <p className="mt-1 whitespace-pre-line text-sm leading-relaxed">{message}</p>
-                {copy.discountPercent > 0 && (
-                  <p className="mt-1 text-sm font-bold text-[#075e54]">
-                    <span className="ltr-nums">{copy.discountPercent}%</span> הנחה על הסל
-                  </p>
-                )}
+                <p className="mt-2 text-xs text-[#5b6b75]">{OPT_OUT}</p>
                 <p className="mt-1 flex items-center justify-end gap-1 text-xs text-[#5b6b75]">
                   <span className="ltr-nums">{CHAT_TIME.format(new Date(sentAt))}</span>
                   <Check className="size-3" aria-hidden />
@@ -96,7 +89,13 @@ export function PhonePreview({
         </div>
       </div>
       <figcaption className="mt-4 text-center text-sm">
-        כך ההודעה נראית אצל {customer.name}
+        כך ההודעה נראית אצל {customer.name}.
+        {basket && basket.items.length > 0 && (
+          <span className="block">
+            הכפתור פותח סל של {basket.items.length} מוצרים,{' '}
+            <span className="ltr-nums">{formatPrice(basket.totalPrice)}</span>
+          </span>
+        )}
       </figcaption>
     </figure>
   );

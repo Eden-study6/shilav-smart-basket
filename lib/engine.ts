@@ -11,6 +11,7 @@
  * the caller; nothing in this file reads products on its own.
  */
 
+import { monthsText } from './season';
 import {
   CATEGORY_LABELS,
   SEASON_LABELS,
@@ -96,13 +97,15 @@ export function getGrowthProjection(
     : null;
 
   const recommendedBand = getSizeBand(recommendedSize);
-  const explanation = upgradedFromOwnedSize
-    ? `לפי עקומות הגדילה, ${profile.babyName} לובש${profile.babyGender === 'girl' ? 'ת' : ''} כעת ${currentBand.label}. כבר רכשתם פריטים במידה הזו, ולכן הסל מותאם ל${recommendedBand.label} – המידה הבאה בתור.`
-    : `לפי עקומות הגדילה, ${profile.babyName} נמצא${profile.babyGender === 'girl' ? 'ת' : ''} כעת ב${currentBand.label}${
-        monthsToNextSize !== null && monthsToNextSize <= 2 && nextSize
-          ? `, ובעוד כחודשיים צפוי מעבר ל${getSizeBand(nextSize).label}`
-          : ''
-      }.`;
+  const soon =
+    monthsToNextSize !== null && monthsToNextSize <= 2 && nextSize && !upgradedFromOwnedSize
+      ? ` ${monthsToNextSize === 0 ? 'בקרוב' : `בעוד כ${monthsText(monthsToNextSize)}`} כנראה תגיע ${getSizeBand(nextSize).label}.`
+      : '';
+  const explanation = `לפי הגיל, ${profile.babyName} כנראה ב${currentBand.label}.${
+    upgradedFromOwnedSize
+      ? ` במידה הזו כבר קניתם, ולכן הסל ב${recommendedBand.label}.`
+      : soon
+  } בחרתם מידה אחרת? הסל יתעדכן.`;
 
   return {
     babyAgeMonths: profile.babyAgeMonths,
@@ -251,7 +254,7 @@ export const getToneForAge = (ageMonths: number): ReasonTone =>
 const REASON_TEMPLATES: Record<ProductCategory, Record<ReasonTone, string>> = {
   bodysuit: {
     clinical: 'בגד גוף הוא שכבת הבסיס היומית בחודשים הראשונים, ולכן כדאי להחזיק כמה להחלפה.',
-    warm: 'בגד גוף הוא הפריט שנגמר הכי מהר בארון – שווה להוסיף לפני הכביסה הבאה.',
+    warm: 'בגד גוף נכנס לכביסה כמעט כל יום, ולכן כדאי שיהיו כמה.',
   },
   footie: {
     clinical: 'אוברול מלביש את התינוק בפריט אחד ומקל על ההחלפות לאורך היום.',
@@ -346,19 +349,19 @@ export function buildReason(context: ReasonContext): string {
     SIZED_CATEGORIES.has(product.category) &&
     variantForSize(product, growth.recommendedSize) !== null;
 
-  const clauses: string[] = [base];
-
+  // What changed for this child comes first; the general need follows.
+  const clauses: string[] = [];
   if (outgrownSize) {
     clauses.push(
       `קניתם ${CATEGORY_LABELS[product.category]} במידה ${outgrownSize}, ועכשיו צריך ${growth.recommendedSize}.`,
     );
   } else if (trigger === 'milestone_gap' && gap) {
     clauses.push(
-      tone === 'clinical'
-        ? `הפריט משלים פער בקטגוריית ${CATEGORY_LABELS[gap.category]} עבור השלב הנוכחי.`
-        : `הוא משלים את ${CATEGORY_LABELS[gap.category]} שעוד חסרים לשלב הזה.`,
+      `${CATEGORY_LABELS[gap.category]}: חלק מהרשימה לגיל הזה, ועוד לא מופיע בקניות שלכם.`,
     );
   }
+  if (product.season === season) clauses.push(`מתאים ל${SEASON_LABELS[season]}.`);
+  clauses.push(base);
 
   if (trigger === 'size_upgrade' || (supportsSize && growth.upgradedFromOwnedSize)) {
     clauses.push(
@@ -381,10 +384,6 @@ export function buildReason(context: ReasonContext): string {
     clauses.push(
       `בחרנו מידה ${product.diaperSize} לפי הגיל. היא נקבעת לפי משקל, אז כדאי לוודא שהיא מתאימה.`,
     );
-  }
-
-  if (product.season === season) {
-    clauses.push(`מתאים ל${SEASON_LABELS[season]}.`);
   }
 
   return clauses.join(' ');

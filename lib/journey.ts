@@ -2,11 +2,11 @@
  * What changed for this baby since the last purchases: the size and the season.
  * Pure; built from the demo order history and the basket on screen.
  */
-import { getUpcomingSeason } from './campaignEngine';
+import { monthsBetween } from './campaignEngine';
 import { getPurchaseHistoryForCustomer } from './demoProfiles';
 import { getCurrentSeason } from './engine';
+import { monthsText, seasonName } from './season';
 import {
-  SEASON_LABELS,
   SIZE_ORDER,
   type CustomerProfile,
   type GeneratedBasket,
@@ -29,16 +29,17 @@ export interface Journey {
   fromSize: SizeCode | null;
   toSize: SizeCode;
   sizeText: string;
-  fromSeason: Season | null;
-  toSeason: Season;
-  seasonText: string;
+  /** Season names; `null` when the last purchase was in the same season. */
+  fromSeason: string | null;
+  toSeason: string;
+  fromSeasonKey: Season | null;
+  toSeasonKey: Season;
   /** Newest first. */
   purchases: PurchaseGroup[];
   /** Categories bought only in sizes the baby has outgrown, with the largest one. */
   outgrown: Map<ProductCategory, SizeCode>;
 }
 
-const MONTH = new Intl.DateTimeFormat('he-IL', { month: 'long', timeZone: 'UTC' });
 const MONTH_YEAR = new Intl.DateTimeFormat('he-IL', {
   month: 'long',
   year: 'numeric',
@@ -47,13 +48,6 @@ const MONTH_YEAR = new Intl.DateTimeFormat('he-IL', {
 
 /** Midday UTC keeps the calendar date the same in every time zone. */
 const toDate = (iso: string): Date => new Date(`${iso}T12:00:00Z`);
-
-const WAS: Record<Season, string> = {
-  winter: 'היה חורף',
-  summer: 'היה קיץ',
-  transitional: 'הייתה עונת מעבר',
-  all_season: '',
-};
 
 const inMonths = (months: number): string =>
   months <= 1 ? 'בעוד כחודש' : months === 2 ? 'בעוד כחודשיים' : `בעוד כ-${months} חודשים`;
@@ -68,25 +62,28 @@ export function getJourney(
   );
   const name = customer.babyName;
   const toSize = basket.growth.currentSize;
-  const toSeason = getCurrentSeason(now);
 
   const lastClothes = history.find((purchase) => purchase.size !== null);
   const lastSize = lastClothes?.size ?? null;
-  const fromSize = lastSize !== toSize ? lastSize : null;
-  const boughtIn = lastClothes ? getCurrentSeason(toDate(lastClothes.purchaseDate)) : null;
-  const fromSeason = boughtIn !== toSeason ? boughtIn : null;
+  const fromSize =
+    lastSize && SIZE_ORDER.indexOf(lastSize) < SIZE_ORDER.indexOf(toSize) ? lastSize : null;
+  const boughtIn = history[0] ? toDate(history[0].purchaseDate) : null;
+  const toSeason = seasonName(now);
+  const isNewSeason = boughtIn !== null && seasonName(boughtIn) !== toSeason;
+  const fromSeason = isNewSeason ? seasonName(boughtIn) : null;
 
-  let headline = `הסל מתאים למידה ${toSize} ול${SEASON_LABELS[toSeason]}.`;
-  if (lastClothes) {
-    const month = MONTH.format(toDate(lastClothes.purchaseDate));
-    if (fromSize && fromSeason) {
-      headline = `כשקניתם בגדים ב${month} ${WAS[fromSeason]}, והמידה הייתה ${fromSize}. עכשיו ${SEASON_LABELS[toSeason]}, והמידה של ${name} כבר ${toSize}. הסל מתאים לשני השינויים.`;
-    } else if (fromSize) {
-      headline = `כשקניתם בגדים ב${month} המידה הייתה ${fromSize}. עכשיו המידה של ${name} כבר ${toSize}, והסל מתאים לה.`;
-    } else if (fromSeason) {
-      headline = `כשקניתם בגדים ב${month} ${WAS[fromSeason]}. עכשיו ${SEASON_LABELS[toSeason]}, והסל של ${name} מתאים לעונה.`;
-    }
-  }
+  // The same story the message told, so the page keeps what it promised.
+  const since = boughtIn
+    ? `עברו ${monthsText(Math.floor(monthsBetween(boughtIn, now)))} מהקנייה האחרונה. `
+    : '';
+  const headline =
+    fromSize && fromSeason
+      ? `${since}${name} כנראה כבר במידה ${toSize}, והסל מותאם למידה ול${toSeason}.`
+      : fromSize
+        ? `${since}${name} כנראה כבר במידה ${toSize}, והסל מותאם לה.`
+        : fromSeason
+          ? `${since}עכשיו ${toSeason}, והסל של ${name} מותאם לעונה.`
+          : `הסל מותאם למידה ${toSize} ול${toSeason}.`;
 
   const { nextSize, monthsToNextSize } = basket.growth;
   const sizeText =
@@ -95,17 +92,6 @@ export function getJourney(
       : monthsToNextSize <= 2
         ? `${inMonths(monthsToNextSize)} צפוי מעבר למידה ${nextSize}. זה הזמן להתחיל להצטייד גם בה.`
         : `הבגדים במידה הזאת ישמשו עוד כ-${monthsToNextSize} חודשים, עד המעבר למידה ${nextSize}.`;
-
-  const seasonal = basket.items.filter((item) => item.product.season === toSeason).length;
-  const upcoming = getUpcomingSeason(now);
-  const seasonText = [
-    seasonal === 1
-      ? `פריט אחד בסל נבחר במיוחד ל${SEASON_LABELS[toSeason]}.`
-      : seasonal > 1
-        ? `${seasonal} פריטים בסל נבחרו במיוחד ל${SEASON_LABELS[toSeason]}.`
-        : `השארנו בסל רק פריטים שמתאימים גם ל${SEASON_LABELS[toSeason]}.`,
-    ...(upcoming !== toSeason ? [`העונה הבאה מתקרבת: ${SEASON_LABELS[upcoming]}.`] : []),
-  ].join(' ');
 
   const purchases: PurchaseGroup[] = [];
   for (const purchase of history) {
@@ -141,7 +127,8 @@ export function getJourney(
     sizeText,
     fromSeason,
     toSeason,
-    seasonText,
+    fromSeasonKey: isNewSeason ? getCurrentSeason(boughtIn) : null,
+    toSeasonKey: getCurrentSeason(now),
     purchases,
     outgrown,
   };

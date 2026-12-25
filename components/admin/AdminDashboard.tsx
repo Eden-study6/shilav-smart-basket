@@ -4,17 +4,20 @@ import { useMemo, useState } from 'react';
 import { CampaignQueue } from '@/components/admin/CampaignQueue';
 import { CampaignReview, type CampaignActions } from '@/components/admin/CampaignReview';
 import { FamiliesPanel } from '@/components/admin/FamiliesPanel';
+import { PromotionsPanel } from '@/components/admin/PromotionsPanel';
 import { generateBasket } from '@/lib/engine';
+import type { Promotion } from '@/lib/promotions';
 import type { Campaign, CustomerProfile, GeneratedBasket, Product } from '@/lib/types';
 import { cn, formatRoundPrice } from '@/lib/utils';
 
-type Tab = 'campaigns' | 'families';
+type Tab = 'campaigns' | 'families' | 'promotions';
 
 interface AdminDashboardProps extends CampaignActions {
   campaigns: Campaign[];
   /** Live catalog, for the baskets the messages lead to. */
   catalog: Product[];
   customers: CustomerProfile[];
+  promotions: Promotion[];
   /** Result of the last action on a campaign. */
   notice: { campaignId: string; text: string; ok: boolean } | null;
   onOpenBasket: (customerId: string) => void;
@@ -29,6 +32,7 @@ export function AdminDashboard({
   campaigns,
   catalog,
   customers,
+  promotions,
   notice,
   onOpenBasket,
   now,
@@ -57,10 +61,11 @@ export function AdminDashboard({
       <section className="grid items-center gap-x-10 gap-y-5 rounded-panel bg-blush px-6 py-6 sm:px-10 md:grid-cols-[1.2fr_1fr] md:py-8">
         <div>
           <h1 className="text-3xl font-bold leading-[1.1] text-brand-dark sm:text-5xl">
-            ניהול קמפיינים
+            הילד גדל, הסל מתעדכן
           </h1>
           <p className="mt-3 max-w-md text-base leading-relaxed sm:text-lg">
-            המערכת מזהה מתי משפחה צריכה סל חדש ומכינה הודעה. אתם מחליטים אם היא יוצאת.
+            המערכת משווה בין הקנייה האחרונה להיום. כשהילד עלה מידה והעונה התחלפה, היא מכינה
+            להורים הודעה וסל. אתם מחליטים אם ההודעה יוצאת.
           </p>
         </div>
         <div className="grid grid-cols-3 gap-2 text-center">
@@ -88,6 +93,7 @@ export function AdminDashboard({
           [
             ['campaigns', 'קמפיינים'],
             ['families', 'משפחות'],
+            ['promotions', 'מבצעים'],
           ] as const
         ).map(([id, label]) => (
           <button
@@ -99,7 +105,7 @@ export function AdminDashboard({
             aria-controls="admin-panel"
             onClick={() => setTab(id)}
             className={cn(
-              'min-h-11 rounded-full px-6 text-base transition-colors',
+              'min-h-11 rounded-full px-4 text-base transition-colors sm:px-6',
               tab === id ? 'bg-brand font-bold text-white' : 'hover:bg-brand-tint',
             )}
           >
@@ -109,7 +115,16 @@ export function AdminDashboard({
       </div>
 
       <div id="admin-panel" role="tabpanel" aria-labelledby={`tab-${tab}`}>
-        {tab === 'families' ? (
+        {tab === 'promotions' ? (
+          <PromotionsPanel
+            promotions={promotions}
+            customers={customers}
+            baskets={baskets}
+            catalog={catalog}
+            now={now}
+            onOpenBasket={onOpenBasket}
+          />
+        ) : tab === 'families' ? (
           <FamiliesPanel
             customers={customers}
             campaigns={campaigns}
@@ -138,7 +153,7 @@ export function AdminDashboard({
           </div>
         ) : (
           <p className="rounded-panel bg-white p-10 text-center text-base">
-            אין כרגע הצעות. כל המשפחות קנו לאחרונה, או שעוד לא הגיעו למידה הבאה.
+            אין כרגע הצעות. מאז הקנייה האחרונה אף ילד לא עלה מידה והעונה לא התחלפה.
           </p>
         )}
       </div>

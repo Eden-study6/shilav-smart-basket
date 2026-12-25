@@ -12,9 +12,11 @@ import {
   Shirt,
   Snowflake,
   Utensils,
+  Leaf,
+  Sun,
   type LucideIcon,
 } from 'lucide-react';
-import type { ProductCategory } from '@/lib/types';
+import type { ProductCategory, Season } from '@/lib/types';
 
 export const CATEGORY_ICONS: Record<ProductCategory, LucideIcon> = {
   bodysuit: Shirt,
@@ -31,4 +33,11 @@ export const CATEGORY_ICONS: Record<ProductCategory, LucideIcon> = {
   first_walk: Footprints,
   diapers: BadgeCheck,
   wipes: Droplets,
+};
+
+export const SEASON_ICONS: Record<Season, LucideIcon> = {
+  winter: Snowflake,
+  summer: Sun,
+  transitional: Leaf,
+  all_season: Leaf,
 };

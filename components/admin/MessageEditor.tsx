@@ -1,27 +1,32 @@
 'use client';
 
 import { useRef } from 'react';
-import type { CampaignCopy } from '@/lib/types';
+import type { CampaignCopy, CampaignWording } from '@/lib/types';
+import { cn } from '@/lib/utils';
 
 /** Placeholders the engine fills in per family. */
 const FIELDS: Array<[key: string, label: string]> = [
   ['parentName', 'שם ההורה'],
   ['babyName', 'שם הילד/ה'],
-  ['babyAgeMonths', 'גיל בחודשים'],
-  ['nextSize', 'המידה הבאה'],
-  ['monthsSincePurchase', 'חודשים מהקנייה'],
-  ['upcomingSeason', 'העונה'],
+  ['babyAge', 'גיל'],
+  ['fromSize', 'המידה הקודמת'],
+  ['toSize', 'המידה עכשיו'],
+  ['fromSeason', 'העונה הקודמת'],
+  ['toSeason', 'העונה עכשיו'],
+  ['timeSincePurchase', 'זמן מהקנייה'],
 ];
 
 const INPUT = 'w-full border border-control bg-white text-base';
 
 export function MessageEditor({
   draft,
+  wordings,
   onChange,
   onSave,
   onCancel,
 }: {
   draft: CampaignCopy;
+  wordings: CampaignWording[];
   onChange: (draft: CampaignCopy) => void;
   onSave: () => void;
   onCancel: () => void;
@@ -53,6 +58,31 @@ export function MessageEditor({
         onSave();
       }}
     >
+      {wordings.length > 1 && (
+        <div
+          className="flex flex-wrap items-center gap-2"
+          role="group"
+          aria-label="נוסחים מוכנים"
+        >
+          {wordings.map((wording) => {
+            const isUsed = wording.message === draft.message;
+            return (
+              <button
+                key={wording.label}
+                type="button"
+                aria-pressed={isUsed}
+                onClick={() => onChange({ ...draft, message: wording.message })}
+                className={cn(
+                  'min-h-11 rounded-full px-5 text-sm font-bold transition-colors',
+                  isUsed ? 'bg-brand text-white' : 'bg-blush text-brand-dark hover:bg-mint',
+                )}
+              >
+                {wording.label}
+              </button>
+            );
+          })}
+        </div>
+      )}
       <div>
         <label htmlFor="copy-message" className="text-sm font-bold">
           תוכן ההודעה
@@ -80,7 +110,7 @@ export function MessageEditor({
           ))}
         </div>
       </div>
-      <div className="grid gap-4 sm:grid-cols-[1fr_1fr_8rem]">
+      <div className="grid gap-4 sm:grid-cols-2">
         <label className="text-sm font-bold">
           שם הקמפיין
           <input
@@ -99,25 +129,7 @@ export function MessageEditor({
             className={`${INPUT} mt-1.5 min-h-12 rounded-full px-5 font-normal`}
           />
         </label>
-        <label className="text-sm font-bold">
-          אחוז הנחה
-          <input
-            type="number"
-            min={0}
-            max={100}
-            value={draft.discountPercent}
-            onChange={(event) =>
-              onChange({ ...draft, discountPercent: Number(event.target.value) })
-            }
-            className={`${INPUT} mt-1.5 min-h-12 rounded-full px-5 font-normal`}
-          />
-        </label>
       </div>
-      {draft.discountPercent > 0 && (
-        <p role="status" className="rounded-3xl bg-sand px-5 py-3 text-sm">
-          ההנחה תופיע רק בהודעה. כדי שתעבוד בקופה צריך קוד הנחה אמיתי משילב.
-        </p>
-      )}
       <div className="flex gap-2">
         <button
           type="submit"

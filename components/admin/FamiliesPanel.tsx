@@ -1,6 +1,7 @@
-import { ArrowLeft } from 'lucide-react';
+import { SeasonChange, SizeChange } from '@/components/Change';
 import { KidPortrait } from '@/components/KidPortrait';
 import { getLifecycleSignals } from '@/lib/campaignEngine';
+import { ageText, monthsText } from '@/lib/season';
 import type { Campaign, CustomerProfile, GeneratedBasket } from '@/lib/types';
 import { cn, formatPrice } from '@/lib/utils';
 
@@ -36,7 +37,7 @@ export function FamiliesPanel({
         const plan = campaign
           ? PLANS[campaign.status](campaign.segment.label)
           : customer.marketingOptIn
-            ? 'קנו לאחרונה, אין הודעה מתוכננת'
+            ? 'אין שינוי מאז הקנייה האחרונה'
             : 'לא אישרו לקבל הודעות';
         const months = Math.floor(signals.monthsSincePurchase);
         return (
@@ -47,7 +48,7 @@ export function FamiliesPanel({
               </span>
               <div className="leading-tight">
                 <h2 className="text-xl font-bold">{customer.babyName}</h2>
-                <p className="mt-1 text-sm">{customer.babyAgeMonths} חודשים</p>
+                <p className="mt-1 text-sm">{ageText(customer.babyAgeMonths)}</p>
                 <p className="text-sm">
                   {customer.name}, {customer.city}
                 </p>
@@ -55,18 +56,13 @@ export function FamiliesPanel({
             </div>
             <dl className="mt-4 space-y-2 text-sm">
               <Row label="מידה">
-                <span className="flex items-center gap-1">
-                  <span className="ltr-nums">{signals.currentSize}</span>
-                  {signals.nextSize && (
-                    <>
-                      <ArrowLeft className="size-3.5 text-brand" aria-label="ואז" />
-                      <span className="ltr-nums">{signals.nextSize}</span>
-                    </>
-                  )}
-                </span>
+                <SizeChange from={signals.fromSize} to={signals.toSize} isSmall />
+              </Row>
+              <Row label="עונה">
+                <SeasonChange from={signals.fromSeason} to={signals.toSeason} isSmall />
               </Row>
               <Row label="קנייה אחרונה">
-                {months < 1 ? 'החודש' : months === 1 ? 'לפני חודש' : `לפני ${months} חודשים`}
+                {months < 1 ? 'החודש' : `לפני ${monthsText(months)}`}
               </Row>
               {basket && (
                 <Row label="הסל שמחכה">

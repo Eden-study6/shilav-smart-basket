@@ -1,9 +1,9 @@
 /**
  * Campaign engine — builds every outbound campaign proposal, in two streams.
  *
- *   1. LIFECYCLE (primary, high volume) — the routine business case. Babies
- *      outgrow sizes on a predictable curve, seasons turn, and parents lapse.
- *      `detectLifecycleCampaigns` combines those three signals into segments.
+ *   1. LIFECYCLE (primary) — the heart of the product: since the last purchase the
+ *      child moved up a size and the season turned. `detectLifecycleCampaigns`
+ *      compares the two dates and builds one message that tells both.
  *
  *   2. ANOMALY (secondary, reactive) — cold snaps and heatwaves, in their own
  *      queue. Runs only when a real weather reading is passed in; none is
@@ -20,27 +20,23 @@
  */
 
 import {
-  SEASON_LABELS,
+  SIZE_ORDER,
   type Campaign,
   type CampaignAudience,
   type CampaignAuditEntry,
   type CampaignCopy,
   type CampaignEvidence,
-  type CampaignSegment,
   type CampaignStream,
   type CampaignType,
+  type CampaignWording,
   type CustomerProfile,
-  type LifecycleEvidenceRow,
   type Product,
-  type Season,
+  type SizeCode,
   type WeatherSnapshot,
 } from './types';
-import {
-  generateBasket,
-  getCurrentSeason,
-  getGrowthProjection,
-  getSizeBand,
-} from './engine';
+import { getPurchaseHistoryForCustomer } from './demoProfiles';
+import { ageText, monthsText, seasonMoment, seasonName } from './season';
+import { generateBasket, getGrowthProjection } from './engine';
 
 /* -------------------------------------------------------------------------- */
 /*                                 Thresholds                                  */
@@ -50,10 +46,6 @@ import {
 export const LIFECYCLE_THRESHOLDS = {
   /** Months since the last order before a parent counts as drifting. */
   minMonthsSinceLastPurchase: 2.5,
-  /** A size change this close counts as "about to transition". */
-  sizeTransitionWindowMonths: 2,
-  /** How far ahead to look for a season change, in days. */
-  seasonLookaheadDays: 45,
 } as const;
 
 /** Signals that define the reactive anomaly stream. */
@@ -68,8 +60,6 @@ export const DETECTION_THRESHOLDS = {
   heatwaveRiseC: 5,
   /** Absolute temperature above which heat matters for babies. */
   hotAbsoluteC: 33,
-  /** Weather campaigns lead with relevance, not price. */
-  proposedWeatherDiscount: 0,
 } as const;
 
 /**
@@ -103,7 +93,6 @@ export const UNIT_ECONOMICS = {
     conversionRate: {
       growth_milestone: 0.18,
       season_shift: 0.15,
-      replenishment: 0.12,
     },
   },
   anomaly: {
@@ -130,9 +119,7 @@ function median(values: number[]): number {
   if (values.length === 0) return 0;
   const sorted = [...values].sort((a, b) => a - b);
   const middle = Math.floor(sorted.length / 2);
-  return sorted.length % 2 === 0
-    ? (sorted[middle - 1] + sorted[middle]) / 2
-    : sorted[middle];
+  return sorted.length % 2 === 0 ? (sorted[middle - 1] + sorted[middle]) / 2 : sorted[middle];
 }
 
 /**
@@ -184,9 +171,7 @@ function buildAudience(params: {
     assumedConversionRate,
     averageBasketValue: averageOrderValue,
     aovBasis: stream === 'lifecycle' ? 'seasonal_wardrobe' : 'single_item',
-    projectedRevenue: Math.round(
-      estimatedReach * assumedConversionRate * averageOrderValue,
-    ),
+    projectedRevenue: Math.round(estimatedReach * assumedConversionRate * averageOrderValue),
   };
 }
 
@@ -194,7 +179,12 @@ function buildAudience(params: {
 const WARM_CATEGORIES = ['outerwear', 'sleep_sack', 'footie', 'hat_accessories'] as const;
 
 /** Categories that answer a heatwave. */
-const COOL_CATEGORIES = ['hat_accessories', 'bodysuit', 'crawling_pants', 'sleep_sack'] as const;
+const COOL_CATEGORIES = [
+  'hat_accessories',
+  'bodysuit',
+  'crawling_pants',
+  'sleep_sack',
+] as const;
 
 const nowIso = (now: Date): string => now.toISOString();
 
@@ -213,205 +203,218 @@ export function monthsBetween(from: string | Date, to: Date): number {
   return Math.round(((to.getTime() - fromDate.getTime()) / MS_PER_MONTH) * 10) / 10;
 }
 
-/** The season the calendar is heading into, `seasonLookaheadDays` from now. */
-export function getUpcomingSeason(now: Date): Season {
-  const ahead = new Date(
-    now.getTime() + LIFECYCLE_THRESHOLDS.seasonLookaheadDays * 24 * 60 * 60 * 1000,
-  );
-  return getCurrentSeason(ahead);
-}
-
-/** Hebrew phrasing for entering a season, e.g. "כניסה לחורף". */
-const enteringSeasonLabel = (season: Season): string =>
-  season === 'transitional' ? 'כניסה לעונת מעבר' : `כניסה ל${SEASON_LABELS[season]}`;
-
 /* -------------------------------------------------------------------------- */
 /*                     Lifecycle stream (primary, high volume)                 */
 /* -------------------------------------------------------------------------- */
 
-/** Everything the lifecycle detector works out about one parent. */
-interface LifecycleSignals {
+/** What changed for one child since the last purchase. */
+export interface LifecycleSignals {
   customer: CustomerProfile;
   monthsSincePurchase: number;
   isLapsed: boolean;
-  hasSizeTransition: boolean;
-  hasSeasonShift: boolean;
-  currentSize: LifecycleEvidenceRow['currentSize'];
-  nextSize: LifecycleEvidenceRow['nextSize'];
-  upcomingSeason: Season;
+  /** Size of the last clothes bought, when it is now too small. */
+  fromSize: SizeCode | null;
+  toSize: SizeCode;
+  /** Season at the last purchase, when it is a different one now. */
+  fromSeason: string | null;
+  toSeason: string;
 }
 
-/** Evaluate the three lifecycle signals for one customer. */
-export function getLifecycleSignals(
-  customer: CustomerProfile,
-  now: Date,
-): LifecycleSignals {
+/** Compare the last purchase with today: size against size, season against season. */
+export function getLifecycleSignals(customer: CustomerProfile, now: Date): LifecycleSignals {
   const monthsSincePurchase = monthsBetween(customer.lastPurchaseDate, now);
-  const growth = getGrowthProjection(customer);
-  const upcomingSeason = getUpcomingSeason(now);
-
-  const hasSizeTransition =
-    growth.nextSize !== null &&
-    (growth.upgradedFromOwnedSize ||
-      (growth.monthsToNextSize !== null &&
-        growth.monthsToNextSize <= LIFECYCLE_THRESHOLDS.sizeTransitionWindowMonths));
+  const toSize = getGrowthProjection(customer).currentSize;
+  const lastSize = getPurchaseHistoryForCustomer(customer.id)
+    .filter((purchase) => purchase.size !== null)
+    .sort((a, b) => b.purchaseDate.localeCompare(a.purchaseDate))[0]?.size;
+  const toSeason = seasonName(now);
+  const boughtIn = seasonName(new Date(`${customer.lastPurchaseDate}T12:00:00Z`));
 
   return {
     customer,
     monthsSincePurchase,
-    isLapsed:
-      monthsSincePurchase >= LIFECYCLE_THRESHOLDS.minMonthsSinceLastPurchase,
-    hasSizeTransition,
-    hasSeasonShift: upcomingSeason !== getCurrentSeason(now),
-    currentSize: growth.currentSize,
-    nextSize: growth.nextSize,
-    upcomingSeason,
+    isLapsed: monthsSincePurchase >= LIFECYCLE_THRESHOLDS.minMonthsSinceLastPurchase,
+    fromSize:
+      lastSize && SIZE_ORDER.indexOf(lastSize) < SIZE_ORDER.indexOf(toSize) ? lastSize : null,
+    toSize,
+    fromSeason: boughtIn !== toSeason ? boughtIn : null,
+    toSeason,
   };
 }
 
-/** Which lifecycle campaign a lapsed parent belongs in. */
-function classifyLifecycle(signals: LifecycleSignals): CampaignType {
-  if (signals.hasSizeTransition) return 'growth_milestone';
-  return signals.hasSeasonShift ? 'season_shift' : 'replenishment';
-}
+/*
+ * Wording rules, from the research behind them:
+ * - Open with the child, not with our data. "We noticed" reads as being watched, so it
+ *   is kept as an alternative and not as the default.
+ * - Size and season are one story: what they were at the last purchase, what they are now.
+ * - The size is an estimate by age, so the text says "כנראה".
+ * - "מחכה לך": wording that something is already yours did best in large text-message trials.
+ * - No prices, discounts or urgency. Promotions have their own place.
+ */
+const OPENING = 'היי {{parentName}}, {{babyName}} כבר {{ageWord}} {{babyAge}}!';
+const LAST_TIME = 'בקנייה האחרונה שלכם, לפני {{timeSincePurchase}},';
 
-const LIFECYCLE_TITLES: Record<string, string> = {
-  growth_milestone: 'מעבר מידה',
-  season_shift: 'היערכות לעונה החדשה',
-  replenishment: 'חידוש קשר והשלמת מלתחה',
-};
+const WORDINGS = {
+  sizeAndSeason: [
+    {
+      label: 'הסיפור המלא (מומלץ)',
+      message: `${OPENING}\n${LAST_TIME} היה {{fromSeason}} והמידה הייתה {{fromSize}}. היום זו כנראה כבר מידה {{toSize}}.\n{{seasonMoment}} הכנו {{forChild}} סל אישי במידה החדשה, והוא מחכה לך כאן.`,
+    },
+    {
+      label: 'שמנו לב',
+      message:
+        'היי {{parentName}}, שמנו לב שעברו {{timeSincePurchase}} מהקנייה האחרונה, ו{{babyName}} כנראה כבר במידה {{toSize}}.\n{{seasonMoment}} הכנו לך סל קניות אישי במידה החדשה, והוא מחכה לך כאן.',
+    },
+    {
+      label: 'קצר',
+      message:
+        'היי {{parentName}}, הבגדים של {{babyName}} מה{{fromSeason}} כנראה כבר קטנים.\nסל ל{{toSeason}} במידה {{toSize}} מחכה לך כאן.',
+    },
+  ],
+  sizeOnly: [
+    {
+      label: 'הסיפור המלא (מומלץ)',
+      message: `${OPENING}\n${LAST_TIME} המידה הייתה {{fromSize}}. היום זו כנראה כבר מידה {{toSize}}.\nהכנו {{forChild}} סל אישי במידה החדשה, והוא מחכה לך כאן.`,
+    },
+  ],
+  seasonOnly: [
+    {
+      label: 'הסיפור המלא (מומלץ)',
+      message: `${OPENING}\n${LAST_TIME} היה {{fromSeason}}.\n{{seasonMoment}} הכנו {{forChild}} סל אישי במידה {{toSize}}, והוא מחכה לך כאן.`,
+    },
+  ],
+} satisfies Record<string, CampaignWording[]>;
+
+/** One message covers babies and toddlers, but their baskets differ, so they are approved apart. */
+const AGE_GROUPS = [
+  { label: 'תינוקות עד גיל שנה', fits: (months: number) => months < 12 },
+  { label: 'פעוטות מגיל שנה', fits: (months: number) => months >= 12 },
+];
 
 /**
- * Build the routine lifecycle campaigns.
+ * Build the growth campaigns.
  *
- * A parent enters the funnel only once they have gone quiet for
- * `minMonthsSinceLastPurchase`. They are then grouped by what changed for them —
- * a size jump, a season turning, or neither — so one approval covers a whole
- * segment rather than one parent at a time.
+ * A family gets a message only when something changed since the last purchase: the
+ * child moved up a size, the season turned, or (usually) both. With no change there
+ * is nothing true to say, so there is no "we miss you" campaign.
  */
-export function detectLifecycleCampaigns(
-  options: { customers: CustomerProfile[]; catalog: Product[]; now?: Date },
-): Campaign[] {
+export function detectLifecycleCampaigns(options: {
+  customers: CustomerProfile[];
+  catalog: Product[];
+  now?: Date;
+}): Campaign[] {
   const { customers, catalog, now = new Date() } = options;
   const detectedAt = nowIso(now);
+  const season = seasonName(now);
 
   const lapsed = customers
     .filter((customer) => customer.marketingOptIn)
     .map((customer) => getLifecycleSignals(customer, now))
     .filter((signals) => signals.isLapsed);
 
-  // One campaign per (reason, upcoming season) pair.
-  const groups = new Map<string, LifecycleSignals[]>();
-  for (const signals of lapsed) {
-    const key = `${classifyLifecycle(signals)}|${signals.upcomingSeason}`;
-    groups.set(key, [...(groups.get(key) ?? []), signals]);
-  }
+  const changes = [
+    {
+      id: 'size-season',
+      type: 'growth_milestone',
+      title: `מידה חדשה ל${season}`,
+      trigger: 'עלו מידה, והעונה התחלפה מאז הקנייה האחרונה.',
+      wordings: WORDINGS.sizeAndSeason,
+      matches: (s: LifecycleSignals) => s.fromSize !== null && s.fromSeason !== null,
+    },
+    {
+      id: 'size',
+      type: 'growth_milestone',
+      title: 'מידה חדשה',
+      trigger: 'עלו מידה מאז הקנייה האחרונה.',
+      wordings: WORDINGS.sizeOnly,
+      matches: (s: LifecycleSignals) => s.fromSize !== null && s.fromSeason === null,
+    },
+    {
+      id: 'season',
+      type: 'season_shift',
+      title: `בגדים ל${season}`,
+      trigger: 'העונה התחלפה מאז הקנייה האחרונה.',
+      wordings: WORDINGS.seasonOnly,
+      matches: (s: LifecycleSignals) => s.fromSize === null && s.fromSeason !== null,
+    },
+  ] satisfies Array<{ type: CampaignType; [key: string]: unknown }>;
 
-  const campaigns: Campaign[] = [];
+  return changes.flatMap((change) =>
+    AGE_GROUPS.flatMap((group, groupIndex): Campaign[] => {
+      const members = lapsed.filter(
+        (signals) => change.matches(signals) && group.fits(signals.customer.babyAgeMonths),
+      );
+      if (members.length === 0) return [];
 
-  for (const [key, members] of [...groups.entries()].sort(([a], [b]) =>
-    a.localeCompare(b),
-  )) {
-    const [type, season] = key.split('|') as [CampaignType, Season];
-    const sorted = [...members].sort((a, b) =>
-      a.customer.id.localeCompare(b.customer.id),
-    );
-    const matched = sorted.map((signals) => signals.customer);
-    const audience = buildAudience({ stream: 'lifecycle', type, matched, now, catalog });
-
-    const minMonths = Math.min(...sorted.map((s) => s.monthsSincePurchase));
-    const sizeJumps = [
-      ...new Set(
-        sorted
-          .filter((s) => s.nextSize)
-          .map((s) => `${s.currentSize}→${s.nextSize}`),
-      ),
-    ];
-
-    const hasSeasonShift = sorted.some((s) => s.hasSeasonShift);
-    const triggers = [
-      `עברו ${Math.floor(minMonths)}+ חודשים מהרכישה האחרונה`,
-      ...(type === 'growth_milestone' && sizeJumps.length > 0
-        ? [`קפיצת מידה ${sizeJumps.join(', ')}`]
-        : []),
-      ...(hasSeasonShift ? [enteringSeasonLabel(season)] : []),
-    ];
-
-    const segment: CampaignSegment = {
-      label:
-        type === 'growth_milestone'
-          ? hasSeasonShift
-            ? `מעבר מידה ו${enteringSeasonLabel(season)}`
-            : 'מעבר מידה'
-          : `${LIFECYCLE_TITLES[type]} · ${SEASON_LABELS[season]}`,
-      triggers,
-    };
-
-    /*
-     * The message is a TEMPLATE, not finished copy: one approval covers a whole
-     * segment, so every recipient gets their own baby's name, age and size.
-     * `renderCampaignMessage` resolves it per parent.
-     */
-    const copy: CampaignCopy = {
-      title: `${LIFECYCLE_TITLES[type]} – ${SEASON_LABELS[season]}`,
-      message:
-        type === 'growth_milestone'
-          ? `היי {{parentName}}, שמנו לב שעברו {{monthsSincePurchase}} חודשים מהרכישה האחרונה. {{babyName}} כבר {{ageWord}} {{babyAgeMonths}} חודשים {{transitionClause}}${hasSeasonShift ? ' לקראת {{upcomingSeason}}' : ''}. הכנו לך סל מותאם אישית להשלמת המלתחה והשלב ההתפתחותי הבא.`
-          : type === 'season_shift'
-            ? 'היי {{parentName}}, {{upcomingSeason}} כבר כאן ועברו {{monthsSincePurchase}} חודשים מהרכישה האחרונה. אספנו ל{{babyName}} סל מותאם לעונה ולשלב ההתפתחותי הנוכחי.'
-            : 'היי {{parentName}}, מזמן לא התראינו. {{babyName}} כבר {{ageWord}} {{babyAgeMonths}} חודשים, והכנו סל שמשלים בדיוק את מה שחסר בארון.',
-      ctaLabel: 'לצפייה בסל',
-      discountPercent: 0,
-    };
-
-    const lifecycleRows: LifecycleEvidenceRow[] = sorted.map((signals) => ({
-      customerId: signals.customer.id,
-      parentName: signals.customer.name,
-      babyName: signals.customer.babyName,
-      babyAgeMonths: signals.customer.babyAgeMonths,
-      monthsSincePurchase: signals.monthsSincePurchase,
-      currentSize: signals.currentSize,
-      nextSize: signals.nextSize,
-    }));
-
-    const evidence: CampaignEvidence = { lifecycleRows, upcomingSeason: season };
-
-    campaigns.push({
-      id: `camp-life-${type}-${season}`,
-      stream: 'lifecycle',
-      type,
-      segment,
-      audience,
-      previewCustomerId: matched[0]?.id ?? null,
-      copy,
-      originalCopy: { ...copy },
-      productIds: [],
-      targetCustomerIds: matched.map((customer) => customer.id),
-      status: 'pending_approval',
-      detectedAt,
-      triggerReason: triggers.join(' • '),
-      evidence,
-      confidence: type === 'growth_milestone' ? 0.9 : 0.75,
-      severity: type === 'growth_milestone' ? 'high' : 'medium',
-      audit: [
-        auditEntry(
+      const matched = members.map((signals) => signals.customer);
+      const minMonths = Math.floor(Math.min(...members.map((s) => s.monthsSincePurchase)));
+      const copy: CampaignCopy = {
+        title: `${change.title}: ${group.label}`,
+        message: change.wordings[0].message,
+        ctaLabel: 'לצפייה בסל',
+      };
+      return [
+        {
+          id: `camp-life-${change.id}-${groupIndex}`,
+          stream: 'lifecycle',
+          type: change.type,
+          segment: {
+            label: copy.title,
+            triggers: [change.trigger, `לפחות ${monthsText(minMonths)} מהקנייה האחרונה`],
+          },
+          audience: buildAudience({
+            stream: 'lifecycle',
+            type: change.type,
+            matched,
+            now,
+            catalog,
+          }),
+          previewCustomerId: matched[0].id,
+          copy,
+          originalCopy: { ...copy },
+          wordings: change.wordings,
+          productIds: [],
+          targetCustomerIds: matched.map((customer) => customer.id),
+          status: 'pending_approval',
           detectedAt,
-          'detected',
-          'system',
-          `זוהו ${matched.length} משפחות מתאימות. ההצעה מחכה להחלטה.`,
-        ),
-      ],
-      reviewedBy: null,
-      reviewedAt: null,
-    });
-  }
-
-  return campaigns;
+          triggerReason: change.trigger,
+          evidence: {
+            lifecycleRows: members.map((signals) => ({
+              customerId: signals.customer.id,
+              parentName: signals.customer.name,
+              babyName: signals.customer.babyName,
+              babyAgeMonths: signals.customer.babyAgeMonths,
+              monthsSincePurchase: signals.monthsSincePurchase,
+              fromSize: signals.fromSize,
+              toSize: signals.toSize,
+              fromSeason: signals.fromSeason,
+              toSeason: signals.toSeason,
+            })),
+          },
+          confidence: change.id === 'size-season' ? 0.9 : 0.75,
+          severity: change.id === 'size-season' ? 'high' : 'medium',
+          audit: [
+            auditEntry(
+              detectedAt,
+              'detected',
+              'system',
+              `${change.trigger} משפחות מתאימות: ${matched.length}. ההצעה מחכה להחלטה.`,
+            ),
+          ],
+          reviewedBy: null,
+          reviewedAt: null,
+        },
+      ];
+    }),
+  );
 }
 
 /* -------------------------------------------------------------------------- */
 /*                          Per-recipient message copy                         */
 /* -------------------------------------------------------------------------- */
+
+/** Word joiners keep a size like 50-56 on one line. */
+const unbroken = (size: string): string => size.replace('-', '\u2060-\u2060');
 
 /**
  * Resolve a campaign message template against one recipient.
@@ -425,28 +428,20 @@ export function renderCampaignMessage(
   now: Date = new Date(),
 ): string {
   const signals = getLifecycleSignals(customer, now);
-  const isGirl = customer.babyGender === 'girl';
-  const isNeutral = customer.babyGender === 'unisex';
-  const nextSizeLabel = signals.nextSize ? getSizeBand(signals.nextSize).code : null;
-
-  const transitionClause = !nextSizeLabel
-    ? 'ובקרוב שלב חדש'
-    : isNeutral
-      ? `והמידה הבאה בתור היא ${nextSizeLabel}`
-      : isGirl
-        ? `וצפויה לעבור למידה ${nextSizeLabel}`
-        : `וצפוי לעבור למידה ${nextSizeLabel}`;
+  const { babyGender, babyName, babyAgeMonths } = customer;
 
   const replacements: Record<string, string> = {
     parentName: customer.name.split(' ')[0],
-    babyName: customer.babyName,
-    babyAgeMonths: String(customer.babyAgeMonths),
-    monthsSincePurchase: String(Math.floor(signals.monthsSincePurchase)),
-    currentSize: signals.currentSize,
-    nextSize: nextSizeLabel ?? signals.currentSize,
-    upcomingSeason: SEASON_LABELS[signals.upcomingSeason],
-    ageWord: isNeutral ? 'בגיל' : isGirl ? 'בת' : 'בן',
-    transitionClause,
+    babyName,
+    babyAge: ageText(babyAgeMonths),
+    timeSincePurchase: monthsText(Math.floor(signals.monthsSincePurchase)),
+    fromSize: unbroken(signals.fromSize ?? signals.toSize),
+    toSize: unbroken(signals.toSize),
+    fromSeason: signals.fromSeason ?? signals.toSeason,
+    toSeason: signals.toSeason,
+    seasonMoment: seasonMoment(now),
+    ageWord: { girl: 'בת', boy: 'בן', unisex: 'בגיל' }[babyGender],
+    forChild: { girl: 'לה', boy: 'לו', unisex: `ל${babyName}` }[babyGender],
   };
 
   return template.replace(/\{\{(\w+)\}\}/g, (match, key: string) =>
@@ -465,20 +460,13 @@ export function renderCampaignMessage(
  * every winter merely for being colder than Eilat. Cold snaps pull warm layers;
  * heatwaves pull sun protection and breathable fabrics.
  */
-export function detectWeatherAnomalies(
-  options: {
-    weather?: WeatherSnapshot[];
-    customers: CustomerProfile[];
-    catalog: Product[];
-    now?: Date;
-  },
-): Campaign[] {
-  const {
-    weather = [],
-    customers,
-    catalog,
-    now = new Date(),
-  } = options;
+export function detectWeatherAnomalies(options: {
+  weather?: WeatherSnapshot[];
+  customers: CustomerProfile[];
+  catalog: Product[];
+  now?: Date;
+}): Campaign[] {
+  const { weather = [], customers, catalog, now = new Date() } = options;
 
   const detectedAt = nowIso(now);
   const campaigns: Campaign[] = [];
@@ -508,7 +496,7 @@ export function detectWeatherAnomalies(
     const relevantCategories: readonly string[] = isColdSnap
       ? WARM_CATEGORIES
       : COOL_CATEGORIES;
-    const relevantSeasons: Season[] = isColdSnap
+    const relevantSeasons: ReadonlyArray<Product['season']> = isColdSnap
       ? ['winter', 'transitional']
       : ['summer', 'all_season'];
 
@@ -533,13 +521,11 @@ export function detectWeatherAnomalies(
           title: `ירידה חדה בטמפרטורות ב${snapshot.city}`,
           message: `הטמפרטורה ב${snapshot.city} ירדה ל-${Math.round(snapshot.temperatureC)}° – כ-${roundedDelta}° מתחת לממוצע השבועי. אספנו שכבות חימום מתאימות לגיל של התינוק שלכם, כדי שהמעבר לקור יהיה רגוע.`,
           ctaLabel: 'לצפייה בשכבות החימום',
-          discountPercent: DETECTION_THRESHOLDS.proposedWeatherDiscount,
         }
       : {
           title: `גל חום ב${snapshot.city}`,
           message: `הטמפרטורה ב${snapshot.city} טיפסה ל-${Math.round(snapshot.temperatureC)}° – כ-${roundedDelta}° מעל הממוצע השבועי. ריכזנו פריטים נושמים והגנה מהשמש שמתאימים לגיל של התינוק שלכם.`,
           ctaLabel: 'לצפייה בפריטים המאווררים',
-          discountPercent: DETECTION_THRESHOLDS.proposedWeatherDiscount,
         };
 
     const evidence: CampaignEvidence = {
@@ -568,11 +554,18 @@ export function detectWeatherAnomalies(
           `הורים ב${snapshot.city}`,
         ],
       },
-      audience: buildAudience({ stream: 'anomaly', type, matched: targets, now,
-        catalog, products }),
+      audience: buildAudience({
+        stream: 'anomaly',
+        type,
+        matched: targets,
+        now,
+        catalog,
+        products,
+      }),
       previewCustomerId: targets[0]?.id ?? null,
       copy,
       originalCopy: { ...copy },
+      wordings: [{ label: 'הנוסח המוצע', message: copy.message }],
       productIds: products.map((product) => product.id),
       targetCustomerIds: targets.map((customer) => customer.id),
       status: 'pending_approval',
@@ -607,14 +600,12 @@ const byUrgency = (a: Campaign, b: Campaign): number =>
   a.id.localeCompare(b.id);
 
 /** Reactive stream only. Empty until a real weather source is passed in. */
-export function detectAnomalyCampaigns(
-  options: {
-    weather?: WeatherSnapshot[];
-    customers: CustomerProfile[];
-    catalog: Product[];
-    now?: Date;
-  },
-): Campaign[] {
+export function detectAnomalyCampaigns(options: {
+  weather?: WeatherSnapshot[];
+  customers: CustomerProfile[];
+  catalog: Product[];
+  now?: Date;
+}): Campaign[] {
   return detectWeatherAnomalies(options).sort(byUrgency);
 }
 
@@ -622,14 +613,12 @@ export function detectAnomalyCampaigns(
  * The full review queue. Lifecycle campaigns lead: they are the primary business
  * case, and a reactive weather alert should never push them down the page.
  */
-export function detectAllCampaigns(
-  options: {
-    weather?: WeatherSnapshot[];
-    customers: CustomerProfile[];
-    catalog: Product[];
-    now?: Date;
-  },
-): Campaign[] {
+export function detectAllCampaigns(options: {
+  weather?: WeatherSnapshot[];
+  customers: CustomerProfile[];
+  catalog: Product[];
+  now?: Date;
+}): Campaign[] {
   return [
     ...detectLifecycleCampaigns(options).sort(byUrgency),
     ...detectAnomalyCampaigns(options),
@@ -637,11 +626,8 @@ export function detectAllCampaigns(
 }
 
 /** Split a queue by stream, for the dashboard's two tabs. */
-export const filterByStream = (
-  campaigns: Campaign[],
-  stream: CampaignStream,
-): Campaign[] => campaigns.filter((campaign) => campaign.stream === stream);
-
+export const filterByStream = (campaigns: Campaign[], stream: CampaignStream): Campaign[] =>
+  campaigns.filter((campaign) => campaign.stream === stream);
 
 /* -------------------------------------------------------------------------- */
 /*                        Human-in-the-loop review API                         */
@@ -693,9 +679,6 @@ export function buildReviewSummary(
   if (products.some((product) => !product.available)) {
     blockers.push('אחד המוצרים אזל מהמלאי.');
   }
-  if (campaign.copy.discountPercent < 0 || campaign.copy.discountPercent > 100) {
-    blockers.push('אחוז ההנחה חייב להיות בין 0 ל-100.');
-  }
   if (!campaign.copy.title.trim() || !campaign.copy.message.trim()) {
     blockers.push('כותרת או תוכן הודעה חסרים.');
   }
@@ -705,8 +688,7 @@ export function buildReviewSummary(
     whyItFired: campaign.triggerReason,
     reach: campaign.targetCustomerIds.length,
     products,
-    copyWasEdited:
-      JSON.stringify(campaign.copy) !== JSON.stringify(campaign.originalCopy),
+    copyWasEdited: JSON.stringify(campaign.copy) !== JSON.stringify(campaign.originalCopy),
     blockers,
   };
 }
@@ -723,11 +705,10 @@ const FIELD_LABELS: Record<keyof CampaignCopy, string> = {
   title: 'כותרת',
   message: 'תוכן ההודעה',
   ctaLabel: 'כפתור',
-  discountPercent: 'הנחה',
 };
 
 /**
- * Edit the customer-facing copy or discount before approving.
+ * Edit the customer-facing copy before approving.
  * Only pending campaigns are editable — approved copy is frozen for audit.
  */
 export function editCampaignCopy(
@@ -745,9 +726,6 @@ export function editCampaignCopy(
   }
 
   const copy: CampaignCopy = { ...campaign.copy, ...changes };
-  if (copy.discountPercent < 0 || copy.discountPercent > 100) {
-    return { campaign, ok: false, message: 'אחוז ההנחה חייב להיות בין 0 ל-100.' };
-  }
 
   const changedFields = (Object.keys(changes) as Array<keyof CampaignCopy>).filter(
     (field) => changes[field] !== undefined && changes[field] !== campaign.copy[field],
@@ -813,10 +791,7 @@ export function approveCampaign(
       status: 'approved',
       reviewedBy: reviewer,
       reviewedAt: at,
-      audit: [
-        ...campaign.audit,
-        auditEntry(at, 'approved', reviewer, note ?? 'אושר לשליחה.'),
-      ],
+      audit: [...campaign.audit, auditEntry(at, 'approved', reviewer, note ?? 'אושר לשליחה.')],
     },
     ok: true,
     message: 'אושר. עכשיו אפשר לשלוח.',

@@ -3,7 +3,8 @@ import { CatalogError } from '@/components/CatalogError';
 import { SmartBasketApp } from '@/components/SmartBasketApp';
 import { describeError } from '@/lib/apiResponse';
 import { getCustomers } from '@/lib/demoProfiles';
-import { getCatalog, type CatalogResult } from '@/lib/shilavApi';
+import type { Promotion } from '@/lib/promotions';
+import { getCatalog, getPromotions, type CatalogResult } from '@/lib/shilavApi';
 import type { Product } from '@/lib/types';
 
 /** The first load reads every mapped collection, so allow it some time. */
@@ -19,8 +20,9 @@ export default async function Home() {
   await connection(); // products and dates are resolved per request
 
   let catalog: CatalogResult;
+  let promotions: Promotion[];
   try {
-    catalog = await getCatalog();
+    [catalog, promotions] = await Promise.all([getCatalog(), getPromotions()]);
   } catch (error) {
     return <CatalogError message={describeError(error).message} />;
   }
@@ -29,6 +31,7 @@ export default async function Home() {
   return (
     <SmartBasketApp
       catalog={catalog.products.filter(isCandidate)}
+      promotions={promotions}
       customers={getCustomers(now)}
       nowIso={now.toISOString()}
       fetchedAt={catalog.fetchedAt}
