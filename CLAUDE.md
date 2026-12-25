@@ -21,6 +21,13 @@ changes size and undoes, always from the live catalog. Vocabulary lives in `TOPI
 - Every basket ends with the essentials Shilav stocks (`ESSENTIALS`: diapers, wipes).
 - Stay truthful: no invented urgency, stock, ratings or prices, and keep the safety and size notes.
 
+## Motion and 3D
+
+CSS 3D only, no libraries: `HeroStage` (products orbit the child), `NameBlocks` (the name in toy blocks),
+`Tilt` (cards), `SeasonScene`, `CountUp`. Styles are at the end of `app/globals.css`. Everything stops
+through `lib/useMotion.ts`, which obeys reduced motion and the pause button in the hero. Any new endless
+animation must respect both.
+
 ## Children's pictures
 
 `components/KidPortrait.tsx` draws the six demo children. To use a photo, put a file in `public/kids/`

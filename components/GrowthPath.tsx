@@ -91,7 +91,7 @@ export function GrowthPath({
             const isTarget = band.code === targetSize;
             const isNow = band.code === growth.currentSize;
             const isOwned = growth.ownedSizes.includes(band.code);
-            const isWordCode = band.code.length > 3;
+            const isWordCode = band.code.length > 3 || band.code === 'SNB';
             return (
               <button
                 key={band.code}
@@ -114,7 +114,8 @@ export function GrowthPath({
                 <span
                   style={{ width: diameter(index), height: diameter(index) }}
                   className={cn(
-                    'relative grid place-items-center rounded-full font-display font-bold ring-4 ring-white transition-colors',
+                    'size-ball relative grid place-items-center rounded-full font-display font-bold ring-4 ring-white transition-colors',
+                    isTarget && 'size-ball-chosen',
                     isWordCode ? 'text-xs' : 'text-lg',
                     isTarget
                       ? 'bg-brand text-white'

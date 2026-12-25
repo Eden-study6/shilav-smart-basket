@@ -1,17 +1,19 @@
 'use client';
 
 import { useState } from 'react';
-import Image from 'next/image';
 import { Check, Lightbulb, Plus, ShoppingBasket } from 'lucide-react';
 import { BasketChat, type ChatMessage } from '@/components/BasketChat';
 import { BasketTotal } from '@/components/BasketTotal';
 import { CATEGORY_ICONS } from '@/components/categoryIcons';
 import { FetchedAt } from '@/components/FetchedAt';
 import { GrowthPath } from '@/components/GrowthPath';
+import { HeroStage } from '@/components/HeroStage';
 import { JourneySection } from '@/components/JourneySection';
 import { KidPortrait } from '@/components/KidPortrait';
+import { MotionToggle } from '@/components/MotionToggle';
 import { ProductCard } from '@/components/ProductCard';
 import { SwapDialog } from '@/components/SwapDialog';
+import { Tilt } from '@/components/Tilt';
 import type { ChatProduct } from '@/lib/basketChat';
 import {
   getAlternatives,
@@ -150,7 +152,7 @@ export function ParentBasketView({
       </div>
 
       {/* ------------------------------- Hero ------------------------------- */}
-      <section className="grid grid-cols-1 items-center gap-6 overflow-hidden rounded-panel bg-blush px-6 py-8 sm:px-10 md:grid-cols-[1.15fr_1fr] md:py-10">
+      <section className="relative grid grid-cols-1 items-center gap-6 overflow-hidden rounded-panel bg-blush px-6 py-8 sm:px-10 md:grid-cols-[1.15fr_1fr] md:py-10">
         <div>
           <p className="text-lg">שלום {customer.name.split(' ')[0]}, הכנו לך סל אישי</p>
           <h1 className="mt-1 text-4xl font-bold leading-[1.1] text-brand-dark sm:text-5xl">
@@ -169,7 +171,10 @@ export function ParentBasketView({
             ))}
           </ul>
         </div>
-        <HeroPhotos customer={customer} items={basket.items} />
+        <HeroStage customer={customer} items={basket.items} />
+        <div className="absolute start-4 top-4 md:start-auto md:end-4">
+          <MotionToggle />
+        </div>
       </section>
 
       {failedCategories.length > 0 && (
@@ -280,20 +285,22 @@ export function ParentBasketView({
         {basket.items.length > 0 ? (
           <ul className="mt-5 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3">
             {basket.items.map((item) => (
-              <li key={item.product.id}>
-                <ProductCard
-                  product={item.product}
-                  variant={item.selectedVariant}
-                  badge={TRIGGERS[item.trigger]}
-                  reason={item.reason}
-                  quantity={item.quantity}
-                  onSelectVariant={(variant) => onSelectVariant(item.product.id, variant)}
-                  onRecolor={
-                    hasColors(item) ? () => setPicking({ item, mode: 'color' }) : undefined
-                  }
-                  onSwap={() => setPicking({ item, mode: 'any' })}
-                  onRemove={() => onRemoveItem(item)}
-                />
+              <li key={item.product.id} className="card-in">
+                <Tilt>
+                  <ProductCard
+                    product={item.product}
+                    variant={item.selectedVariant}
+                    badge={TRIGGERS[item.trigger]}
+                    reason={item.reason}
+                    quantity={item.quantity}
+                    onSelectVariant={(variant) => onSelectVariant(item.product.id, variant)}
+                    onRecolor={
+                      hasColors(item) ? () => setPicking({ item, mode: 'color' }) : undefined
+                    }
+                    onSwap={() => setPicking({ item, mode: 'any' })}
+                    onRemove={() => onRemoveItem(item)}
+                  />
+                </Tilt>
               </li>
             ))}
           </ul>
@@ -328,38 +335,6 @@ export function ParentBasketView({
           onClose={() => setPicking(null)}
         />
       )}
-    </div>
-  );
-}
-
-/** The child in the middle, with live photos of two items from the basket. */
-function HeroPhotos({ customer, items }: { customer: CustomerProfile; items: BasketItem[] }) {
-  const photos = items.filter((item) => item.product.images.length > 0).slice(0, 2);
-  const frames = ['w-[36%] start-0 bottom-0', 'w-[32%] end-0 bottom-[8%]'];
-
-  return (
-    <div className="relative mx-auto aspect-[5/4] w-full max-w-sm md:max-w-md">
-      <span className="absolute start-[16%] top-0 aspect-square w-[68%] overflow-hidden rounded-full ring-8 ring-white">
-        <KidPortrait customer={customer} isLabelled />
-      </span>
-      {photos.map((item, index) => (
-        <span
-          key={item.product.id}
-          className={cn(
-            'absolute aspect-square overflow-hidden rounded-full bg-white ring-[6px] ring-white',
-            frames[index],
-          )}
-        >
-          <Image
-            src={item.product.images[0]}
-            alt=""
-            fill
-            sizes="160px"
-            loading="eager"
-            className="object-cover"
-          />
-        </span>
-      ))}
     </div>
   );
 }

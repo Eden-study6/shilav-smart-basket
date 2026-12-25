@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { ExternalLink, RefreshCw } from 'lucide-react';
+import { CountUp } from '@/components/CountUp';
 import { checkLive, type LiveCheck } from '@/lib/liveCheck';
 import { FULL_BASKET_DISCOUNT, fullBasketDiscount } from '@/lib/engine';
 import { cartLink } from '@/lib/shilavCatalog';
@@ -138,7 +139,7 @@ export function BasketTotal({
                 data-testid="total"
                 className="ltr-nums font-display text-xl font-bold text-brand-dark"
               >
-                {formatPrice(basket.totalPrice - discount)}
+                <CountUp value={basket.totalPrice - discount} />
               </span>
             </span>
             {discount > 0 && (

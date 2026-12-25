@@ -1,4 +1,5 @@
 import { ArrowLeft, Leaf, Snowflake, Sun, type LucideIcon } from 'lucide-react';
+import { SeasonScene } from '@/components/SeasonScene';
 import type { Journey } from '@/lib/journey';
 import { SEASON_LABELS, type CustomerProfile, type Season } from '@/lib/types';
 import { cn } from '@/lib/utils';
@@ -43,7 +44,8 @@ export function JourneySection({
           <p className="mt-4 text-base leading-relaxed">{journey.sizeText}</p>
         </div>
 
-        <div className="rounded-panel bg-sand p-6 sm:p-8">
+        <div className="relative overflow-hidden rounded-panel bg-[#dbe7ee] p-6 sm:p-8 [&>*:not(:first-child)]:relative">
+          <SeasonScene season={toSeason} />
           <h3 className="text-lg font-bold">{fromSeason ? 'התחלפה העונה' : 'העונה עכשיו'}</h3>
           <div className="mt-4 flex items-center gap-4">
             {fromSeason && FromIcon && (

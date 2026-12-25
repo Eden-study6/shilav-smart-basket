@@ -27,6 +27,7 @@ import {
   selectItemVariant,
   updateBasketSizes,
 } from '@/lib/engine';
+import { useMotion } from '@/lib/useMotion';
 import type {
   Campaign,
   CampaignCopy,
@@ -57,6 +58,7 @@ export function SmartBasketApp({
   fetchedAt,
   failedCategories,
 }: SmartBasketAppProps) {
+  const isMoving = useMotion();
   const now = useMemo(() => new Date(nowIso), [nowIso]);
   const [activeView, setActiveView] = useState<AppView>('basket');
   const [activeCustomerId, setActiveCustomerId] = useState(customers[0].id);
@@ -137,7 +139,7 @@ export function SmartBasketApp({
   };
 
   return (
-    <>
+    <div data-motion={isMoving ? 'on' : 'off'} className="flex flex-1 flex-col">
       <SiteHeader
         activeView={activeView}
         onChangeView={setActiveView}
@@ -237,6 +239,6 @@ export function SmartBasketApp({
           shilav.co.il
         </a>
       </footer>
-    </>
+    </div>
   );
 }
