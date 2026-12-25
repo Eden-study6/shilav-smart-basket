@@ -5,7 +5,7 @@
 import { getPurchaseHistoryForCustomer } from './demoProfiles';
 import { getCurrentSeason } from './engine';
 import { seasonName } from './season';
-import { forChild, nowAge, seasonCare } from './story';
+import { forChild, nowAge, rightSize, seasonCare } from './story';
 import {
   SIZE_ORDER,
   type CustomerProfile,
@@ -77,7 +77,7 @@ export function getJourney(
   const memory = fromSize
     ? `רק ב${seasonName(boughtIn ?? now)} הבגדים היו קטנים יותר, והנה ${age}.`
     : `והנה ${age}.`;
-  const headline = `${memory} בחרנו ${forChild(customer)} סל ל${toSeason}, ${seasonCare(customer, now)}.`;
+  const headline = `${memory} בחרנו ${forChild(customer)} סל ל${toSeason}, ${seasonCare(customer, now)}.${fromSize ? ` ${rightSize(customer)}` : ''}`;
 
   const { nextSize, monthsToNextSize } = basket.growth;
   const sizeText =

@@ -253,18 +253,17 @@ export function getLifecycleSignals(customer: CustomerProfile, now: Date): Lifec
  * - Nothing gendered about the parent, because the profile does not say.
  */
 const OPENING = '{{parentName}}, איך הזמן טס ❤️';
-const HUG = 'החיבוק הכי טוב בעולם מגיע ממך.';
 const WAITING = 'הסל של {{babyName}} מחכה לך כאן.';
 
 const WORDINGS = {
   sizeAndSeason: [
     {
       label: 'מהלב (מומלץ)',
-      message: `${OPENING}\nרק ב{{fromSeason}} קנית ל{{babyName}} בגדים במידה {{fromSize}}, והנה {{nowAge}}. {{ageMoment}}\n${HUG} אנחנו בחרנו {{forChild}} בגדים ל{{toSeason}} במידה {{toSize}}, {{seasonCare}}.\n${WAITING}`,
+      message: `${OPENING}\nרק ב{{fromSeason}} קנית ל{{babyName}} בגדים במידה {{fromSize}}, והנה {{nowAge}}. {{ageMoment}}\nבחרנו {{forChild}} בגדים ל{{toSeason}} בול במידה {{itsNewSize}}, {{seasonCare}}.\n${WAITING}`,
     },
     {
       label: 'קצר וחם',
-      message: `{{parentName}}, הבגדים של {{babyName}} מה{{fromSeason}} כבר מספרים כמה זמן עבר ❤️\nבחרנו {{forChild}} בגדים ל{{toSeason}} במידה {{toSize}}, {{seasonCare}}.\n${WAITING}`,
+      message: `{{parentName}}, הבגדים של {{babyName}} מה{{fromSeason}} כבר מספרים כמה זמן עבר ❤️\nבחרנו {{forChild}} בגדים ל{{toSeason}} בול במידה {{itsNewSize}}, {{seasonCare}}.\n${WAITING}`,
     },
     {
       label: 'שמנו לב',
@@ -274,13 +273,13 @@ const WORDINGS = {
   sizeOnly: [
     {
       label: 'מהלב (מומלץ)',
-      message: `${OPENING}\nלפני {{timeSincePurchase}} קנית ל{{babyName}} בגדים במידה {{fromSize}}, והנה {{nowAge}}. {{ageMoment}}\n${HUG} אנחנו בחרנו {{forChild}} בגדים במידה {{toSize}}, {{seasonCare}}.\n${WAITING}`,
+      message: `${OPENING}\nלפני {{timeSincePurchase}} קנית ל{{babyName}} בגדים במידה {{fromSize}}, והנה {{nowAge}}. {{ageMoment}}\nבחרנו {{forChild}} בגדים בול במידה {{itsNewSize}}, {{seasonCare}}.\n${WAITING}`,
     },
   ],
   seasonOnly: [
     {
       label: 'מהלב (מומלץ)',
-      message: `${OPENING}\nעוד עונה עברה, והנה {{nowAge}}. {{ageMoment}}\n${HUG} אנחנו בחרנו {{forChild}} בגדים ל{{toSeason}} במידה {{toSize}}, {{seasonCare}}.\n${WAITING}`,
+      message: `${OPENING}\nעוד עונה עברה, והנה {{nowAge}}. {{ageMoment}}\nבחרנו {{forChild}} בגדים ל{{toSeason}} במידה {{toSize}}, {{seasonCare}}.\n${WAITING}`,
     },
   ],
 } satisfies Record<string, CampaignWording[]>;
@@ -445,6 +444,7 @@ export function renderCampaignMessage(
     nowAge: nowAge(customer),
     ageMoment: ageMoment(customer),
     seasonCare: seasonCare(customer, now),
+    itsNewSize: `${{ girl: 'החדשה שלה', boy: 'החדשה שלו', unisex: 'החדשה' }[babyGender]}, ${unbroken(signals.toSize)}`,
   };
 
   return template.replace(/\{\{(\w+)\}\}/g, (match, key: string) =>

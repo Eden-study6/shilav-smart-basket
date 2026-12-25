@@ -22,14 +22,14 @@ export function nowAge({ babyGender, babyName, babyAgeMonths }: Child): string {
  * "already sitting" can hurt a family whose child takes a little longer.
  */
 const MOMENTS: Array<[untilMonths: number, text: string]> = [
-  [3, 'זה הגיל של חיבוקים ארוכים ושל ריח שלא רוצים לשכוח.'],
-  [6, 'זה הגיל של חיוכים שממיסים את כל העייפות.'],
-  [9, 'זה הגיל של עיניים סקרניות ושל צחוק שמדביק את כל הבית.'],
-  [12, 'זה הגיל של סקרנות בלי סוף ושל חיבוק בכל כמה דקות.'],
-  [18, 'זה הגיל של הרפתקאות קטנות ושל חיבוק גדול באמצע.'],
-  [24, 'זה הגיל של ״אני לבד!״ ורגע אחר כך חיבוק.'],
+  [3, 'זה גיל של חיבוקים ארוכים ושל ריח שלא רוצים לשכוח.'],
+  [6, 'זה גיל של חיוכים שממיסים את כל העייפות.'],
+  [9, 'זה גיל של עיניים סקרניות ושל צחוק שמדביק את כל הבית.'],
+  [12, 'זה גיל של סקרנות בלי סוף ושל חיבוק בכל כמה דקות.'],
+  [18, 'זה גיל של הרפתקאות קטנות ושל חיבוק גדול באמצע.'],
+  [24, 'זה גיל של ״אני לבד!״ ורגע אחר כך חיבוק.'],
 ];
-const LATER = 'זה הגיל של מיליון שאלות ושל חיבוק לפני השינה.';
+const LATER = 'זה גיל של מיליון שאלות ושל חיבוק לפני השינה.';
 
 export const ageMoment = ({ babyAgeMonths }: Child): string =>
   MOMENTS.find(([until]) => babyAgeMonths < until)?.[1] ?? LATER;
@@ -44,3 +44,11 @@ export function seasonCare(child: Child, now: Date): string {
     ? `שיהיה ${feeling}`
     : `שיהיה ${forChild(child)} ${feeling}`;
 }
+
+/** Closes the page headline when the child moved up a size. */
+export const rightSize = ({ babyGender }: Child): string =>
+  ({
+    girl: 'בול במידה שהיא הגיעה אליה.',
+    boy: 'בול במידה שהוא הגיע אליה.',
+    unisex: 'בול במידה החדשה.',
+  })[babyGender];
