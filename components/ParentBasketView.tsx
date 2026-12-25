@@ -8,6 +8,7 @@ import { CATEGORY_ICONS } from '@/components/categoryIcons';
 import { FetchedAt } from '@/components/FetchedAt';
 import { GrowthPath } from '@/components/GrowthPath';
 import { SeasonChange, SizeChange } from '@/components/Change';
+import { CardRail } from '@/components/CardRail';
 import { HeroStage } from '@/components/HeroStage';
 import { JourneySection } from '@/components/JourneySection';
 import { KidPortrait } from '@/components/KidPortrait';
@@ -93,9 +94,6 @@ function badgeFor(
   return LABELS[item.trigger];
 }
 
-/** The "missing something?" tile takes whatever the last row of four leaves empty. */
-const FILL_ROW = ['lg:col-span-4', 'lg:col-span-3', 'lg:col-span-2', 'lg:col-span-1'];
-
 export function ParentBasketView({
   basket,
   customer,
@@ -174,18 +172,21 @@ export function ParentBasketView({
       {/* ------------------------------- Hero ------------------------------- */}
       <section className="relative grid grid-cols-[1fr_9rem] items-center gap-x-3 gap-y-2 overflow-hidden rounded-panel bg-blush px-5 py-4 sm:px-10 md:grid-cols-[1.4fr_1fr] md:gap-x-6 md:py-5">
         <div className="md:self-end">
+          <span className="mb-1.5 hidden size-12 overflow-hidden md:block rounded-full bg-white ring-2 ring-white">
+            <KidPortrait customer={customer} />
+          </span>
           <p className="text-sm sm:text-base">{customer.name.split(' ')[0]}, איך הזמן טס ❤️</p>
           <h1 className="mt-1 text-3xl font-bold leading-[1.1] text-brand-dark sm:text-5xl">
             הסל של {customer.babyName}
           </h1>
         </div>
         <div className="md:row-span-3">
-          <HeroStage customer={customer} items={basket.items} />
+          <HeroStage key={customer.id} items={basket.items} />
         </div>
         <p className="col-span-2 max-w-xl text-base leading-relaxed sm:text-lg md:col-span-1">
           {journey.headline}
         </p>
-        <div className="col-span-2 flex flex-wrap gap-x-5 gap-y-2 pb-1 md:col-span-1">
+        <div className="col-span-2 flex flex-wrap gap-x-3 gap-y-2 pb-1 sm:gap-x-5 md:col-span-1">
           <SizeChange from={journey.fromSize} to={journey.toSize} />
           <SeasonChange
             from={journey.fromSeason}
@@ -208,7 +209,10 @@ export function ParentBasketView({
       )}
 
       {/* ------------------------------ Items ------------------------------ */}
-      <section aria-labelledby="items-title">
+      <section
+        aria-labelledby="items-title"
+        className="rounded-panel bg-[#e2f1ee] px-5 py-6 sm:px-8"
+      >
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1">
           <h2 id="items-title" className="text-2xl font-bold sm:text-3xl">
             הסל החכם שלי
@@ -236,7 +240,7 @@ export function ParentBasketView({
                   key={category}
                   className={cn(
                     'flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm',
-                    isOwned || isAdded ? 'bg-mint' : 'bg-white ring-1 ring-control',
+                    isOwned || isAdded ? 'bg-white' : 'ring-1 ring-control',
                   )}
                 >
                   {isOwned || isAdded ? (
@@ -258,7 +262,7 @@ export function ParentBasketView({
 
         <div aria-live="polite">
           {removedName && (
-            <p className="mt-4 flex flex-wrap items-center justify-between gap-x-4 rounded-3xl bg-blush px-5 py-2 text-sm">
+            <p className="mt-4 flex flex-wrap items-center justify-between gap-x-4 rounded-3xl bg-white px-5 py-2 text-sm">
               <span>הסרנו מהסל את {removedName}.</span>
               <button
                 type="button"
@@ -271,9 +275,17 @@ export function ParentBasketView({
           )}
         </div>
 
-        <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
+        <CardRail
+          label="המוצרים בסל"
+          newestId={
+            basket.items.findLast((item) => item.trigger === 'requested')?.product.id ?? null
+          }
+        >
           {basket.items.map((item) => (
-            <li key={item.product.id} className="card-in">
+            <li
+              key={item.product.id}
+              className="card-in w-[13.5rem] shrink-0 snap-start sm:w-60"
+            >
               <Tilt>
                 <ProductCard
                   product={item.product}
@@ -291,7 +303,7 @@ export function ParentBasketView({
               </Tilt>
             </li>
           ))}
-          <li className={FILL_ROW[basket.items.length % 4]}>
+          <li className="w-44 shrink-0 snap-start sm:w-56">
             <button
               type="button"
               onClick={() => setIsChatOpen(true)}
@@ -304,7 +316,7 @@ export function ParentBasketView({
               <span className="text-sm">ספרו לנו ונמצא לכם</span>
             </button>
           </li>
-        </ul>
+        </CardRail>
         <p className="mt-3 text-xs text-ink-muted">
           <FetchedAt iso={fetchedAt} />
         </p>

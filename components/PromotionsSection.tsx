@@ -1,4 +1,5 @@
 import Image from 'next/image';
+import { CardRail } from '@/components/CardRail';
 import { ExternalLink, Plus } from 'lucide-react';
 import {
   dealsFor,
@@ -66,11 +67,11 @@ export function PromotionsSection({
                 : `${already} פריטים בסל שלך כבר נכללים במבצע. `)}
             המחירים כאן הם לפני ההנחה. המחיר הסופי ותנאי המבצע מופיעים באתר שילב.
           </p>
-          <ul className="-mx-5 mt-3 flex gap-3 overflow-x-auto px-5 pb-2 sm:-mx-8 sm:px-8">
+          <CardRail label={promotion.title}>
             {deals.map((deal) => (
               <li
                 key={deal.product.id}
-                className="flex w-40 shrink-0 flex-col rounded-card bg-white p-2 sm:w-44"
+                className="flex w-40 shrink-0 snap-start flex-col rounded-card bg-white p-2 sm:w-44"
               >
                 <span className="relative block aspect-square overflow-hidden rounded-2xl bg-mist">
                   {deal.product.images[0] && (
@@ -101,7 +102,7 @@ export function PromotionsSection({
                 </button>
               </li>
             ))}
-          </ul>
+          </CardRail>
         </div>
       ))}
     </section>

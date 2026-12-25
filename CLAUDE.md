@@ -44,6 +44,8 @@ beside a phone that shows the message as the chosen family would get it, with th
 sticky decision bar. `FamiliesPanel` lists every demo family. Keep the estimate labels: reach and
 conversion are assumptions. Sending only marks the campaign, and the copy must keep saying so.
 
+The phone tab (`SiteOnPhone`) embeds the live site at phone width.
+
 ## Admin password
 
 `/api/admin/login` checks `ADMIN_PASSWORD`, or 1111 when unset. It is a demo gate: campaign data is
@@ -58,7 +60,7 @@ invented and still ships in the page bundle. Real data needs real server-side au
 
 ## Motion and 3D
 
-CSS 3D only, no libraries: `HeroStage` (products orbit the child), `NameBlocks` (the name in toy blocks),
+CSS 3D only, no libraries: `HeroStage` (the basket's photos in arched frames that trade places; calm, for parents, not toy-like),
 `Tilt` (cards), `SeasonScene`, `CountUp`. Styles are at the end of `app/globals.css`. Everything stops
 through `lib/useMotion.ts`, which obeys reduced motion and the pause button in the hero. Any new endless
 animation must respect both.

@@ -5,12 +5,13 @@ import { CampaignQueue } from '@/components/admin/CampaignQueue';
 import { CampaignReview, type CampaignActions } from '@/components/admin/CampaignReview';
 import { FamiliesPanel } from '@/components/admin/FamiliesPanel';
 import { PromotionsPanel } from '@/components/admin/PromotionsPanel';
+import { SiteOnPhone } from '@/components/admin/SiteOnPhone';
 import { generateBasket } from '@/lib/engine';
 import type { Promotion } from '@/lib/promotions';
 import type { Campaign, CustomerProfile, GeneratedBasket, Product } from '@/lib/types';
 import { cn, formatRoundPrice } from '@/lib/utils';
 
-type Tab = 'campaigns' | 'families' | 'promotions';
+type Tab = 'campaigns' | 'families' | 'promotions' | 'phone';
 
 interface AdminDashboardProps extends CampaignActions {
   campaigns: Campaign[];
@@ -94,6 +95,7 @@ export function AdminDashboard({
             ['campaigns', 'קמפיינים'],
             ['families', 'משפחות'],
             ['promotions', 'מבצעים'],
+            ['phone', 'בטלפון'],
           ] as const
         ).map(([id, label]) => (
           <button
@@ -105,7 +107,7 @@ export function AdminDashboard({
             aria-controls="admin-panel"
             onClick={() => setTab(id)}
             className={cn(
-              'min-h-11 rounded-full px-4 text-base transition-colors sm:px-6',
+              'min-h-11 rounded-full px-3 text-sm transition-colors sm:px-6 sm:text-base',
               tab === id ? 'bg-brand font-bold text-white' : 'hover:bg-brand-tint',
             )}
           >
@@ -115,7 +117,9 @@ export function AdminDashboard({
       </div>
 
       <div id="admin-panel" role="tabpanel" aria-labelledby={`tab-${tab}`}>
-        {tab === 'promotions' ? (
+        {tab === 'phone' ? (
+          <SiteOnPhone />
+        ) : tab === 'promotions' ? (
           <PromotionsPanel
             promotions={promotions}
             customers={customers}

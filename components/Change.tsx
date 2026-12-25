@@ -18,7 +18,7 @@ function Change({
 }) {
   const pill = cn(
     'flex items-center gap-1.5 rounded-full font-display font-bold',
-    isSmall ? 'px-3 py-1 text-sm' : 'px-3 py-1.5 text-sm sm:px-4 sm:py-2 sm:text-lg',
+    isSmall ? 'px-3 py-1 text-sm' : 'px-2.5 py-1.5 text-sm sm:px-4 sm:py-2 sm:text-lg',
   );
   return (
     <span className="flex items-center gap-1.5">
