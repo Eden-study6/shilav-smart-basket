@@ -22,10 +22,7 @@ export function SiteHeader({
   pendingCount: number;
 }) {
   return (
-    <header>
-      <p className="bg-brand px-4 py-2 text-center text-sm font-bold text-white">
-        הדגמה פנימית, לא האתר הרשמי של שילב
-      </p>
+    <header className="border-t-8 border-brand">
       <div className="mx-auto flex max-w-6xl flex-col items-center gap-4 px-4 pt-5 sm:flex-row sm:justify-between">
         <Logo />
         <nav aria-label="ניווט ראשי" className="flex rounded-full bg-white p-1.5 ring-1 ring-line">

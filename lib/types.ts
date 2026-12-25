@@ -164,6 +164,8 @@ export interface PurchaseHistory {
   id: string;
   customerId: string;
   category: ProductCategory;
+  /** Generic Hebrew description, e.g. "מכנסיים קצרים". Never a real product name. */
+  label: string;
   /** ISO date (YYYY-MM-DD) of the purchase. */
   purchaseDate: string;
   quantity: number;

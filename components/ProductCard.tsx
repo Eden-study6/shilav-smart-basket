@@ -1,3 +1,4 @@
+import { Repeat2, Trash2 } from 'lucide-react';
 import { BuyButton } from '@/components/BuyButton';
 import { ProductImage } from '@/components/ProductImage';
 import type { Product, ProductVariant } from '@/lib/types';
@@ -13,6 +14,8 @@ interface ProductCardProps {
   quantity?: number;
   /** Makes the sizes selectable; omitted where there is no basket line to update. */
   onSelectVariant?: (variant: ProductVariant) => void;
+  onSwap?: () => void;
+  onRemove?: () => void;
 }
 
 /** A live store product, with the engine's reason as a speech bubble. */
@@ -23,6 +26,8 @@ export function ProductCard({
   reason,
   quantity = 1,
   onSelectVariant,
+  onSwap,
+  onRemove,
 }: ProductCardProps) {
   const price = variant?.price ?? product.price;
   const originalPrice = variant ? variant.originalPrice : product.originalPrice;
@@ -118,6 +123,32 @@ export function ProductCard({
         )}
 
         <div className="mt-auto pt-3">
+          {(onSwap || onRemove) && (
+            <div className="mb-2 flex flex-wrap gap-2">
+              {onSwap && (
+                <button
+                  type="button"
+                  onClick={onSwap}
+                  aria-label={`החלפת ${product.name}`}
+                  className="flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-full bg-sand px-3 text-sm font-bold transition-colors hover:bg-mint"
+                >
+                  <Repeat2 className="size-4" aria-hidden />
+                  החלפה
+                </button>
+              )}
+              {onRemove && (
+                <button
+                  type="button"
+                  onClick={onRemove}
+                  aria-label={`הסרת ${product.name} מהסל`}
+                  className="flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-full px-3 text-sm font-bold text-brand ring-1 ring-inset ring-blush transition-colors hover:bg-blush"
+                >
+                  <Trash2 className="size-4" aria-hidden />
+                  הסרה
+                </button>
+              )}
+            </div>
+          )}
           <BuyButton product={product} variant={variant} />
         </div>
       </div>

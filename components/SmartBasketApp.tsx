@@ -15,6 +15,8 @@ import {
 import {
   generateBasket,
   modifyBasketWithNaturalLanguage,
+  removeItem,
+  replaceItem,
   selectItemVariant,
   updateBasketSizes,
 } from '@/lib/engine';
@@ -54,6 +56,8 @@ export function SmartBasketApp({
 
   /** Parent edits (size override, natural-language swaps) layer over the engine output. */
   const [editedBasket, setEditedBasket] = useState<GeneratedBasket | null>(null);
+  /** Basket as it was before the last removal, for undo. */
+  const [removal, setRemoval] = useState<{ name: string; before: GeneratedBasket } | null>(null);
   const [basketNotice, setBasketNotice] = useState<BasketNotice | null>(null);
   const [campaigns, setCampaigns] = useState<Campaign[]>(() =>
     detectAllCampaigns({ now: new Date(nowIso), customers, catalog }),
@@ -67,8 +71,14 @@ export function SmartBasketApp({
   );
   const basket = editedBasket ?? baseBasket;
 
+  /** Every edit but a removal makes the old undo point stale. */
+  const applyBasket = (next: GeneratedBasket | null) => {
+    setEditedBasket(next);
+    setRemoval(null);
+  };
+
   const clearEdits = (notice: BasketNotice | null) => {
-    setEditedBasket(null);
+    applyBasket(null);
     setBasketNotice(notice);
   };
 
@@ -111,15 +121,27 @@ export function SmartBasketApp({
             }}
             onApplySize={(size: SizeCode) => {
               const result = updateBasketSizes(basket, size, catalog);
-              setEditedBasket(result.basket);
+              applyBasket(result.basket);
               setBasketNotice({ text: result.message, ok: true });
             }}
             onSelectVariant={(productId, variant) =>
-              setEditedBasket(selectItemVariant(basket, productId, variant))
+              applyBasket(selectItemVariant(basket, productId, variant))
             }
+            onReplaceItem={(productId, product) =>
+              applyBasket(replaceItem(basket, productId, product))
+            }
+            onRemoveItem={(item) => {
+              setRemoval({ name: item.product.name, before: basket });
+              setEditedBasket(removeItem(basket, item.product.id));
+            }}
+            removedName={removal?.name ?? null}
+            onUndoRemove={() => removal && applyBasket(removal.before)}
+            fullCount={baseBasket.items.length}
+            catalog={catalog}
+            now={now}
             onNaturalLanguage={(query) => {
               const result = modifyBasketWithNaturalLanguage(basket, query, catalog);
-              if (result.understood) setEditedBasket(result.basket);
+              if (result.understood) applyBasket(result.basket);
               setBasketNotice({ text: result.message, ok: result.understood });
             }}
             onReset={() => clearEdits({ text: 'הסל חזר להמלצה המקורית.', ok: true })}

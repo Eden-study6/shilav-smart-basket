@@ -13,6 +13,7 @@
 
 import {
   CATEGORY_LABELS,
+  SEASON_LABELS,
   SIZE_ORDER,
   STAGE_LABELS,
   type BasketItem,
@@ -181,12 +182,14 @@ export interface CategoryGap {
   isRequired: boolean;
 }
 
-/** Units owned per category, counting only items bought for this baby. */
+/** Units owned per category. Clothes the baby has outgrown no longer count. */
 export function getOwnedQuantitiesByCategory(
   history: PurchaseHistory[],
+  currentSize: SizeCode,
 ): Partial<Record<ProductCategory, number>> {
   const owned: Partial<Record<ProductCategory, number>> = {};
   for (const purchase of history) {
+    if (purchase.size && sizeIndex(purchase.size) < sizeIndex(currentSize)) continue;
     owned[purchase.category] = (owned[purchase.category] ?? 0) + purchase.quantity;
   }
   return owned;
@@ -201,7 +204,10 @@ export function analyzeGaps(
   history: PurchaseHistory[] = getPurchaseHistoryForCustomer(profile.id),
 ): CategoryGap[] {
   const rule = getMilestoneRuleForAge(profile.babyAgeMonths);
-  const owned = getOwnedQuantitiesByCategory(history);
+  const owned = getOwnedQuantitiesByCategory(
+    history,
+    getSizeBandForAge(profile.babyAgeMonths).code,
+  );
 
   const toGap = (category: ProductCategory, isRequired: boolean): CategoryGap => {
     const required = isRequired ? rule.minimumQuantityPerCategory : 1;
@@ -315,6 +321,8 @@ interface ReasonContext {
   gap?: CategoryGap;
   growth: GrowthProjection;
   season: Season;
+  /** Last size bought in this category, when the baby has since outgrown it. */
+  outgrownSize?: SizeCode;
   /** Degrees below the 7-day average, for weather-driven suggestions. */
   temperatureDropC?: number;
   city?: string;
@@ -322,7 +330,8 @@ interface ReasonContext {
 
 /** Build the Hebrew, customer-facing reason for one basket line. */
 export function buildReason(context: ReasonContext): string {
-  const { product, tone, trigger, gap, growth, temperatureDropC, city } = context;
+  const { product, tone, trigger, gap, growth, season, outgrownSize, temperatureDropC, city } =
+    context;
   const override =
     tone === 'warm' && growth.babyAgeMonths >= LATE_TODDLER_MONTHS
       ? LATE_TODDLER_OVERRIDES[product.category]
@@ -335,7 +344,11 @@ export function buildReason(context: ReasonContext): string {
 
   const clauses: string[] = [base];
 
-  if (trigger === 'milestone_gap' && gap) {
+  if (outgrownSize) {
+    clauses.push(
+      `קניתם ${CATEGORY_LABELS[product.category]} במידה ${outgrownSize}, ועכשיו צריך ${growth.recommendedSize}.`,
+    );
+  } else if (trigger === 'milestone_gap' && gap) {
     clauses.push(
       tone === 'clinical'
         ? `הפריט משלים פער בקטגוריית ${CATEGORY_LABELS[gap.category]} עבור השלב הנוכחי.`
@@ -360,8 +373,8 @@ export function buildReason(context: ReasonContext): string {
     );
   }
 
-  if (trigger === 'seasonal') {
-    clauses.push('הפריט מתאים לעונה הנוכחית.');
+  if (product.season === season) {
+    clauses.push(`מתאים ל${SEASON_LABELS[season]}.`);
   }
 
   return clauses.join(' ');
@@ -520,9 +533,16 @@ function toBasketItem(
   profile: CustomerProfile,
   growth: GrowthProjection,
   season: Season,
+  history: PurchaseHistory[],
   extra: { temperatureDropC?: number; city?: string } = {},
 ): BasketItem {
   const tone = getToneForAge(profile.babyAgeMonths);
+  const lastSize = history
+    .filter((purchase) => purchase.category === candidate.product.category && purchase.size)
+    .sort((a, b) => b.purchaseDate.localeCompare(a.purchaseDate))[0]?.size;
+  const outgrownSize =
+    lastSize && sizeIndex(lastSize) < sizeIndex(growth.recommendedSize) ? lastSize : undefined;
+
   return {
     product: candidate.product,
     quantity: quantityFor(candidate.product, candidate.gap?.missing ?? 1),
@@ -534,6 +554,7 @@ function toBasketItem(
       gap: candidate.gap,
       growth,
       season,
+      outgrownSize,
       ...extra,
     }),
     closesGap: candidate.gap?.category ?? null,
@@ -606,7 +627,7 @@ export function generateBasket(
   }
 
   const items = chosen.map((candidate) =>
-    toBasketItem(candidate, profile, growth, season),
+    toBasketItem(candidate, profile, growth, season, history),
   );
 
   /* --- Secondary layer: weather anomalies, strictly subordinate to the above --- */
@@ -644,6 +665,7 @@ export function generateBasket(
           profile,
           growth,
           season,
+          history,
           { temperatureDropC, city: weather.city },
         ),
       );
@@ -740,6 +762,73 @@ export function selectItemVariant(
     ),
   });
 }
+
+/** Take one line out of the basket. Pure. */
+export function removeItem(basket: GeneratedBasket, productId: string): GeneratedBasket {
+  return withRecalculatedTotals({
+    ...basket,
+    items: basket.items.filter((item) => item.product.id !== productId),
+  });
+}
+
+/** Other live products of the same kind that are in stock in the basket's size. */
+export function getAlternatives(
+  basket: GeneratedBasket,
+  item: BasketItem,
+  catalog: Product[],
+  limit = 9,
+): Product[] {
+  const inBasket = new Set(basket.items.map((entry) => entry.product.id));
+  const isMatch = (product: Product) => Number(seasonFit(product.season, basket.season) === 'match');
+  return catalog
+    .filter(
+      (product) =>
+        product.category === item.product.category &&
+        product.available &&
+        !inBasket.has(product.id) &&
+        chooseVariant(product, basket.targetSize).orderable &&
+        fitsAgeWindow(product, basket.babyAgeMonths) &&
+        fitsGender(product, item.product.gender) &&
+        seasonFit(product.season, basket.season) !== 'clash',
+    )
+    .sort((a, b) => isMatch(b) - isMatch(a) || a.id.localeCompare(b.id))
+    .slice(0, limit);
+}
+
+/** Swap one line for a product the parent picked, in the basket's size. Pure. */
+export function replaceItem(
+  basket: GeneratedBasket,
+  productId: string,
+  product: Product,
+): GeneratedBasket {
+  return withRecalculatedTotals({
+    ...basket,
+    items: basket.items.map((item) =>
+      item.product.id === productId
+        ? {
+            ...item,
+            product,
+            selectedVariant: chooseVariant(product, basket.targetSize).variant,
+            quantity: quantityFor(product, item.quantity * item.product.packSize),
+            reason: `בחרתם את הפריט הזה במקום «${item.product.name}».`,
+            parentAdjusted: true,
+          }
+        : item,
+    ),
+  });
+}
+
+/**
+ * Demo-only incentive for buying the complete basket. Shilav does not know about
+ * it, so every place that shows it must say it is a demo.
+ */
+export const FULL_BASKET_DISCOUNT = 0.05;
+
+/** The discount in ILS, earned while nothing was taken out of the suggested basket. */
+export const fullBasketDiscount = (basket: GeneratedBasket, fullCount: number): number =>
+  basket.items.length > 0 && basket.items.length >= fullCount
+    ? roundAgorot(basket.totalPrice * FULL_BASKET_DISCOUNT)
+    : 0;
 
 export interface ResizeResult {
   basket: GeneratedBasket;

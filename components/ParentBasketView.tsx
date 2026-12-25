@@ -7,8 +7,11 @@ import { BasketTotal } from '@/components/BasketTotal';
 import { CATEGORY_ICONS } from '@/components/categoryIcons';
 import { FetchedAt } from '@/components/FetchedAt';
 import { GrowthPath } from '@/components/GrowthPath';
+import { JourneySection } from '@/components/JourneySection';
 import { ProductCard } from '@/components/ProductCard';
-import { getMilestoneRuleForAge, getSizeBand } from '@/lib/engine';
+import { SwapDialog } from '@/components/SwapDialog';
+import { getAlternatives, getMilestoneRuleForAge, getSizeBand } from '@/lib/engine';
+import { getJourney } from '@/lib/journey';
 import {
   CATEGORY_LABELS,
   SEASON_LABELS,
@@ -16,6 +19,7 @@ import {
   type BasketItem,
   type CustomerProfile,
   type GeneratedBasket,
+  type Product,
   type ProductCategory,
   type ProductVariant,
   type SizeCode,
@@ -35,6 +39,16 @@ interface ParentBasketViewProps {
   onSelectCustomer: (customerId: string) => void;
   onApplySize: (size: SizeCode) => void;
   onSelectVariant: (productId: string, variant: ProductVariant) => void;
+  onReplaceItem: (productId: string, product: Product) => void;
+  onRemoveItem: (item: BasketItem) => void;
+  /** Name of the item just removed, while it can still be brought back. */
+  removedName: string | null;
+  onUndoRemove: () => void;
+  /** Lines in the original suggestion. */
+  fullCount: number;
+  /** Live products, for finding alternatives. */
+  catalog: Product[];
+  now: Date;
   onNaturalLanguage: (query: string) => void;
   onReset: () => void;
   notice: BasketNotice | null;
@@ -72,6 +86,13 @@ export function ParentBasketView({
   onSelectCustomer,
   onApplySize,
   onSelectVariant,
+  onReplaceItem,
+  onRemoveItem,
+  removedName,
+  onUndoRemove,
+  fullCount,
+  catalog,
+  now,
   onNaturalLanguage,
   onReset,
   notice,
@@ -80,6 +101,8 @@ export function ParentBasketView({
   failedCategories,
 }: ParentBasketViewProps) {
   const [query, setQuery] = useState('');
+  const [swapping, setSwapping] = useState<BasketItem | null>(null);
+  const journey = getJourney(customer, basket, now);
   const rule = getMilestoneRuleForAge(customer.babyAgeMonths);
   const inBasket = new Set(basket.items.map((item) => item.product.category));
   const missing = new Set(basket.gapCategories);
@@ -141,7 +164,7 @@ export function ParentBasketView({
           <h1 className="mt-1 text-4xl font-bold leading-[1.1] text-brand-dark sm:text-5xl">
             הסל של {customer.babyName}
           </h1>
-          <p className="mt-4 max-w-xl text-lg leading-relaxed">{rule.description}</p>
+          <p className="mt-4 max-w-xl text-lg leading-relaxed">{journey.headline}</p>
           <ul className="mt-5 flex flex-wrap gap-2" aria-label="לפי מה נבנה הסל">
             {[
               STAGE_LABELS[basket.currentStage],
@@ -165,6 +188,8 @@ export function ParentBasketView({
         </p>
       )}
 
+      <JourneySection customer={customer} journey={journey} />
+
       <GrowthPath
         babyName={customer.babyName}
         growth={basket.growth}
@@ -178,11 +203,13 @@ export function ParentBasketView({
           <h2 id="stage-title" className="text-xl font-bold">
             מה צריך בשלב הזה
           </h2>
+          <p className="mt-2 text-base leading-relaxed">{rule.description}</p>
           <ul className="mt-4 space-y-2.5">
             {rule.requiredCategories.map((category) => {
               const Icon = CATEGORY_ICONS[category];
               const isOwned = !missing.has(category);
               const isAdded = !isOwned && inBasket.has(category);
+              const outgrown = isOwned ? undefined : journey.outgrown.get(category);
               return (
                 <li key={category} className="flex items-center gap-3 rounded-full bg-white p-1.5">
                   <span className="grid size-10 shrink-0 place-items-center rounded-full bg-mint">
@@ -190,6 +217,11 @@ export function ParentBasketView({
                   </span>
                   <span className="min-w-0 flex-1 text-base font-bold">
                     {CATEGORY_LABELS[category]}
+                    {outgrown && (
+                      <span className="block text-sm font-normal leading-tight">
+                        יש במידה {outgrown}, כבר קטן
+                      </span>
+                    )}
                   </span>
                   <span
                     className={cn(
@@ -294,6 +326,20 @@ export function ParentBasketView({
         <p className="mt-1 text-sm text-ink-muted">
           <FetchedAt iso={fetchedAt} />
         </p>
+        <div aria-live="polite">
+          {removedName && (
+            <p className="mt-4 flex flex-wrap items-center justify-between gap-x-4 rounded-3xl bg-blush px-5 py-2 text-sm">
+              <span>הסרנו מהסל את {removedName}.</span>
+              <button
+                type="button"
+                onClick={onUndoRemove}
+                className="min-h-11 rounded-full px-2 font-bold text-brand-dark underline underline-offset-4"
+              >
+                להחזיר לסל
+              </button>
+            </p>
+          )}
+        </div>
         {basket.items.length > 0 ? (
           <ul className="mt-5 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3">
             {basket.items.map((item) => (
@@ -305,6 +351,8 @@ export function ParentBasketView({
                   reason={item.reason}
                   quantity={item.quantity}
                   onSelectVariant={(variant) => onSelectVariant(item.product.id, variant)}
+                  onSwap={() => setSwapping(item)}
+                  onRemove={() => onRemoveItem(item)}
                 />
               </li>
             ))}
@@ -316,7 +364,22 @@ export function ParentBasketView({
         )}
       </section>
 
-      {basket.items.length > 0 && <BasketTotal key={itemsKey} basket={basket} />}
+      {basket.items.length > 0 && (
+        <BasketTotal key={itemsKey} basket={basket} fullCount={fullCount} />
+      )}
+
+      {swapping && (
+        <SwapDialog
+          item={swapping}
+          alternatives={getAlternatives(basket, swapping, catalog)}
+          size={basket.targetSize}
+          onPick={(product) => {
+            onReplaceItem(swapping.product.id, product);
+            setSwapping(null);
+          }}
+          onClose={() => setSwapping(null)}
+        />
+      )}
     </div>
   );
 }
