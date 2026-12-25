@@ -14,9 +14,12 @@ the current season/weather, and what the parent has not bought yet.
   in the UI.
 - `dir="rtl"` on the root `<html>` element; layouts, icons, and animations must respect RTL
   (use logical CSS properties — `ms-*` / `me-*` / `ps-*` / `pe-*` — never `ml-*` / `mr-*`).
-- **Shilav store look** — deep crimson (`brand`, #a7243c) on white, charcoal text (`ink`), warm
-  neutral surfaces (`warm`, `mist`, `line`). Tokens live in `app/globals.css`. Rectangular buttons,
-  square product photos. Font: Assistant.
+- **Brand-coloured and round** — crimson `brand` (#a7243c) for actions and the chosen state, on warm
+  white, with `blush`, `mint` and `sand` panels. Tokens live in `app/globals.css`. Everything is round:
+  circles for people, sizes and categories, pills for buttons and inputs, `rounded-panel` for sections.
+  Headings in Rubik, body in Assistant.
+- The product name and logo is "הסל החכם שלי" (`components/Logo.tsx`), an original mark. Do not use
+  Shilav's logo.
 - The top strip "הדגמה פנימית, לא האתר הרשמי של שילב" must stay visible on every view.
 - **Mobile-first** design. Build the small-breakpoint layout first, then enhance upward with
   `sm:` / `md:` / `lg:`.

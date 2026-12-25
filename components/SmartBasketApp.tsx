@@ -150,7 +150,7 @@ export function SmartBasketApp({
         )}
       </main>
 
-      <footer className="border-t border-line bg-warm px-4 py-6 text-center text-sm text-ink-muted">
+      <footer className="bg-sand px-4 py-8 text-center text-sm">
         הדגמה פנימית, לא האתר הרשמי של שילב. הפרופילים מדומים, והמוצרים נקראים בזמן אמת מ-
         <a
           href="https://www.shilav.co.il"

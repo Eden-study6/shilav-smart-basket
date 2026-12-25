@@ -134,7 +134,7 @@ export function AdminDashboard({
   return (
     <div className="space-y-5">
       {/* ----------------------------- Header ----------------------------- */}
-      <section className="rounded-card border border-line bg-warm p-5 shadow-sm">
+      <section className="rounded-panel bg-brand-tint p-6 sm:p-8">
         <div className="flex items-center gap-2">
           <ShieldCheck className="size-5 text-ink" aria-hidden />
           <h1 className="text-xl font-bold tracking-tight">מרכז אישור קמפיינים</h1>
@@ -303,7 +303,7 @@ function CampaignCard({
   const isWardrobeAov = audience.aovBasis === 'seasonal_wardrobe';
 
   return (
-    <article className="overflow-hidden rounded-card border border-line bg-white shadow-sm">
+    <article className="overflow-hidden rounded-card border border-line bg-white">
       {/* Header */}
       <div className="flex flex-wrap items-center gap-2 border-b border-line bg-mist px-5 py-3">
         <TypeIcon className="size-4 text-ink-muted" aria-hidden />
@@ -389,14 +389,14 @@ function CampaignCard({
               value={draft.title}
               onChange={(event) => setDraft({ ...draft, title: event.target.value })}
               aria-label="כותרת הקמפיין"
-              className="w-full rounded-xl border border-control bg-white px-3 py-2 text-sm font-semibold focus:border-brand"
+              className="w-full rounded-2xl border border-control bg-white px-3 py-2 text-sm font-semibold focus:border-brand"
             />
             <textarea
               value={draft.message}
               rows={5}
               onChange={(event) => setDraft({ ...draft, message: event.target.value })}
               aria-label="תוכן ההודעה"
-              className="w-full rounded-xl border border-control bg-white px-3 py-2 text-sm leading-relaxed focus:border-brand"
+              className="w-full rounded-2xl border border-control bg-white px-3 py-2 text-sm leading-relaxed focus:border-brand"
             />
             <p className="text-[11px] text-ink-muted">
               ניתן להשתמש בשדות אישיים: {'{{parentName}}'} · {'{{babyName}}'} ·{' '}
@@ -413,7 +413,7 @@ function CampaignCard({
                   onChange={(event) =>
                     setDraft({ ...draft, discountPercent: Number(event.target.value) })
                   }
-                  className="ltr-nums w-20 rounded-lg border border-control bg-white px-2 py-1.5 text-sm focus:border-brand"
+                  className="ltr-nums w-20 rounded-full border border-control bg-white px-2 py-1.5 text-sm focus:border-brand"
                 />
               </label>
               <label className="flex items-center gap-2 text-xs text-ink-muted">
@@ -421,7 +421,7 @@ function CampaignCard({
                 <input
                   value={draft.ctaLabel}
                   onChange={(event) => setDraft({ ...draft, ctaLabel: event.target.value })}
-                  className="w-44 rounded-lg border border-control bg-white px-2 py-1.5 text-sm focus:border-brand"
+                  className="w-44 rounded-full border border-control bg-white px-2 py-1.5 text-sm focus:border-brand"
                 />
               </label>
             </div>
@@ -493,7 +493,7 @@ function CampaignCard({
               {campaign.evidence.lifecycleRows.map((row) => (
                 <li
                   key={row.customerId}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white px-3 py-2 text-xs"
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-white px-3 py-2 text-xs"
                 >
                   <span className="font-medium">
                     {row.babyName} · {row.parentName}
@@ -608,7 +608,7 @@ function CampaignCard({
               onChange={(event) => setRejectReason(event.target.value)}
               placeholder="סיבת הדחייה (חובה)"
               aria-label="סיבת הדחייה"
-              className="min-w-0 flex-1 rounded-xl border border-control bg-white px-3 py-2 text-xs focus:border-brand"
+              className="min-w-0 flex-1 rounded-2xl border border-control bg-white px-3 py-2 text-xs focus:border-brand"
             />
             <button
               type="button"
@@ -617,7 +617,7 @@ function CampaignCard({
                 setRejectReason('');
                 setIsRejecting(false);
               }}
-              className="shrink-0 rounded-xl bg-ink-muted px-4 py-2 text-xs font-semibold text-white hover:bg-ink"
+              className="shrink-0 rounded-full bg-ink-muted px-4 py-2 text-xs font-semibold text-white hover:bg-ink"
             >
               אישור דחייה
             </button>
@@ -652,7 +652,7 @@ function Stat({
   value: string;
 }) {
   return (
-    <div className="flex items-center gap-2 rounded-card bg-white px-3.5 py-2 shadow-sm">
+    <div className="flex items-center gap-2 rounded-card bg-white px-3.5 py-2">
       <Icon className="size-4 text-ink" aria-hidden />
       <div className="leading-tight">
         <p className="ltr-nums text-base font-bold">{value}</p>
@@ -674,7 +674,7 @@ function Metric({
   highlight?: boolean;
 }) {
   return (
-    <div className={cn('rounded-xl px-2 py-2', highlight ? 'bg-brand-tint' : 'bg-mist')}>
+    <div className={cn('rounded-2xl px-2 py-2', highlight ? 'bg-brand-tint' : 'bg-mist')}>
       <dt className="text-[11px] text-ink-muted">{label}</dt>
       <dd
         className={cn(

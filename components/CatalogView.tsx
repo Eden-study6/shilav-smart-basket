@@ -14,6 +14,7 @@ import {
   type ProductPage,
   type SizeCode,
 } from '@/lib/types';
+import { CATEGORY_ICONS } from '@/components/categoryIcons';
 import { cn } from '@/lib/utils';
 
 interface Request {
@@ -88,25 +89,38 @@ export function CatalogView() {
 
   return (
     <div>
-      <h1 className="text-2xl font-bold">כל המוצרים</h1>
+      <h1 className="text-3xl font-bold sm:text-4xl">כל המוצרים</h1>
 
-      <div className="mt-4 flex gap-1 overflow-x-auto pb-2" role="group" aria-label="קטגוריות">
-        {CATEGORIES.map((category) => (
-          <button
-            key={category}
-            type="button"
-            aria-pressed={request.category === category}
-            onClick={() => change({ category })}
-            className={cn(
-              'min-h-11 shrink-0 border px-3.5 text-sm transition-colors',
-              request.category === category
-                ? 'border-brand bg-brand font-bold text-white'
-                : 'border-line hover:border-brand hover:text-brand',
-            )}
-          >
-            {CATEGORY_LABELS[category]}
-          </button>
-        ))}
+      <div
+        className="-mx-4 mt-5 flex gap-2 overflow-x-auto px-4 pb-2"
+        role="group"
+        aria-label="קטגוריות"
+      >
+        {CATEGORIES.map((category) => {
+          const Icon = CATEGORY_ICONS[category];
+          const isActive = request.category === category;
+          return (
+            <button
+              key={category}
+              type="button"
+              aria-pressed={isActive}
+              onClick={() => change({ category })}
+              className="group flex w-24 shrink-0 flex-col items-center gap-2 rounded-3xl py-1 text-center text-sm leading-tight"
+            >
+              <span
+                className={cn(
+                  'grid size-16 place-items-center rounded-full transition-colors',
+                  isActive ? 'bg-brand text-white' : 'bg-blush text-brand-dark group-hover:bg-mint',
+                )}
+              >
+                <Icon className="size-7" strokeWidth={1.75} aria-hidden />
+              </span>
+              <span className={cn(isActive && 'font-bold text-brand')}>
+                {CATEGORY_LABELS[category]}
+              </span>
+            </button>
+          );
+        })}
       </div>
 
       <div className="mt-3 grid gap-3 sm:grid-cols-[1fr_16rem]">
@@ -116,7 +130,7 @@ export function CatalogView() {
             event.preventDefault();
             change({ query: draft.trim() });
           }}
-          className="flex"
+          className="flex rounded-full border border-control bg-white p-1 focus-within:border-brand focus-within:ring-2 focus-within:ring-brand"
         >
           <input
             type="search"
@@ -124,12 +138,12 @@ export function CatalogView() {
             onChange={(event) => setDraft(event.target.value)}
             aria-label="חיפוש בקטגוריה"
             placeholder="חיפוש בקטגוריה"
-            className="min-h-11 min-w-0 flex-1 border border-control px-3 text-base"
+            className="min-h-10 min-w-0 flex-1 rounded-full bg-transparent px-4 text-base outline-none"
           />
           <button
             type="submit"
             aria-label="חיפוש"
-            className="grid w-12 place-items-center bg-brand text-white hover:bg-brand-dark"
+            className="grid size-11 shrink-0 place-items-center rounded-full bg-brand text-white hover:bg-brand-dark"
           >
             <Search className="size-5" aria-hidden />
           </button>
@@ -138,7 +152,7 @@ export function CatalogView() {
           value={request.size}
           onChange={(event) => change({ size: event.target.value as SizeCode | '' })}
           aria-label="סינון לפי מידה"
-          className="min-h-11 border border-control bg-white px-3 text-base"
+          className="min-h-12 rounded-full border border-control bg-white px-4 text-base"
         >
           <option value="">כל המידות</option>
           {SIZE_ORDER.map((code) => (
@@ -153,7 +167,7 @@ export function CatalogView() {
         {isLoading && 'טוענים מוצרים משילב…'}
         {page && (
           <>
-            {page.total.toLocaleString('he-IL')} מוצרים במלאי · <FetchedAt iso={page.fetchedAt} />
+            {page.total.toLocaleString('he-IL')} מוצרים במלאי. <FetchedAt iso={page.fetchedAt} />
           </>
         )}
       </div>
@@ -190,10 +204,8 @@ export function CatalogView() {
           <p className="font-bold">{error}</p>
           <button
             type="button"
-            onClick={() =>
-              setRequest((current) => ({ ...current, attempt: current.attempt + 1 }))
-            }
-            className="mt-3 min-h-11 bg-brand px-6 font-bold text-white hover:bg-brand-dark"
+            onClick={() => setRequest((current) => ({ ...current, attempt: current.attempt + 1 }))}
+            className="mt-3 min-h-11 rounded-full bg-brand px-6 font-bold text-white hover:bg-brand-dark"
           >
             נסו שוב
           </button>
@@ -211,7 +223,7 @@ export function CatalogView() {
           type="button"
           disabled={isAppending}
           onClick={() => setRequest((current) => ({ ...current, page: current.page + 1 }))}
-          className="mx-auto mt-6 block min-h-11 border border-brand px-8 font-bold text-brand hover:bg-brand-tint disabled:opacity-60"
+          className="mx-auto mt-8 block min-h-12 rounded-full border-2 border-brand bg-white px-10 font-bold text-brand hover:bg-brand-tint disabled:opacity-60"
         >
           {isAppending ? 'טוענים…' : 'עוד מוצרים'}
         </button>

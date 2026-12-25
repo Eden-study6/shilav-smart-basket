@@ -1,16 +1,17 @@
 'use client';
 
 import { useState } from 'react';
-import { RefreshCw, Send } from 'lucide-react';
+import Image from 'next/image';
+import { Check, Lightbulb, Plus, RefreshCw, Send, ShoppingBasket } from 'lucide-react';
+import { CATEGORY_ICONS } from '@/components/categoryIcons';
 import { FetchedAt } from '@/components/FetchedAt';
+import { GrowthPath } from '@/components/GrowthPath';
 import { ProductCard } from '@/components/ProductCard';
-import { getSizeBand } from '@/lib/engine';
+import { getMilestoneRuleForAge, getSizeBand } from '@/lib/engine';
 import { checkLive } from '@/lib/liveCheck';
-import { SIZE_BANDS } from '@/lib/sizeBands';
 import {
   CATEGORY_LABELS,
   SEASON_LABELS,
-  SIZE_ORDER,
   STAGE_LABELS,
   type BasketItem,
   type CustomerProfile,
@@ -42,13 +43,25 @@ interface ParentBasketViewProps {
   failedCategories: ProductCategory[];
 }
 
-const TRIGGER_LABELS: Record<BasketItem['trigger'], string> = {
-  milestone_gap: 'השלמת שלב',
-  seasonal: 'מתאים לעונה',
-  size_upgrade: 'עלייה במידה',
-  weather: 'מזג אוויר',
-  age_fit: 'מתאים לגיל',
+const TRIGGERS: Record<BasketItem['trigger'], { label: string; className: string }> = {
+  milestone_gap: { label: 'השלמת שלב', className: 'bg-brand text-white' },
+  seasonal: { label: 'מתאים לעונה', className: 'bg-mint text-ink' },
+  size_upgrade: { label: 'עלייה במידה', className: 'bg-blush text-brand-dark' },
+  weather: { label: 'מזג אוויר', className: 'bg-mint text-ink' },
+  age_fit: { label: 'מתאים לגיל', className: 'bg-sand text-ink' },
 };
+
+/** Ready-made requests, in words the basket parser understands. */
+const REMOVE_PHRASES: Partial<Record<ProductCategory, string>> = {
+  hat_accessories: 'בלי כובע',
+  bath_care: 'בלי מגבת',
+  outerwear: 'בלי מעיל',
+  sleep_sack: 'בלי שק שינה',
+  bodysuit: 'בלי בגד גוף',
+  footie: 'בלי אוברול',
+};
+
+const PROFILE_COLORS = ['bg-blush', 'bg-mint', 'bg-sand'];
 
 export function ParentBasketView({
   basket,
@@ -64,17 +77,23 @@ export function ParentBasketView({
   failedCategories,
 }: ParentBasketViewProps) {
   const [query, setQuery] = useState('');
+  const rule = getMilestoneRuleForAge(customer.babyAgeMonths);
+  const inBasket = new Set(basket.items.map((item) => item.product.category));
+  const missing = new Set(basket.gapCategories);
+  const suggestions = basket.items
+    .flatMap((item) => REMOVE_PHRASES[item.product.category] ?? [])
+    .slice(0, 3);
   const itemsKey = basket.items
     .map((item) => `${item.product.id}:${item.selectedVariant?.id ?? ''}`)
     .join('|');
 
   return (
-    <div>
+    <div className="space-y-6 sm:space-y-8">
       {/* ----------------------- Demo profile picker ----------------------- */}
       <div role="group" aria-label="בחירת פרופיל להדגמה">
         <p className="text-sm text-ink-muted">בחרו פרופיל להדגמה</p>
-        <div className="mt-2 flex gap-2 overflow-x-auto pb-2">
-          {customers.map((profile) => {
+        <div className="-mx-4 mt-2 flex gap-2 overflow-x-auto px-4 py-1">
+          {customers.map((profile, index) => {
             const isActive = profile.id === customer.id;
             return (
               <button
@@ -83,102 +102,169 @@ export function ParentBasketView({
                 aria-pressed={isActive}
                 onClick={() => onSelectCustomer(profile.id)}
                 className={cn(
-                  'min-h-11 shrink-0 border px-4 py-1.5 text-start transition-colors',
-                  isActive ? 'border-brand bg-brand-tint text-brand' : 'border-line hover:border-brand',
+                  'flex shrink-0 items-center gap-2.5 rounded-full bg-white p-1.5 pe-5 text-start ring-1 transition-colors',
+                  isActive ? 'ring-2 ring-brand' : 'ring-line hover:ring-brand',
                 )}
               >
-                <span className="block text-base font-bold leading-tight">{profile.babyName}</span>
-                <span className="block text-sm leading-tight">{profile.babyAgeMonths} חודשים</span>
+                <span
+                  className={cn(
+                    'grid size-11 place-items-center rounded-full font-display text-lg font-bold',
+                    isActive
+                      ? 'bg-brand text-white'
+                      : PROFILE_COLORS[index % PROFILE_COLORS.length],
+                  )}
+                  aria-hidden
+                >
+                  {profile.babyName[0]}
+                </span>
+                <span>
+                  <span className="block text-base font-bold leading-tight">
+                    {profile.babyName}
+                  </span>
+                  <span className="block text-sm leading-tight">
+                    {profile.babyAgeMonths} חודשים
+                  </span>
+                </span>
               </button>
             );
           })}
         </div>
       </div>
 
-      <section className="mt-4 bg-warm px-5 py-6 sm:px-8">
-        <h1 className="text-2xl font-bold leading-tight sm:text-3xl">{basket.headline}</h1>
-        <p className="mt-2 max-w-3xl text-base leading-relaxed">{basket.summary}</p>
-        <p className="mt-3 text-sm text-ink-muted">
-          {STAGE_LABELS[basket.currentStage]} · {SEASON_LABELS[basket.season]} ·{' '}
-          <FetchedAt iso={fetchedAt} />
-        </p>
+      {/* ------------------------------- Hero ------------------------------- */}
+      <section className="grid grid-cols-1 items-center gap-6 overflow-hidden rounded-panel bg-blush px-6 py-8 sm:px-10 md:grid-cols-[1.15fr_1fr] md:py-10">
+        <div>
+          <p className="text-lg">שלום {customer.name.split(' ')[0]}, הכנו לך סל אישי</p>
+          <h1 className="mt-1 text-4xl font-bold leading-[1.1] text-brand-dark sm:text-5xl">
+            הסל של {customer.babyName}
+          </h1>
+          <p className="mt-4 max-w-xl text-lg leading-relaxed">{rule.description}</p>
+          <ul className="mt-5 flex flex-wrap gap-2" aria-label="לפי מה נבנה הסל">
+            {[
+              STAGE_LABELS[basket.currentStage],
+              getSizeBand(basket.targetSize).label,
+              `עונה: ${SEASON_LABELS[basket.season]}`,
+            ].map((label) => (
+              <li key={label} className="rounded-full bg-white px-4 py-1.5 text-sm font-bold">
+                {label}
+              </li>
+            ))}
+          </ul>
+        </div>
+        <HeroPhotos items={basket.items} />
       </section>
 
       {failedCategories.length > 0 && (
-        <p role="status" className="mt-4 rounded-card bg-brand-tint p-4 text-sm">
+        <p role="status" className="rounded-card bg-sand px-5 py-4 text-sm">
           לא הצלחנו לטעון עכשיו:{' '}
           {failedCategories.map((category) => CATEGORY_LABELS[category]).join(', ')}. שאר המוצרים
           מעודכנים.
         </p>
       )}
 
-      {/* ----------------------------- Controls ----------------------------- */}
-      <section className="mt-6 grid gap-6 border-b border-line pb-6 md:grid-cols-2">
-        <div>
-          <label className="block text-base font-bold" htmlFor="size-select">
-            המידה של {customer.babyName}
-          </label>
-          <select
-            id="size-select"
-            value={basket.targetSize}
-            onChange={(event) => onApplySize(event.target.value as SizeCode)}
-            className="mt-2 min-h-11 w-full border border-control bg-white px-3 text-base"
-          >
-            {SIZE_ORDER.map((code) => (
-              <option key={code} value={code}>
-                {getSizeBand(code).label}
-              </option>
-            ))}
-          </select>
-          <p className="mt-2 text-sm leading-relaxed text-ink-muted">
-            {basket.growth.explanation}
-          </p>
-          <details className="mt-2 text-sm">
-            <summary className="font-bold text-brand">סולם המידות</summary>
-            <ul className="mt-2 space-y-1">
-              {SIZE_BANDS.map((band) => (
-                <li key={band.code} className={cn(band.code === basket.targetSize && 'font-bold')}>
-                  {band.label} · {band.heightCmRange.min} עד {band.heightCmRange.max} ס״מ
-                  {basket.growth.ownedSizes.includes(band.code) && ' · כבר נרכשה'}
-                </li>
-              ))}
-            </ul>
-          </details>
-        </div>
+      <GrowthPath
+        babyName={customer.babyName}
+        growth={basket.growth}
+        targetSize={basket.targetSize}
+        onApplySize={onApplySize}
+      />
 
-        <form
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (!query.trim()) return;
-            onNaturalLanguage(query.trim());
-            setQuery('');
-          }}
-        >
-          <label className="block text-base font-bold" htmlFor="nl-input">
-            מה תרצו לשנות בסל?
-          </label>
-          <div className="mt-2 flex">
-            <input
-              id="nl-input"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="לא רוצה מכנסיים קצרים, מעדיפה ארוכים"
-              className="min-h-11 min-w-0 flex-1 border border-control px-3 text-base"
-            />
-            <button
-              type="submit"
-              aria-label="שליחת הבקשה"
-              className="grid w-12 shrink-0 place-items-center bg-brand text-white hover:bg-brand-dark"
-            >
-              <Send className="size-4 rtl:-scale-x-100" aria-hidden />
-            </button>
-          </div>
+      {/* -------------------- Stage checklist and basket edits -------------------- */}
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+        <section aria-labelledby="stage-title" className="rounded-panel bg-mint p-6 sm:p-8">
+          <h2 id="stage-title" className="text-xl font-bold">
+            מה צריך בשלב הזה
+          </h2>
+          <ul className="mt-4 space-y-2.5">
+            {rule.requiredCategories.map((category) => {
+              const Icon = CATEGORY_ICONS[category];
+              const isOwned = !missing.has(category);
+              const isAdded = !isOwned && inBasket.has(category);
+              return (
+                <li key={category} className="flex items-center gap-3 rounded-full bg-white p-1.5">
+                  <span className="grid size-10 shrink-0 place-items-center rounded-full bg-mint">
+                    <Icon className="size-5" aria-hidden />
+                  </span>
+                  <span className="min-w-0 flex-1 text-base font-bold">
+                    {CATEGORY_LABELS[category]}
+                  </span>
+                  <span
+                    className={cn(
+                      'flex shrink-0 items-center gap-1 pe-3 text-sm',
+                      isAdded && 'font-bold text-brand',
+                    )}
+                  >
+                    {isOwned ? (
+                      <Check className="size-4" aria-hidden />
+                    ) : isAdded ? (
+                      <ShoppingBasket className="size-4" aria-hidden />
+                    ) : (
+                      <Plus className="size-4" aria-hidden />
+                    )}
+                    {isOwned ? 'כבר יש' : isAdded ? 'בסל שלך' : 'עוד חסר'}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+          <p className="mt-5 flex gap-2.5 text-base leading-relaxed">
+            <Lightbulb className="mt-0.5 size-5 shrink-0" aria-hidden />
+            {rule.parentingTip}
+          </p>
+        </section>
+
+        <section aria-labelledby="edit-title" className="rounded-panel bg-white p-6 sm:p-8">
+          <h2 id="edit-title" className="text-xl font-bold">
+            רוצים לשנות משהו?
+          </h2>
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (!query.trim()) return;
+              onNaturalLanguage(query.trim());
+              setQuery('');
+            }}
+          >
+            <label className="mt-2 block text-base" htmlFor="nl-input">
+              כתבו במילים שלכם, ונעדכן את הסל.
+            </label>
+            <div className="mt-4 flex rounded-full border border-control bg-white p-1 focus-within:border-brand focus-within:ring-2 focus-within:ring-brand">
+              <input
+                id="nl-input"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder="מעדיפה מכנסיים ארוכים"
+                className="min-h-11 min-w-0 flex-1 rounded-full bg-transparent px-4 text-base outline-none"
+              />
+              <button
+                type="submit"
+                aria-label="עדכון הסל"
+                className="grid size-11 shrink-0 place-items-center rounded-full bg-brand text-white hover:bg-brand-dark"
+              >
+                <Send className="size-4 rtl:-scale-x-100" aria-hidden />
+              </button>
+            </div>
+          </form>
+          {suggestions.length > 0 && (
+            <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label="בקשות מוכנות">
+              {suggestions.map((phrase) => (
+                <button
+                  key={phrase}
+                  type="button"
+                  onClick={() => onNaturalLanguage(phrase)}
+                  className="min-h-11 rounded-full bg-sand px-4 text-sm font-bold transition-colors hover:bg-blush"
+                >
+                  {phrase}
+                </button>
+              ))}
+            </div>
+          )}
           <div aria-live="polite">
             {notice && (
               <p
                 className={cn(
-                  'mt-3 p-3 text-sm leading-relaxed',
-                  notice.ok ? 'bg-mist' : 'bg-brand-tint',
+                  'mt-4 rounded-3xl px-5 py-3.5 text-sm leading-relaxed',
+                  notice.ok ? 'bg-mint' : 'bg-blush',
                 )}
               >
                 {notice.text}
@@ -189,30 +275,30 @@ export function ParentBasketView({
             <button
               type="button"
               onClick={onReset}
-              className="mt-3 min-h-11 text-sm font-bold text-brand underline underline-offset-4"
+              className="mt-3 min-h-11 rounded-full px-2 text-sm font-bold text-brand underline underline-offset-4"
             >
               חזרה להמלצה המקורית
             </button>
           )}
-        </form>
-      </section>
+        </section>
+      </div>
 
       {/* ------------------------------ Items ------------------------------ */}
-      <section className="mt-6">
-        <h2 className="text-xl font-bold">
-          הסל של {customer.babyName}{' '}
-          <span className="text-base font-normal text-ink-muted">
-            ({basket.items.length} פריטים)
-          </span>
+      <section aria-labelledby="items-title">
+        <h2 id="items-title" className="text-2xl font-bold sm:text-3xl">
+          מה שמנו בסל
         </h2>
+        <p className="mt-1 text-sm text-ink-muted">
+          <FetchedAt iso={fetchedAt} />
+        </p>
         {basket.items.length > 0 ? (
-          <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+          <ul className="mt-5 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3">
             {basket.items.map((item) => (
               <li key={item.product.id}>
                 <ProductCard
                   product={item.product}
                   variant={item.selectedVariant}
-                  badge={TRIGGER_LABELS[item.trigger]}
+                  badge={TRIGGERS[item.trigger]}
                   reason={item.reason}
                   quantity={item.quantity}
                 />
@@ -220,13 +306,47 @@ export function ParentBasketView({
             ))}
           </ul>
         ) : (
-          <p className="mt-4 rounded-card bg-mist p-8 text-center">
+          <p className="mt-4 rounded-panel bg-sand p-8 text-center">
             אין כרגע בסל מוצרים זמינים. נסו מידה אחרת או חזרו להמלצה המקורית.
           </p>
         )}
       </section>
 
       {basket.items.length > 0 && <BasketTotal key={itemsKey} basket={basket} />}
+    </div>
+  );
+}
+
+/** Live photos of what is in the basket, in overlapping round frames. */
+function HeroPhotos({ items }: { items: BasketItem[] }) {
+  const photos = items.filter((item) => item.product.images.length > 0).slice(0, 3);
+  const frames = [
+    'z-10 w-[52%] start-[24%] top-0',
+    'w-[42%] start-0 bottom-0',
+    'z-20 w-[38%] end-0 bottom-[6%]',
+  ];
+  if (photos.length === 0) return null;
+
+  return (
+    <div className="relative mx-auto aspect-[5/4] w-full max-w-sm md:max-w-md" aria-hidden>
+      {photos.map((item, index) => (
+        <span
+          key={item.product.id}
+          className={cn(
+            'absolute aspect-square overflow-hidden rounded-full bg-white ring-8 ring-white',
+            frames[index],
+          )}
+        >
+          <Image
+            src={item.product.images[0]}
+            alt=""
+            fill
+            sizes="230px"
+            loading="eager"
+            className="object-cover"
+          />
+        </span>
+      ))}
     </div>
   );
 }
@@ -258,10 +378,10 @@ function BasketTotal({ basket }: { basket: GeneratedBasket }) {
   return (
     <section
       aria-label="סיכום הסל"
-      className="sticky bottom-0 z-10 -mx-4 mt-6 border-t border-line bg-white px-4 py-3 shadow-[0_-4px_12px_rgba(77,77,77,0.08)]"
+      className="sticky bottom-3 z-30 mx-auto max-w-2xl rounded-[2rem] bg-white p-2.5 ps-6 shadow-[0_12px_32px_-8px_rgba(146,31,52,0.35)] ring-1 ring-blush"
     >
       {result && (
-        <div role="status" className="mb-2 max-h-28 overflow-y-auto text-sm">
+        <div role="status" className="max-h-28 overflow-y-auto py-2 pe-4 text-sm">
           {result.length === 0 ? (
             <p>כל הפריטים במלאי והמחירים מעודכנים.</p>
           ) : (
@@ -276,18 +396,21 @@ function BasketTotal({ basket }: { basket: GeneratedBasket }) {
       <div className="flex items-center justify-between gap-3">
         <div>
           <p className="text-sm">
-            סה״כ <span className="ltr-nums text-xl font-bold">{formatPrice(basket.totalPrice)}</span>
+            סה״כ{' '}
+            <span className="ltr-nums font-display text-xl font-bold text-brand-dark">
+              {formatPrice(basket.totalPrice)}
+            </span>
           </p>
           <p className="text-xs text-ink-muted">
-            {basket.totalSavings > 0 && `חיסכון ${formatPrice(basket.totalSavings)} · `}
-            {needsSize ? 'יש לבחור מידת נעל או גרב באתר · ' : ''}לא כולל משלוח
+            {basket.totalSavings > 0 && `חסכתם ${formatPrice(basket.totalSavings)}. `}
+            {needsSize && 'מידה חסרה תיבחר באתר. '}לא כולל משלוח.
           </p>
         </div>
         <button
           type="button"
           onClick={verify}
           disabled={isChecking}
-          className="flex min-h-11 shrink-0 items-center gap-2 bg-brand px-4 text-sm font-bold text-white hover:bg-brand-dark disabled:opacity-70 sm:px-6"
+          className="flex min-h-12 shrink-0 items-center gap-2 rounded-full bg-brand px-4 text-sm font-bold text-white hover:bg-brand-dark disabled:opacity-70 sm:px-6"
         >
           <RefreshCw className={cn('size-4', isChecking && 'animate-spin')} aria-hidden />
           {isChecking ? 'בודקים…' : 'בדיקת מחיר ומלאי'}

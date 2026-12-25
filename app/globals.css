@@ -1,31 +1,43 @@
 @import "tailwindcss";
 
 /**
- * Palette measured on shilav.co.il: deep crimson on white, charcoal text and warm
- * neutral surfaces. Light-only, like the store.
+ * Crimson, charcoal and warm white are measured on shilav.co.il. Blush, mint and
+ * sand are softened from the store's own banners. Shapes are round throughout:
+ * circles for people and sizes, pills for actions, large soft corners for panels.
  */
 @theme {
   --color-brand: #a7243c;
   --color-brand-dark: #921f34;
-  --color-brand-tint: #fbeff1;
+  --color-brand-tint: #fdeef0;
+  --color-blush: #fbdfe3;
+  --color-mint: #cfe8e4;
+  --color-sand: #f3ebe4;
 
   --color-ink: #4d4d4d;
   /* Secondary text; still above 4.5:1 on every surface below. */
   --color-ink-muted: #686868;
 
   --color-warm: #fffaf8;
-  --color-mist: #f6f6f6;
+  --color-mist: #f8f5f3;
   --color-line: #efebeb;
   /* Form-control borders need 3:1 against white. */
   --color-control: #8c8686;
 
   --font-sans: var(--font-assistant), "Assistant", system-ui, sans-serif;
-  --radius-card: 0.625rem;
+  --font-display: var(--font-rubik), "Rubik", var(--font-sans);
+
+  --radius-card: 1.5rem;
+  --radius-panel: 2.25rem;
 }
 
 body {
-  background-color: #ffffff;
+  background-color: var(--color-warm);
   color: var(--color-ink);
+}
+
+h1,
+h2 {
+  font-family: var(--font-display);
 }
 
 :focus-visible {

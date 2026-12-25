@@ -6,7 +6,7 @@ export default function Loading() {
     >
       <div role="status" className="text-center">
         <span
-          className="mx-auto block size-10 animate-spin rounded-full border-4 border-line border-t-brand"
+          className="mx-auto block size-10 animate-spin rounded-full border-4 border-blush border-t-brand"
           aria-hidden
         />
         <p className="mt-4 text-base font-semibold">טוענים מוצרים מחנות שילב…</p>

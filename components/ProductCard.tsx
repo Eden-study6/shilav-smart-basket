@@ -7,13 +7,13 @@ interface ProductCardProps {
   product: Product;
   variant?: ProductVariant | null;
   /** Small label over the photo. */
-  badge?: string;
+  badge?: { label: string; className: string };
   /** Why the engine picked it. */
   reason?: string;
   quantity?: number;
 }
 
-/** A live store product, laid out like the store's own grid card. */
+/** A live store product, with the engine's reason as a speech bubble. */
 export function ProductCard({
   product,
   variant = null,
@@ -28,21 +28,26 @@ export function ProductCard({
   const hasPriceRange = !variant && inStock.some((entry) => entry.price !== product.price);
 
   return (
-    <article className="flex h-full flex-col overflow-hidden rounded-card border border-line bg-white">
-      <div className="relative">
+    <article className="flex h-full flex-col overflow-hidden rounded-card bg-white ring-1 ring-line">
+      <div className="relative m-2 overflow-hidden rounded-2xl sm:m-2.5">
         <ProductImage product={product} />
         {badge && (
-          <span className="absolute start-0 top-2 bg-brand px-2 py-1 text-xs font-bold text-white">
-            {badge}
+          <span
+            className={cn(
+              'absolute start-2 top-2 rounded-full px-3 py-1 text-xs font-bold',
+              badge.className,
+            )}
+          >
+            {badge.label}
           </span>
         )}
       </div>
 
-      <div className="flex flex-1 flex-col p-3">
+      <div className="flex flex-1 flex-col px-3 pb-3 pt-1 sm:px-5 sm:pb-5">
         {product.vendor && <p className="text-sm font-bold">{product.vendor}</p>}
-        <h3 className="text-sm leading-snug">{product.name}</h3>
+        <h3 className="text-sm leading-snug sm:text-base">{product.name}</h3>
 
-        <p className="mt-1.5 flex flex-wrap items-baseline gap-x-2 text-base font-bold">
+        <p className="mt-1.5 flex flex-wrap items-baseline gap-x-2 text-lg font-bold">
           <span>
             {hasPriceRange && <span className="text-sm font-normal">החל מ-</span>}
             <span className="ltr-nums">{formatPrice(price)}</span>
@@ -72,8 +77,8 @@ export function ProductCard({
                   <li
                     key={size}
                     className={cn(
-                      'ltr-nums border px-1.5 py-0.5 text-xs',
-                      isChosen ? 'border-brand bg-brand font-bold text-white' : 'border-line',
+                      'ltr-nums rounded-full px-2.5 py-1 text-xs',
+                      isChosen ? 'bg-brand font-bold text-white' : 'bg-sand',
                     )}
                   >
                     {size}
@@ -85,7 +90,11 @@ export function ProductCard({
           </div>
         )}
 
-        {reason && <p className="mt-2.5 text-sm leading-relaxed text-ink-muted">{reason}</p>}
+        {reason && (
+          <p className="mt-3 rounded-2xl rounded-ss-md bg-brand-tint px-3 py-2.5 text-sm leading-relaxed">
+            {reason}
+          </p>
+        )}
         {!product.ageRange && (
           <p className="mt-2 text-xs text-ink-muted">
             שילב לא מציינת גיל מתאים בנתוני המוצר. כדאי לבדוק בעמוד המוצר.

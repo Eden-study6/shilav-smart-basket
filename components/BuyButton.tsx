@@ -43,7 +43,7 @@ export function BuyButton({
         onClick={buy}
         disabled={isChecking}
         aria-label={`לרכישה באתר שילב: ${product.name}`}
-        className="flex min-h-11 w-full items-center justify-center gap-1.5 bg-brand px-2 py-2 text-sm font-bold text-white transition-colors hover:bg-brand-dark disabled:opacity-70"
+        className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-full bg-brand px-2 py-2 text-sm font-bold text-white transition-colors hover:bg-brand-dark disabled:opacity-70"
       >
         {isChecking ? 'בודקים מלאי…' : 'לרכישה באתר שילב'}
         {!isChecking && <ExternalLink className="size-3.5 shrink-0" aria-hidden />}

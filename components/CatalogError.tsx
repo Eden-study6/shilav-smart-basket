@@ -19,7 +19,7 @@ export function CatalogError({ message }: { message: string }) {
           type="button"
           onClick={() => startRetry(() => router.refresh())}
           disabled={isRetrying}
-          className="mt-6 bg-brand px-8 py-3 text-base font-bold text-white transition-colors hover:bg-brand-dark disabled:opacity-60"
+          className="mt-6 rounded-full bg-brand px-8 py-3 text-base font-bold text-white transition-colors hover:bg-brand-dark disabled:opacity-60"
         >
           {isRetrying ? 'מנסים שוב…' : 'נסו שוב'}
         </button>
