@@ -67,11 +67,16 @@ export function GrowthPath({
   };
 
   return (
-    <section aria-labelledby="growth-title" className="rounded-panel bg-white p-5 sm:p-8">
+    <section
+      aria-labelledby="growth-title"
+      className="rounded-panel bg-white ring-1 ring-line p-5 sm:p-8"
+    >
       <h2 id="growth-title" className="text-xl font-bold sm:text-2xl">
         בחר מידה לעדכון הסל
       </h2>
-      <p className="mt-2 max-w-2xl text-base leading-relaxed">{growth.explanation}</p>
+      <p className="mt-2 max-w-2xl text-base leading-relaxed text-ink-muted">
+        {growth.explanation}
+      </p>
 
       <div
         ref={track}
@@ -107,7 +112,7 @@ export function GrowthPath({
                 className="group relative flex shrink-0 flex-col items-center rounded-3xl"
               >
                 {isNow && (
-                  <span className="absolute -top-8 rounded-full bg-mint px-3 py-0.5 text-xs font-bold">
+                  <span className="absolute -top-8 rounded-full bg-stone px-3 py-0.5 text-xs font-bold">
                     עכשיו
                   </span>
                 )}
@@ -124,8 +129,8 @@ export function GrowthPath({
                     isTarget
                       ? 'bg-brand text-white'
                       : isOwned || isNow
-                        ? 'bg-mint text-ink group-hover:bg-blush'
-                        : 'bg-sand text-ink group-hover:bg-blush',
+                        ? 'bg-stone text-ink group-hover:bg-blush'
+                        : 'bg-cream text-ink group-hover:bg-blush',
                   )}
                 >
                   <span className="ltr-nums">{band.code}</span>
@@ -162,7 +167,7 @@ export function GrowthPath({
       </div>
 
       <div aria-live="polite">
-        {notice && <p className="mt-4 rounded-3xl bg-mint px-5 py-3.5 text-sm">{notice}</p>}
+        {notice && <p className="mt-4 rounded-3xl bg-stone px-5 py-3.5 text-sm">{notice}</p>}
       </div>
     </section>
   );
@@ -182,7 +187,7 @@ function SlideButton({
       type="button"
       onClick={onClick}
       disabled={isDisabled}
-      className="flex min-h-12 min-w-12 items-center justify-center gap-2 rounded-full bg-brand px-3.5 text-sm font-bold text-white transition-colors hover:bg-brand-dark disabled:bg-mist disabled:text-ink-muted sm:px-5"
+      className="flex min-h-12 min-w-12 items-center justify-center gap-2 rounded-full bg-brand px-3.5 text-sm font-bold text-white transition-colors hover:bg-brand-dark disabled:bg-cream disabled:text-ink-muted sm:px-5"
     >
       {children}
     </button>

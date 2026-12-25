@@ -61,9 +61,7 @@ export function AdminDashboard({
     <div className="space-y-6">
       <section className="grid items-center gap-x-10 gap-y-5 rounded-panel bg-blush px-6 py-6 sm:px-10 md:grid-cols-[1.2fr_1fr] md:py-8">
         <div>
-          <h1 className="text-3xl font-bold leading-[1.1] text-brand-dark sm:text-5xl">
-            הם גדלים כל כך מהר
-          </h1>
+          <h1 className="text-3xl font-bold leading-[1.1] sm:text-5xl">הם גדלים כל כך מהר</h1>
           <p className="mt-3 max-w-md text-base leading-relaxed sm:text-lg">
             מידה חדשה, עונה חדשה, וארון שמחכה להתחדש. כאן רואים מי גדל מאז הקנייה האחרונה,
             ובוחרים איך לספר על זה להורים.
@@ -156,7 +154,7 @@ export function AdminDashboard({
             />
           </div>
         ) : (
-          <p className="rounded-panel bg-white p-10 text-center text-base">
+          <p className="rounded-panel bg-white ring-1 ring-line p-10 text-center text-base">
             אין כרגע הצעות. מאז הקנייה האחרונה אף ילד לא עלה מידה והעונה לא התחלפה.
           </p>
         )}

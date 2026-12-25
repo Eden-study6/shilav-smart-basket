@@ -249,7 +249,7 @@ export function SmartBasketApp({
         )}
       </main>
 
-      <footer className="bg-sand px-4 py-8 text-center text-sm">
+      <footer className="bg-cream px-4 py-8 text-center text-sm">
         הדגמה פנימית, לא האתר הרשמי של שילב. הפרופילים מדומים, והמוצרים נקראים בזמן אמת מ-
         <a
           href="https://www.shilav.co.il"

@@ -76,7 +76,7 @@ export function MessageEditor({
                 onClick={() => onChange({ ...draft, message: wording.message })}
                 className={cn(
                   'min-h-11 rounded-full px-5 text-sm font-bold transition-colors',
-                  isUsed ? 'bg-brand text-white' : 'bg-blush text-brand-dark hover:bg-mint',
+                  isUsed ? 'bg-brand text-white' : 'bg-blush text-brand-dark hover:bg-stone',
                 )}
               >
                 {wording.label}
@@ -105,7 +105,7 @@ export function MessageEditor({
               key={key}
               type="button"
               onClick={() => insert(key)}
-              className="min-h-9 rounded-full bg-mint px-3.5 text-sm transition-colors hover:bg-blush"
+              className="min-h-9 rounded-full bg-stone px-3.5 text-sm transition-colors hover:bg-blush"
             >
               {label}
             </button>
@@ -142,7 +142,7 @@ export function MessageEditor({
         <button
           type="button"
           onClick={onCancel}
-          className="min-h-12 rounded-full bg-sand px-6 text-sm font-bold transition-colors hover:bg-mint"
+          className="min-h-12 rounded-full bg-cream px-6 text-sm font-bold transition-colors hover:bg-stone"
         >
           ביטול
         </button>

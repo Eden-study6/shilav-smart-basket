@@ -41,7 +41,10 @@ export function FamiliesPanel({
             : 'לא אישרו לקבל הודעות';
         const months = Math.floor(signals.monthsSincePurchase);
         return (
-          <li key={customer.id} className="flex flex-col rounded-panel bg-white p-5">
+          <li
+            key={customer.id}
+            className="flex flex-col rounded-panel bg-white ring-1 ring-line p-5"
+          >
             <div className="flex items-center gap-4">
               <span className="size-20 shrink-0 overflow-hidden rounded-full">
                 <KidPortrait customer={customer} />
@@ -73,7 +76,7 @@ export function FamiliesPanel({
             <p
               className={cn(
                 'mb-4 mt-4 rounded-2xl px-4 py-2.5 text-sm font-bold',
-                campaign && campaign.status !== 'rejected' ? 'bg-mint' : 'bg-mist',
+                campaign && campaign.status !== 'rejected' ? 'bg-stone' : 'bg-cream',
               )}
             >
               {plan}

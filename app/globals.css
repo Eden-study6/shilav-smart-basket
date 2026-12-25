@@ -1,27 +1,31 @@
 @import "tailwindcss";
 
 /**
- * Crimson, charcoal and warm white are measured on shilav.co.il. Blush, mint and
- * sand are softened from the store's own banners. Shapes are round throughout:
+ * Deep burgundy on white, powder pink and warm stone. Shapes are round throughout:
  * circles for people and sizes, pills for actions, large soft corners for panels.
  */
 @theme {
-  --color-brand: #a7243c;
-  --color-brand-dark: #921f34;
-  --color-brand-tint: #fdeef0;
-  --color-blush: #fbdfe3;
-  --color-mint: #cfe8e4;
-  --color-sand: #f3ebe4;
+  --color-brand: #8b1538;
+  --color-brand-dark: #70102d;
+  --color-brand-tint: #fcf5f6;
 
-  --color-ink: #4d4d4d;
-  /* Secondary text; still above 4.5:1 on every surface below. */
-  --color-ink-muted: #686868;
+  /* Surfaces, on a white page. */
+  --color-blush: #f8e9ec;
+  --color-cream: #f7f5f2;
+  --color-stone: #ece8e4;
+  --color-line: #ece8e4;
 
-  --color-warm: #fffaf8;
-  --color-mist: #f8f5f3;
-  --color-line: #efebeb;
-  /* Form-control borders need 3:1 against white. */
-  --color-control: #8c8686;
+  --color-ink: #2c2627;
+  /* Secondary text; above 4.5:1 on every surface here. */
+  --color-ink-muted: #6b6163;
+  /* Form-control borders need 3:1 against white and cream. */
+  --color-control: #8a7f7b;
+
+  /* Badges come in two levels only. */
+  --color-badge: #f3d8de;
+  --color-badge-ink: #7d1332;
+  --color-badge-quiet: #ece8e4;
+  --color-badge-quiet-ink: #524b47;
 
   --font-sans: var(--font-assistant), "Assistant", system-ui, sans-serif;
   --font-display: var(--font-rubik), "Rubik", var(--font-sans);
@@ -31,7 +35,7 @@
 }
 
 body {
-  background-color: var(--color-warm);
+  background-color: #fff;
   color: var(--color-ink);
 }
 
@@ -85,7 +89,7 @@ summary {
   border-radius: 999px 999px 1.25rem 1.25rem;
   background: #fff;
   outline: 0.3rem solid #fff;
-  box-shadow: 0 1.5rem 2.25rem -1.1rem rgb(146 31 52 / 0.45);
+  box-shadow: 0 1.5rem 2.25rem -1.1rem rgb(139 21 56 / 0.45);
   transition:
     transform 1.3s cubic-bezier(0.45, 0, 0.15, 1),
     opacity 1.3s ease;
@@ -150,7 +154,7 @@ summary {
 @media (hover: hover) and (pointer: fine) {
   .tilt:hover {
     transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
-    box-shadow: 0 24px 40px -22px rgb(146 31 52 / 0.45);
+    box-shadow: 0 24px 40px -22px rgb(139 21 56 / 0.45);
   }
   .tilt:hover::after {
     opacity: 1;
@@ -174,7 +178,7 @@ summary {
   box-shadow:
     inset 0 2px 3px rgb(255 255 255 / 0.35),
     inset 0 -3px 5px rgb(0 0 0 / 0.4),
-    0 30px 45px -22px rgb(146 31 52 / 0.55);
+    0 30px 45px -22px rgb(139 21 56 / 0.55);
 }
 
 /* Size path: glossy balls. The highlight stays off the number in the middle. */

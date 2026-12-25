@@ -70,14 +70,17 @@ interface ParentBasketViewProps {
   failedCategories: ProductCategory[];
 }
 
+const EMPHASIS = 'bg-badge text-badge-ink';
+const QUIET = 'bg-badge-quiet text-badge-quiet-ink';
+
 const LABELS: Record<BasketItem['trigger'], { label: string; className: string }> = {
-  milestone_gap: { label: 'לגיל הזה', className: 'bg-sand text-ink' },
-  seasonal: { label: 'לעונה', className: 'bg-mint text-ink' },
-  size_upgrade: { label: 'מידה חדשה', className: 'bg-brand text-white' },
-  weather: { label: 'מזג אוויר', className: 'bg-mint text-ink' },
-  age_fit: { label: 'לגיל הזה', className: 'bg-sand text-ink' },
-  requested: { label: 'הוספתם', className: 'bg-mint text-ink' },
-  essential: { label: 'תמיד צריך', className: 'bg-blush text-brand-dark' },
+  milestone_gap: { label: 'לגיל הזה', className: EMPHASIS },
+  seasonal: { label: 'לעונה', className: EMPHASIS },
+  size_upgrade: { label: 'מידה חדשה', className: EMPHASIS },
+  weather: { label: 'מזג אוויר', className: EMPHASIS },
+  age_fit: { label: 'לגיל הזה', className: EMPHASIS },
+  requested: { label: 'הוספתם', className: QUIET },
+  essential: { label: 'תמיד צריך', className: QUIET },
 };
 
 /** The strongest true reason, in the order of the story: new size, then season, then age. */
@@ -89,7 +92,7 @@ function badgeFor(
   if (item.trigger === 'requested' || item.trigger === 'essential') return LABELS[item.trigger];
   if (outgrown.has(item.product.category)) return LABELS.size_upgrade;
   if (item.product.season === basket.season) {
-    return { label: `ל${SEASON_LABELS[basket.season]}`, className: LABELS.seasonal.className };
+    return { label: `ל${SEASON_LABELS[basket.season]}`, className: EMPHASIS };
   }
   return LABELS[item.trigger];
 }
@@ -179,7 +182,7 @@ export function ParentBasketView({
             {customer.name.split(' ')[0]}, איך הזמן טס{' '}
             <span className="ms-1 inline-block">❤️</span>
           </p>
-          <h1 className="mt-1 text-3xl font-bold leading-[1.1] text-brand-dark sm:text-5xl">
+          <h1 className="mt-1 text-3xl font-bold leading-[1.1] sm:text-5xl">
             הסל של {customer.babyName}
           </h1>
         </div>
@@ -204,7 +207,7 @@ export function ParentBasketView({
       </section>
 
       {failedCategories.length > 0 && (
-        <p role="status" className="rounded-card bg-sand px-5 py-4 text-sm">
+        <p role="status" className="rounded-card bg-cream px-5 py-4 text-sm">
           לא הצלחנו לטעון עכשיו:{' '}
           {failedCategories.map((category) => CATEGORY_LABELS[category]).join(', ')}. שאר
           המוצרים מעודכנים.
@@ -214,7 +217,7 @@ export function ParentBasketView({
       {/* ------------------------------ Items ------------------------------ */}
       <section
         aria-labelledby="items-title"
-        className="rounded-panel bg-[#e2f1ee] px-5 py-6 sm:px-8"
+        className="rounded-panel bg-cream px-5 py-6 sm:px-8"
       >
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1">
           <h2 id="items-title" className="text-2xl font-bold sm:text-3xl">

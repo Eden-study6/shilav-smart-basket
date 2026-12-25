@@ -23,7 +23,7 @@ export function PromotionsPanel({
   const current = promotionsNow(promotions, now);
   if (current.length === 0) {
     return (
-      <p className="rounded-panel bg-white p-10 text-center text-base">
+      <p className="rounded-panel bg-white ring-1 ring-line p-10 text-center text-base">
         לא מצאנו כרגע באתר שילב מבצע שמתאים לעונה.
       </p>
     );
@@ -38,7 +38,7 @@ export function PromotionsPanel({
         <section
           key={promotion.handle}
           aria-label={promotion.title}
-          className="rounded-panel bg-white p-5 sm:p-8"
+          className="rounded-panel bg-white ring-1 ring-line p-5 sm:p-8"
         >
           <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
             <h2 className="text-2xl font-bold text-brand-dark">{promotion.title}</h2>
@@ -63,7 +63,7 @@ export function PromotionsPanel({
                   <button
                     type="button"
                     onClick={() => onOpenBasket(customer.id)}
-                    className="flex w-full items-center gap-3 rounded-full bg-mist p-1.5 pe-4 text-start transition-colors hover:bg-brand-tint"
+                    className="flex w-full items-center gap-3 rounded-full bg-cream p-1.5 pe-4 text-start transition-colors hover:bg-brand-tint"
                   >
                     <span className="size-14 shrink-0 overflow-hidden rounded-full bg-white">
                       <KidPortrait customer={customer} />

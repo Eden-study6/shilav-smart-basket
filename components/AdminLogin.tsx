@@ -33,7 +33,7 @@ export function AdminLogin({ onSuccess }: { onSuccess: () => void }) {
   return (
     <form
       onSubmit={submit}
-      className="mx-auto mt-10 w-full max-w-sm rounded-panel bg-white p-8 text-center"
+      className="mx-auto mt-10 w-full max-w-sm rounded-panel bg-white ring-1 ring-line p-8 text-center"
     >
       <span className="size-ball mx-auto grid size-16 place-items-center rounded-full bg-brand text-white">
         <LockKeyhole className="size-7" aria-hidden />

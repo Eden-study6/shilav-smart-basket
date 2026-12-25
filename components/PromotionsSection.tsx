@@ -40,7 +40,7 @@ export function PromotionsSection({
   if (shown.length === 0) return null;
 
   return (
-    <section aria-labelledby="deals-title" className="rounded-panel bg-sand px-5 py-6 sm:px-8">
+    <section aria-labelledby="deals-title" className="rounded-panel bg-blush px-5 py-6 sm:px-8">
       <h2 id="deals-title" className="text-xl font-bold sm:text-2xl">
         מבצעים של שילב במידה של {customer.babyName}
       </h2>
@@ -60,7 +60,7 @@ export function PromotionsSection({
               <ExternalLink className="size-4" aria-hidden />
             </a>
           </div>
-          <p className="mt-1 text-sm">
+          <p className="mt-1 text-sm text-ink-muted">
             {already > 0 &&
               (already === 1
                 ? 'פריט אחד בסל שלך כבר נכלל במבצע. '
@@ -73,7 +73,7 @@ export function PromotionsSection({
                 key={deal.product.id}
                 className="flex w-40 shrink-0 snap-start flex-col rounded-card bg-white p-2 sm:w-44"
               >
-                <span className="relative block aspect-square overflow-hidden rounded-2xl bg-mist">
+                <span className="relative block aspect-square overflow-hidden rounded-2xl bg-cream">
                   {deal.product.images[0] && (
                     <Image
                       src={deal.product.images[0]}

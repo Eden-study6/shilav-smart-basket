@@ -67,7 +67,7 @@ export function SwapDialog({
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
-      className="m-auto max-h-[88dvh] w-[calc(100%-1.5rem)] max-w-3xl overflow-hidden rounded-panel bg-warm p-0 text-ink backdrop:bg-brand-dark/40"
+      className="m-auto max-h-[88dvh] w-[calc(100%-1.5rem)] max-w-3xl overflow-hidden rounded-panel bg-white p-0 text-ink backdrop:bg-brand-dark/40"
     >
       <div className="flex max-h-[88dvh] flex-col">
         <div className="flex items-start justify-between gap-4 p-5 pb-3 sm:p-7 sm:pb-4">
@@ -129,7 +129,7 @@ export function SwapDialog({
             </div>
           )}
           {sameModel.length + similar.length === 0 && (
-            <p className="rounded-card bg-sand p-6 text-center">
+            <p className="rounded-card bg-cream p-6 text-center">
               אין כרגע חלופה במלאי במידה הזאת. אפשר להסיר את הפריט או לבחור מידה אחרת.
             </p>
           )}

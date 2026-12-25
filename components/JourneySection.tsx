@@ -14,7 +14,7 @@ export function JourneySection({
   return (
     <section
       aria-label={`הקניות הקודמות של ${customer.babyName}`}
-      className="relative overflow-hidden rounded-panel bg-[#dbe7ee] px-5 py-3 sm:px-8"
+      className="relative overflow-hidden rounded-panel bg-stone px-5 py-3 sm:px-8"
     >
       <SeasonScene season={journey.toSeasonKey} />
       <details className="relative">

@@ -82,7 +82,7 @@ export function CampaignReview({
     <>
       <article
         aria-label={campaign.segment.label}
-        className="grid grid-cols-1 gap-8 rounded-panel bg-white p-5 sm:p-8 lg:grid-cols-[1fr_19rem] lg:gap-12"
+        className="grid grid-cols-1 gap-8 rounded-panel bg-white ring-1 ring-line p-5 sm:p-8 lg:grid-cols-[1fr_19rem] lg:gap-12"
       >
         <div className="min-w-0 space-y-8">
           <Steps status={status} />
@@ -104,7 +104,7 @@ export function CampaignReview({
                       onClick={() => setRecipientId(customer.id)}
                       className={cn(
                         'flex w-full flex-wrap items-center gap-x-3 gap-y-2 rounded-[2rem] p-2 pe-4 text-start transition-colors',
-                        isShown ? 'bg-mint' : 'bg-mist hover:bg-brand-tint',
+                        isShown ? 'bg-stone' : 'bg-cream hover:bg-brand-tint',
                       )}
                     >
                       <span className="size-12 shrink-0 overflow-hidden rounded-full bg-white">
@@ -167,7 +167,7 @@ export function CampaignReview({
                 <button
                   type="button"
                   onClick={() => setDraft(campaign.copy)}
-                  className="flex min-h-11 items-center gap-2 rounded-full bg-sand px-5 text-sm font-bold transition-colors hover:bg-mint"
+                  className="flex min-h-11 items-center gap-2 rounded-full bg-cream px-5 text-sm font-bold transition-colors hover:bg-stone"
                 >
                   <Pencil className="size-4" aria-hidden />
                   שינוי הנוסח
@@ -227,7 +227,7 @@ export function CampaignReview({
 
       <section
         aria-label="החלטה על הקמפיין"
-        className="sticky bottom-3 z-30 mx-auto max-w-3xl rounded-[2rem] bg-white p-3 shadow-[0_12px_32px_-8px_rgba(146,31,52,0.35)] ring-1 ring-blush"
+        className="sticky bottom-3 z-30 mx-auto max-w-3xl rounded-[2rem] bg-white p-3 shadow-[0_12px_32px_-8px_rgba(139,21,56,0.35)] ring-1 ring-blush"
       >
         {blockers.length > 0 && (
           <p className="flex items-start gap-2 px-3 pb-3 text-sm">
@@ -256,7 +256,7 @@ export function CampaignReview({
                     'min-h-11 rounded-full px-4 text-sm transition-colors',
                     reason === label
                       ? 'bg-brand font-bold text-white'
-                      : 'bg-sand hover:bg-mint',
+                      : 'bg-cream hover:bg-stone',
                   )}
                 >
                   {label}
@@ -282,7 +282,7 @@ export function CampaignReview({
               <button
                 type="button"
                 onClick={() => setIsRejecting(false)}
-                className="min-h-12 rounded-full bg-sand px-5 text-sm font-bold hover:bg-mint"
+                className="min-h-12 rounded-full bg-cream px-5 text-sm font-bold hover:bg-stone"
               >
                 ביטול
               </button>
@@ -310,7 +310,7 @@ export function CampaignReview({
                 <button
                   type="button"
                   onClick={() => setIsRejecting(true)}
-                  className="flex min-h-12 items-center justify-center gap-2 rounded-full bg-blush px-5 text-sm font-bold text-brand-dark transition-colors hover:bg-mint"
+                  className="flex min-h-12 items-center justify-center gap-2 rounded-full bg-blush px-5 text-sm font-bold text-brand-dark transition-colors hover:bg-stone"
                 >
                   <X className="size-4" aria-hidden />
                   דחייה
@@ -346,7 +346,7 @@ export function CampaignReview({
 /** Where the campaign stands: proposed, approved, sent. */
 function Steps({ status }: { status: Campaign['status'] }) {
   if (status === 'rejected') {
-    return <p className="w-fit rounded-full bg-sand px-5 py-2 text-sm font-bold">נדחה</p>;
+    return <p className="w-fit rounded-full bg-cream px-5 py-2 text-sm font-bold">נדחה</p>;
   }
   const done = { pending_approval: 0, approved: 1, sent: 2 }[status];
   return (
@@ -386,7 +386,7 @@ function Steps({ status }: { status: Campaign['status'] }) {
 
 function Factor({ value, label }: { value: string; label: string }) {
   return (
-    <div className="flex flex-col-reverse rounded-3xl bg-mist px-1 py-3">
+    <div className="flex flex-col-reverse rounded-3xl bg-cream px-1 py-3">
       <dt className="text-sm">{label}</dt>
       <dd className="ltr-nums font-display text-lg font-bold sm:text-2xl">{value}</dd>
     </div>

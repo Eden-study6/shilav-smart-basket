@@ -103,7 +103,7 @@ export function ProductCard({
             aria-label={`מידה: ${product.name}`}
             className={cn(
               'mt-2 min-h-11 w-full rounded-full border px-3 text-sm font-bold',
-              variant ? 'border-line bg-mist' : 'border-brand bg-brand-tint text-brand',
+              variant ? 'border-line bg-cream' : 'border-brand bg-brand-tint text-brand',
             )}
           >
             {!variant && <option value="">בחרו מידה</option>}

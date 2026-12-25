@@ -21,7 +21,7 @@ export function ProductImage({ product }: { product: Product }) {
           onError={() => setFailedSrc(src)}
         />
       ) : (
-        <div className="grid size-full place-items-center bg-mist text-ink-muted">
+        <div className="grid size-full place-items-center bg-cream text-ink-muted">
           <span className="text-center text-xs">
             <ImageOff className="mx-auto mb-1 size-6" aria-hidden />
             אין תמונה זמינה

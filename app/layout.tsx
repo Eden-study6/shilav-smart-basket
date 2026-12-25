@@ -39,7 +39,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       suppressHydrationWarning
     >
       <body
-        className="min-h-full flex flex-col bg-warm text-ink font-sans"
+        className="min-h-full flex flex-col bg-white text-ink font-sans"
         suppressHydrationWarning
       >
         {children}
