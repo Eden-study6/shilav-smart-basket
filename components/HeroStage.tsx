@@ -110,7 +110,7 @@ export function HeroStage({
   }, [count, isMoving, products.map((product) => product.id).join()]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <div className="mx-auto w-full max-w-md">
+    <div className="hero-wrap">
       <div ref={stage} className="hero-stage">
         <div className="hero-ring">
           <span className="hero-shadow" aria-hidden />

@@ -6,6 +6,7 @@ import { CountUp } from '@/components/CountUp';
 import { checkLive, type LiveCheck } from '@/lib/liveCheck';
 import { FULL_BASKET_DISCOUNT, fullBasketDiscount } from '@/lib/engine';
 import { cartLink } from '@/lib/shilavCatalog';
+import { FREE_SHIPPING_FROM, SHIPPING_PRICE } from '@/lib/shipping';
 import type { BasketItem, GeneratedBasket } from '@/lib/types';
 import { cn, formatPrice } from '@/lib/utils';
 
@@ -155,9 +156,12 @@ export function BasketTotal({
             )}
           </p>
           <p className="mt-0.5 text-xs text-ink-muted">
+            {basket.totalPrice >= FREE_SHIPPING_FROM
+              ? 'משלוח חינם. '
+              : `ועוד ${formatPrice(SHIPPING_PRICE)} משלוח. `}
             {discount > 0
-              ? 'ההנחה להדגמה, ולא תופיע בקופה של שילב. לא כולל משלוח.'
-              : `קונים את כל הסל המקורי? ${percent} הנחה (להדגמה). לא כולל משלוח.`}
+              ? 'ההנחה להדגמה, ולא תופיע בקופה של שילב.'
+              : `קונים את כל הסל המקורי? ${percent} הנחה (להדגמה).`}
           </p>
         </div>
         <div className="grid grid-cols-[auto_1fr] gap-2">
@@ -179,7 +183,13 @@ export function BasketTotal({
             disabled={running !== null}
             className="flex min-h-12 items-center justify-center gap-2 rounded-full bg-brand px-4 text-sm font-bold text-white transition-colors hover:bg-brand-dark disabled:opacity-70 sm:px-6"
           >
-            {running === 'checkout' ? 'מכינים את הסל…' : 'הכול לסל ולתשלום בשילב'}
+            {running === 'checkout' ? (
+              'מכינים את הסל…'
+            ) : (
+              <span className="whitespace-nowrap">
+                <span className="max-sm:hidden">הכול </span>לסל ולתשלום בשילב
+              </span>
+            )}
             <ExternalLink className="hidden size-4 sm:block" aria-hidden />
           </button>
         </div>

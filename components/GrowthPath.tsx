@@ -69,7 +69,7 @@ export function GrowthPath({
   return (
     <section aria-labelledby="growth-title" className="rounded-panel bg-white p-5 sm:p-8">
       <h2 id="growth-title" className="text-xl font-bold sm:text-2xl">
-        {babyName} על מסלול הגדילה
+        בחר מידה לעדכון הסל
       </h2>
       <p className="mt-2 max-w-2xl text-base leading-relaxed">{growth.explanation}</p>
 
@@ -116,7 +116,11 @@ export function GrowthPath({
                   className={cn(
                     'size-ball relative grid place-items-center rounded-full font-display font-bold ring-4 ring-white transition-colors',
                     isTarget && 'size-ball-chosen',
-                    isWordCode ? 'text-xs' : 'text-lg',
+                    band.code.length > 4 && band.code !== '50-56'
+                      ? 'text-[0.625rem]'
+                      : isWordCode
+                        ? 'text-xs'
+                        : 'text-lg',
                     isTarget
                       ? 'bg-brand text-white'
                       : isOwned || isNow
@@ -160,9 +164,6 @@ export function GrowthPath({
       <div aria-live="polite">
         {notice && <p className="mt-4 rounded-3xl bg-mint px-5 py-3.5 text-sm">{notice}</p>}
       </div>
-      <p className="mt-3 text-sm text-ink-muted">
-        בחרו עיגול כדי להתאים את הסל למידה אחרת. סימון וי מופיע על מידות שכבר נקנו.
-      </p>
     </section>
   );
 }

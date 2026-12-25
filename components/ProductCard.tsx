@@ -1,6 +1,6 @@
-import { Palette, Repeat2, Trash2 } from 'lucide-react';
-import { BuyButton } from '@/components/BuyButton';
+import { Palette, Repeat2, Trash2, type LucideIcon } from 'lucide-react';
 import { ProductImage } from '@/components/ProductImage';
+import { productLink } from '@/lib/shilavCatalog';
 import type { Product, ProductCategory, ProductVariant } from '@/lib/types';
 import { cn, formatPrice } from '@/lib/utils';
 
@@ -14,26 +14,29 @@ const AGE_MATTERS: ReadonlySet<ProductCategory> = new Set<ProductCategory>([
 
 interface ProductCardProps {
   product: Product;
-  variant?: ProductVariant | null;
+  variant: ProductVariant | null;
   /** Small label over the photo. */
-  badge?: { label: string; className: string };
+  badge: { label: string; className: string };
   /** Why the engine picked it. */
-  reason?: string;
-  quantity?: number;
-  /** Makes the sizes selectable; omitted where there is no basket line to update. */
-  onSelectVariant?: (variant: ProductVariant) => void;
+  reason: string;
+  quantity: number;
+  onSelectVariant: (variant: ProductVariant) => void;
+  /** Omitted when no other colour is in stock. */
   onRecolor?: () => void;
-  onSwap?: () => void;
-  onRemove?: () => void;
+  onSwap: () => void;
+  onRemove: () => void;
 }
 
-/** A live store product, with the engine's reason as a speech bubble. */
+/**
+ * One line of the basket. It has no buy button on purpose: the page has a single
+ * purchase action, and the name leads to the product on Shilav's site.
+ */
 export function ProductCard({
   product,
-  variant = null,
+  variant,
   badge,
   reason,
-  quantity = 1,
+  quantity,
   onSelectVariant,
   onRecolor,
   onSwap,
@@ -43,28 +46,34 @@ export function ProductCard({
   const originalPrice = variant ? variant.originalPrice : product.originalPrice;
   const inStock = product.variants.filter((entry) => entry.available);
   const sized = inStock.filter((entry) => entry.size !== null);
-  const needsChoice = Boolean(onSelectVariant) && !variant && sized.length > 0;
   const hasPriceRange = !variant && inStock.some((entry) => entry.price !== product.price);
 
   return (
     <article className="flex h-full flex-col overflow-hidden rounded-card bg-white ring-1 ring-line">
       <div className="relative m-2 overflow-hidden rounded-2xl sm:m-2.5">
         <ProductImage product={product} />
-        {badge && (
-          <span
-            className={cn(
-              'absolute start-2 top-2 rounded-full px-3 py-1 text-xs font-bold',
-              badge.className,
-            )}
-          >
-            {badge.label}
-          </span>
-        )}
+        <span
+          className={cn(
+            'absolute start-2 top-2 rounded-full px-3 py-1 text-xs font-bold',
+            badge.className,
+          )}
+        >
+          {badge.label}
+        </span>
       </div>
 
-      <div className="flex flex-1 flex-col px-3 pb-3 pt-1 sm:px-5 sm:pb-5">
+      <div className="flex flex-1 flex-col px-3 pb-2 pt-1 sm:px-4">
         {product.vendor && <p className="text-sm font-bold">{product.vendor}</p>}
-        <h3 className="text-sm leading-snug sm:text-base">{product.name}</h3>
+        <h3 className="text-sm leading-snug">
+          <a
+            href={productLink(product, variant)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="underline-offset-4 hover:text-brand hover:underline"
+          >
+            {product.name}
+          </a>
+        </h3>
 
         <p className="mt-1.5 flex flex-wrap items-baseline gap-x-2 text-lg font-bold">
           <span>
@@ -85,96 +94,86 @@ export function ProductCard({
         </p>
 
         {sized.length > 0 && (
-          <div className="mt-2">
-            <p
-              className={cn('text-xs', needsChoice ? 'font-bold text-brand' : 'text-ink-muted')}
-            >
-              {needsChoice ? 'בחרו מידה:' : onSelectVariant ? 'המידה שלכם:' : 'מידות במלאי:'}
-            </p>
-            <ul className="mt-1.5 flex flex-wrap gap-1.5">
-              {sized.map((entry) => {
-                const isChosen = entry.id === variant?.id;
-                const look = cn(
-                  'ltr-nums rounded-full px-2.5 text-xs',
-                  isChosen ? 'bg-brand font-bold text-white' : 'bg-sand',
-                );
-                return (
-                  <li key={entry.id}>
-                    {onSelectVariant ? (
-                      <button
-                        type="button"
-                        aria-pressed={isChosen}
-                        aria-label={`מידה ${entry.size}, ${product.name}`}
-                        onClick={() => onSelectVariant(entry)}
-                        className={cn(look, 'min-h-9 min-w-9', !isChosen && 'hover:bg-blush')}
-                      >
-                        {entry.size}
-                      </button>
-                    ) : (
-                      <span className={cn(look, 'block py-1')}>
-                        {entry.size}
-                        {isChosen && <span className="sr-only"> (נבחרה)</span>}
-                      </span>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
+          <select
+            value={variant?.id ?? ''}
+            onChange={(event) => {
+              const chosen = sized.find((entry) => entry.id === event.target.value);
+              if (chosen) onSelectVariant(chosen);
+            }}
+            aria-label={`מידה: ${product.name}`}
+            className={cn(
+              'mt-2 min-h-11 w-full rounded-full border px-3 text-sm font-bold',
+              variant ? 'border-line bg-mist' : 'border-brand bg-brand-tint text-brand',
+            )}
+          >
+            {!variant && <option value="">בחרו מידה</option>}
+            {sized.map((entry) => (
+              <option key={entry.id} value={entry.id}>
+                מידה {entry.size}
+              </option>
+            ))}
+          </select>
         )}
 
-        {reason && (
-          <p className="mt-3 rounded-2xl rounded-ss-md bg-brand-tint px-3 py-2.5 text-sm leading-relaxed">
-            {reason}
-          </p>
-        )}
+        <details className="mt-2 text-sm">
+          <summary className="flex min-h-9 items-center font-bold text-brand">
+            למה זה בסל?
+          </summary>
+          <p className="rounded-2xl bg-brand-tint px-3 py-2.5 leading-relaxed">{reason}</p>
+        </details>
         {!product.ageRange && AGE_MATTERS.has(product.category) && (
           <p className="mt-2 text-xs text-ink-muted">
             שילב לא מציינת גיל מתאים בנתוני המוצר. כדאי לבדוק בעמוד המוצר.
           </p>
         )}
 
-        <div className="mt-auto pt-3">
-          {(onSwap || onRemove) && (
-            <div className="mb-2 flex flex-wrap gap-2">
-              {onRecolor && (
-                <button
-                  type="button"
-                  onClick={onRecolor}
-                  aria-label={`החלפת צבע: ${product.name}`}
-                  className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-full bg-mint px-3 text-sm font-bold transition-colors hover:bg-blush"
-                >
-                  <Palette className="size-4" aria-hidden />
-                  החלפת צבע
-                </button>
-              )}
-              {onSwap && (
-                <button
-                  type="button"
-                  onClick={onSwap}
-                  aria-label={`החלפת ${product.name}`}
-                  className="flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-full bg-sand px-3 text-sm font-bold transition-colors hover:bg-mint"
-                >
-                  <Repeat2 className="size-4" aria-hidden />
-                  החלפה
-                </button>
-              )}
-              {onRemove && (
-                <button
-                  type="button"
-                  onClick={onRemove}
-                  aria-label={`הסרת ${product.name} מהסל`}
-                  className="flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-full px-3 text-sm font-bold text-brand ring-1 ring-inset ring-blush transition-colors hover:bg-blush"
-                >
-                  <Trash2 className="size-4" aria-hidden />
-                  הסרה
-                </button>
-              )}
-            </div>
+        <div className="mt-auto flex justify-between gap-1 pt-3">
+          {onRecolor && (
+            <CardAction
+              label="צבע"
+              title={`החלפת צבע: ${product.name}`}
+              icon={Palette}
+              onClick={onRecolor}
+            />
           )}
-          <BuyButton product={product} variant={variant} />
+          <CardAction
+            label="החלפה"
+            title={`החלפת ${product.name}`}
+            icon={Repeat2}
+            onClick={onSwap}
+          />
+          <CardAction
+            label="הסרה"
+            title={`הסרת ${product.name} מהסל`}
+            icon={Trash2}
+            onClick={onRemove}
+          />
         </div>
       </div>
     </article>
+  );
+}
+
+function CardAction({
+  label,
+  title,
+  icon: Icon,
+  onClick,
+}: {
+  label: string;
+  title: string;
+  icon: LucideIcon;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={title}
+      className="flex min-h-12 flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl text-xs transition-colors hover:bg-blush"
+    >
+      <Icon className="size-5 text-brand" aria-hidden />
+      {label}
+    </button>
   );
 }

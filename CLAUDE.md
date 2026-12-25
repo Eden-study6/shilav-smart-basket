@@ -14,6 +14,19 @@ The basket chat. Rule-based Hebrew parsing (no model, no key): it adds, removes,
 changes size and undoes, always from the live catalog. Vocabulary lives in `TOPICS`, `TRAITS` and
 `lib/hebrew.ts`. When a message is unclear it must change nothing and say so.
 
+## Basket page order
+
+Set by conversion research: attention falls sharply after the first two screens, extra costs are the top
+reason carts are abandoned, and too many recommendations lower purchases. Hence a short hero, then the
+products, free-shipping progress, sizes, and folded history. One purchase action only, in the sticky bar.
+Shilav's shipping terms live in `lib/shipping.ts`; keep them in step with the store. Browsing the full
+catalog happens on Shilav's site, not here.
+
+## Admin password
+
+`/api/admin/login` checks `ADMIN_PASSWORD`, or 1111 when unset. It is a demo gate: campaign data is
+invented and still ships in the page bundle. Real data needs real server-side auth.
+
 ## Sales rules
 
 - This is a shop: copy invites the next purchase. No lines that talk the parent out of buying, and no

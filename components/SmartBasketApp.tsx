@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { AdminDashboard } from '@/components/AdminDashboard';
-import { CatalogView } from '@/components/CatalogView';
+import { AdminLogin } from '@/components/AdminLogin';
 import type { ChatMessage } from '@/components/BasketChat';
 import { ParentBasketView } from '@/components/ParentBasketView';
 import { SiteHeader, type AppView } from '@/components/SiteHeader';
@@ -61,6 +61,8 @@ export function SmartBasketApp({
   const isMoving = useMotion();
   const now = useMemo(() => new Date(nowIso), [nowIso]);
   const [activeView, setActiveView] = useState<AppView>('basket');
+  /** Kept in memory only, so the password is asked again after a reload. */
+  const [isAdmin, setIsAdmin] = useState(false);
   const [activeCustomerId, setActiveCustomerId] = useState(customers[0].id);
 
   /** Parent edits (size override, natural-language swaps) layer over the engine output. */
@@ -144,11 +146,13 @@ export function SmartBasketApp({
         activeView={activeView}
         onChangeView={setActiveView}
         pendingCount={
-          campaigns.filter((campaign) => campaign.status === 'pending_approval').length
+          isAdmin
+            ? campaigns.filter((campaign) => campaign.status === 'pending_approval').length
+            : 0
         }
       />
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-10 pt-6">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-6 pt-4">
         {activeView === 'basket' && (
           <ParentBasketView
             basket={basket}
@@ -201,8 +205,10 @@ export function SmartBasketApp({
             failedCategories={failedCategories}
           />
         )}
-        {activeView === 'catalog' && <CatalogView />}
-        {activeView === 'admin' && (
+        {activeView === 'admin' && !isAdmin && (
+          <AdminLogin onSuccess={() => setIsAdmin(true)} />
+        )}
+        {activeView === 'admin' && isAdmin && (
           <AdminDashboard
             campaigns={campaigns}
             catalog={catalog}

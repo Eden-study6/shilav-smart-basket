@@ -1,8 +1,8 @@
+import type { ReactNode } from 'react';
 import { ArrowLeft, Leaf, Snowflake, Sun, type LucideIcon } from 'lucide-react';
 import { SeasonScene } from '@/components/SeasonScene';
 import type { Journey } from '@/lib/journey';
 import { SEASON_LABELS, type CustomerProfile, type Season } from '@/lib/types';
-import { cn } from '@/lib/utils';
 
 const SEASON_ICONS: Record<Season, LucideIcon> = {
   winter: Snowflake,
@@ -11,7 +11,7 @@ const SEASON_ICONS: Record<Season, LucideIcon> = {
   all_season: Leaf,
 };
 
-/** The two changes since the last purchase, above the purchases that show them. */
+/** Size and season since the last purchase, in one strip; past purchases fold away. */
 export function JourneySection({
   customer,
   journey,
@@ -24,69 +24,52 @@ export function JourneySection({
   const ToIcon = SEASON_ICONS[toSeason];
 
   return (
-    <section aria-labelledby="journey-title">
-      <h2 id="journey-title" className="text-2xl font-bold sm:text-3xl">
-        מה השתנה מאז הקנייה האחרונה
-      </h2>
-
-      <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2 sm:gap-6">
-        <div className="rounded-panel bg-blush p-6 sm:p-8">
-          <h3 className="text-lg font-bold">{fromSize ? 'עברנו מידה' : 'המידה עכשיו'}</h3>
-          <div className="mt-4 flex items-center gap-4">
-            {fromSize && (
-              <>
-                <Bubble small>{fromSize}</Bubble>
-                <ArrowLeft className="size-6 shrink-0 text-brand" aria-label="ועכשיו" />
-              </>
-            )}
-            <Bubble>{toSize}</Bubble>
-          </div>
-          <p className="mt-4 text-base leading-relaxed">{journey.sizeText}</p>
-        </div>
-
-        <div className="relative overflow-hidden rounded-panel bg-[#dbe7ee] p-6 sm:p-8 [&>*:not(:first-child)]:relative">
-          <SeasonScene season={toSeason} />
-          <h3 className="text-lg font-bold">{fromSeason ? 'התחלפה העונה' : 'העונה עכשיו'}</h3>
-          <div className="mt-4 flex items-center gap-4">
-            {fromSeason && FromIcon && (
-              <>
-                <Bubble small label={SEASON_LABELS[fromSeason]}>
-                  <FromIcon className="size-6" aria-hidden />
-                </Bubble>
-                <ArrowLeft className="size-6 shrink-0 text-brand" aria-label="ועכשיו" />
-              </>
-            )}
-            <Bubble label={SEASON_LABELS[toSeason]}>
-              <ToIcon className="size-8" aria-hidden />
-            </Bubble>
-          </div>
-          <p className="mt-4 text-base leading-relaxed">{journey.seasonText}</p>
-        </div>
+    <section
+      aria-labelledby="journey-title"
+      className="relative overflow-hidden rounded-panel bg-[#dbe7ee] px-5 py-4 sm:px-8"
+    >
+      <SeasonScene season={toSeason} />
+      <div className="relative flex flex-wrap items-center gap-x-8 gap-y-3">
+        <h2 id="journey-title" className="text-lg font-bold">
+          מה השתנה מאז הקנייה האחרונה
+        </h2>
+        <Change
+          from={fromSize && <span className="ltr-nums">{fromSize}</span>}
+          to={<span className="ltr-nums">{toSize}</span>}
+          label="מידה"
+        />
+        <Change
+          from={FromIcon && <FromIcon className="size-4" aria-hidden />}
+          to={<ToIcon className="size-5" aria-hidden />}
+          label={
+            fromSeason
+              ? `מ${SEASON_LABELS[fromSeason]} ל${SEASON_LABELS[toSeason]}`
+              : SEASON_LABELS[toSeason]
+          }
+        />
       </div>
 
-      <div className="mt-4 rounded-panel bg-white p-6 sm:mt-6 sm:p-8">
-        <h3 className="text-lg font-bold">הקניות הקודמות של {customer.babyName}</h3>
-        <p className="mt-1 text-sm text-ink-muted">היסטוריה לדוגמה, לא קניות אמיתיות.</p>
-        <ol className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <details className="relative mt-1">
+        <summary className="inline-flex min-h-11 items-center text-sm font-bold text-brand-dark">
+          הקניות הקודמות של {customer.babyName} (לדוגמה)
+        </summary>
+        <p className="text-sm leading-relaxed">{journey.sizeText}</p>
+        <ol className="mt-3 flex gap-3 overflow-x-auto pb-2">
           {journey.purchases.map((group) => {
             const Icon = SEASON_ICONS[group.season];
             return (
-              <li key={group.date} className="rounded-3xl bg-mist p-4">
-                <p className="flex items-center gap-2 text-base font-bold">
-                  <span className="grid size-9 place-items-center rounded-full bg-white text-brand">
-                    <Icon className="size-4" aria-hidden />
-                  </span>
+              <li key={group.date} className="w-56 shrink-0 rounded-3xl bg-white p-4 text-sm">
+                <p className="flex items-center gap-2 font-bold">
+                  <Icon className="size-4 text-brand" aria-hidden />
                   <time dateTime={group.date}>{group.when}</time>
                   <span className="sr-only">, {SEASON_LABELS[group.season]}</span>
                 </p>
-                <ul className="mt-2.5 space-y-1 text-sm">
+                <ul className="mt-1.5 space-y-0.5">
                   {group.items.map((item) => (
-                    <li key={item.id} className="flex justify-between gap-3">
-                      <span>
-                        {item.label}
-                        {item.quantity > 1 && <span> ({item.quantity} יח׳)</span>}
-                      </span>
-                      {item.size && <span className="shrink-0">מידה {item.size}</span>}
+                    <li key={item.id}>
+                      {item.label}
+                      {item.quantity > 1 && ` (${item.quantity} יח׳)`}
+                      {item.size && `, מידה ${item.size}`}
                     </li>
                   ))}
                 </ul>
@@ -94,34 +77,27 @@ export function JourneySection({
             );
           })}
         </ol>
-      </div>
+      </details>
     </section>
   );
 }
 
-/** A round marker: smaller and pale for "before", large and crimson for "now". */
-function Bubble({
-  children,
-  label,
-  small = false,
-}: {
-  children: React.ReactNode;
-  label?: string;
-  small?: boolean;
-}) {
+/** "Before" in white, "now" in crimson. */
+function Change({ from, to, label }: { from: ReactNode; to: ReactNode; label: string }) {
   return (
-    <span className="flex flex-col items-center gap-1.5 text-sm font-bold">
-      <span
-        className={cn(
-          'ltr-nums grid place-items-center rounded-full font-display font-bold',
-          small
-            ? 'size-16 bg-white text-base text-ink'
-            : 'size-20 bg-brand text-2xl text-white',
-        )}
-      >
-        {children}
+    <p className="flex items-center gap-2 font-display text-sm font-bold">
+      {from && (
+        <>
+          <span className="grid h-10 min-w-10 place-items-center rounded-full bg-white px-2.5">
+            {from}
+          </span>
+          <ArrowLeft className="size-4 text-brand" aria-label="ועכשיו" />
+        </>
+      )}
+      <span className="grid h-11 min-w-11 place-items-center rounded-full bg-brand px-2.5 text-base text-white">
+        {to}
       </span>
-      {label}
-    </span>
+      <span className="font-sans">{label}</span>
+    </p>
   );
 }

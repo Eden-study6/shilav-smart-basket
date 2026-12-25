@@ -1,13 +1,13 @@
 'use client';
 
+import { ExternalLink } from 'lucide-react';
 import { Logo } from '@/components/Logo';
 import { cn } from '@/lib/utils';
 
-export type AppView = 'basket' | 'catalog' | 'admin';
+export type AppView = 'basket' | 'admin';
 
 const TABS: Array<{ view: AppView; label: string }> = [
   { view: 'basket', label: 'הסל שלי' },
-  { view: 'catalog', label: 'כל המוצרים' },
   { view: 'admin', label: 'ניהול' },
 ];
 
@@ -23,7 +23,7 @@ export function SiteHeader({
 }) {
   return (
     <header className="border-t-8 border-brand">
-      <div className="mx-auto flex max-w-6xl flex-col items-center gap-4 px-4 pt-5 sm:flex-row sm:justify-between">
+      <div className="mx-auto flex max-w-6xl flex-col items-center gap-3 px-4 pt-4 sm:flex-row sm:justify-between">
         <Logo />
         <nav
           aria-label="ניווט ראשי"
@@ -59,6 +59,15 @@ export function SiteHeader({
               </button>
             );
           })}
+          <a
+            href="https://www.shilav.co.il"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex min-h-11 items-center gap-1.5 rounded-full px-4 text-base transition-colors hover:bg-brand-tint hover:text-brand"
+          >
+            לאתר שילב
+            <ExternalLink className="size-4" aria-hidden />
+          </a>
         </nav>
       </div>
     </header>

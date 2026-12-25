@@ -9,7 +9,7 @@ import type { BasketItem, Product, ProductVariant } from '@/lib/types';
 import { cn, formatPrice } from '@/lib/utils';
 
 /** Long lists are cut here; the colour filter narrows them first. */
-const MAX_SIMILAR = 12;
+const MAX_SIMILAR = 6;
 
 /** Pick another live product for one basket line, by colour or freely. */
 export function SwapDialog({

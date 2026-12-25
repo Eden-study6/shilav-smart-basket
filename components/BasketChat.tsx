@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Check, Plus, Send } from 'lucide-react';
+import { Check, Plus, Send, X } from 'lucide-react';
 import { ProductImage } from '@/components/ProductImage';
 import { greeting, type ChatProduct, type ChatReply } from '@/lib/basketChat';
 import type { GeneratedBasket } from '@/lib/types';
@@ -25,16 +25,14 @@ export function BasketChat({
   messages,
   onSend,
   onAddOption,
-  isEdited,
-  onReset,
+  onClose,
 }: {
   babyName: string;
   basket: GeneratedBasket;
   messages: ChatMessage[];
   onSend: (text: string) => void;
   onAddOption: (option: ChatProduct) => void;
-  isEdited: boolean;
-  onReset: () => void;
+  onClose: () => void;
 }) {
   const [draft, setDraft] = useState('');
   const log = useRef<HTMLDivElement>(null);
@@ -48,22 +46,23 @@ export function BasketChat({
 
   return (
     <section
+      role="dialog"
       aria-labelledby="chat-title"
-      className="flex h-[34rem] flex-col overflow-hidden rounded-panel bg-white md:h-auto md:min-h-[34rem]"
+      onKeyDown={(event) => event.key === 'Escape' && onClose()}
+      className="chat-in fixed inset-x-3 bottom-3 z-50 flex h-[min(34rem,85dvh)] flex-col overflow-hidden rounded-panel bg-white shadow-[0_24px_60px_-12px_rgba(146,31,52,0.5)] ring-1 ring-blush sm:inset-x-auto sm:end-6 sm:bottom-6 sm:w-[25rem]"
     >
-      <div className="flex items-center justify-between gap-3 px-6 pb-3 pt-6 sm:px-8">
-        <h2 id="chat-title" className="text-xl font-bold">
+      <div className="flex items-center justify-between gap-3 bg-brand py-2.5 pe-3 ps-6 text-white">
+        <h2 id="chat-title" className="text-lg font-bold">
           מה להוסיף לסל?
         </h2>
-        {isEdited && (
-          <button
-            type="button"
-            onClick={onReset}
-            className="min-h-11 text-sm font-bold text-brand underline underline-offset-4"
-          >
-            חזרה להמלצה המקורית
-          </button>
-        )}
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="סגירת הצ׳אט"
+          className="grid size-11 place-items-center rounded-full hover:bg-brand-dark focus-visible:outline-white"
+        >
+          <X className="size-5" aria-hidden />
+        </button>
       </div>
 
       <div className="relative min-h-0 flex-1">
@@ -72,7 +71,7 @@ export function BasketChat({
           role="log"
           aria-label="השיחה"
           tabIndex={0}
-          className="absolute inset-0 space-y-3 overflow-y-auto px-6 py-2 sm:px-8"
+          className="absolute inset-0 space-y-3 overflow-y-auto px-5 py-4"
         >
           <Bubble from="basket">{greeting(babyName, basket)}</Bubble>
           {messages.map((message) => (
@@ -107,7 +106,7 @@ export function BasketChat({
         </div>
       </div>
 
-      <div className="px-4 pb-4 pt-3 sm:px-6 sm:pb-6">
+      <div className="px-4 pb-4 pt-3">
         <div className="flex gap-2 overflow-x-auto pb-3" role="group" aria-label="בקשות מוכנות">
           {(hasAdded ? FOLLOW_UPS : STARTERS).map((phrase) => (
             <button
@@ -130,6 +129,7 @@ export function BasketChat({
           className="flex rounded-full border border-control bg-white p-1 focus-within:border-brand focus-within:ring-2 focus-within:ring-brand"
         >
           <input
+            autoFocus
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
             aria-label="הודעה"
