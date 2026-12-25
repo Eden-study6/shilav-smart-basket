@@ -175,7 +175,10 @@ export function ParentBasketView({
           <span className="mb-1.5 hidden size-12 overflow-hidden md:block rounded-full bg-white ring-2 ring-white">
             <KidPortrait customer={customer} />
           </span>
-          <p className="text-sm sm:text-base">{customer.name.split(' ')[0]}, איך הזמן טס ❤️</p>
+          <p className="text-sm sm:text-base">
+            {customer.name.split(' ')[0]}, איך הזמן טס{' '}
+            <span className="ms-1 inline-block">❤️</span>
+          </p>
           <h1 className="mt-1 text-3xl font-bold leading-[1.1] text-brand-dark sm:text-5xl">
             הסל של {customer.babyName}
           </h1>
