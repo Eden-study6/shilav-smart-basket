@@ -96,16 +96,14 @@ export function getGrowthProjection(
     ? Math.max(0, currentBand.ageRange.maxMonths - clampMonths(profile.babyAgeMonths))
     : null;
 
-  const recommendedBand = getSizeBand(recommendedSize);
   const soon =
-    monthsToNextSize !== null && monthsToNextSize <= 2 && nextSize && !upgradedFromOwnedSize
-      ? ` ${monthsToNextSize === 0 ? 'בקרוב' : `בעוד כ${monthsText(monthsToNextSize)}`} כנראה תגיע ${getSizeBand(nextSize).label}.`
+    !upgradedFromOwnedSize && nextSize && monthsToNextSize !== null && monthsToNextSize <= 2
+      ? `, ו${monthsToNextSize === 0 ? 'ממש בקרוב' : `בעוד כ${monthsText(monthsToNextSize)}`} יגיע תורה של ${nextSize}`
       : '';
-  const explanation = `לפי הגיל, ${profile.babyName} כנראה ב${currentBand.label}.${
-    upgradedFromOwnedSize
-      ? ` במידה הזו כבר קניתם, ולכן הסל ב${recommendedBand.label}.`
-      : soon
-  } בחרתם מידה אחרת? הסל יתעדכן.`;
+  const owned = upgradedFromOwnedSize
+    ? ` במידה הזאת כבר הצטיידתם, אז הסל כבר ב${getSizeBand(recommendedSize).label}.`
+    : '';
+  const explanation = `בגיל של ${profile.babyName} המידה היא בדרך כלל ${currentSize}${soon}.${owned} כל ילד גדל בקצב שלו, אז אפשר לבחור מידה אחרת והסל יתעדכן.`;
 
   return {
     babyAgeMonths: profile.babyAgeMonths,
@@ -232,20 +230,16 @@ export function analyzeGaps(
 /* -------------------------------------------------------------------------- */
 
 /**
- * Reason copy switches register with the baby's age.
- *
- * `clinical` (0–6m): parents of newborns are anxious and reading for reassurance,
- * so the copy is authoritative and developmental — thermoregulation, safe sleep,
- * sensory input. `warm` (6–36m): the crisis has passed and the parent is shopping,
- * so the copy is conversational, practical and a little playful.
+ * Reason copy speaks to the parent's day, with a slightly different scene by age:
+ * `gentle` for the first six months, `warm` after. Both are encouraging, never a warning.
  */
-export type ReasonTone = 'clinical' | 'warm';
+export type ReasonTone = 'gentle' | 'warm';
 
 /** Age in months at which the copy switches register. */
 export const TONE_SWITCH_MONTHS = 6;
 
 export const getToneForAge = (ageMonths: number): ReasonTone =>
-  ageMonths < TONE_SWITCH_MONTHS ? 'clinical' : 'warm';
+  ageMonths < TONE_SWITCH_MONTHS ? 'gentle' : 'warm';
 
 /*
  * These lines sit next to real products, so they speak about the need and never
@@ -253,60 +247,60 @@ export const getToneForAge = (ageMonths: number): ReasonTone =>
  */
 const REASON_TEMPLATES: Record<ProductCategory, Record<ReasonTone, string>> = {
   bodysuit: {
-    clinical: 'בגד גוף הוא שכבת הבסיס היומית בחודשים הראשונים, ולכן כדאי להחזיק כמה להחלפה.',
-    warm: 'בגד גוף נכנס לכביסה כמעט כל יום, ולכן כדאי שיהיו כמה.',
+    gentle: 'השכבה הראשונה, הכי קרובה לגוף. בגיל הזה טוב שתמיד יש עוד אחד נקי במגירה.',
+    warm: 'נכנסים לכביסה כמעט כל יום. טוב שתמיד יש עוד אחד נקי במגירה.',
   },
   footie: {
-    clinical: 'אוברול מלביש את התינוק בפריט אחד ומקל על ההחלפות לאורך היום.',
-    warm: 'פריט אחד שפותר את כל הבוקר: לובשים, סוגרים ויוצאים מהבית.',
+    gentle: 'פריט אחד, כמה לחיצות, וחוזרים להתכרבל.',
+    warm: 'פריט אחד שפותר את הבוקר: לובשים, סוגרים ויוצאים מהבית.',
   },
   crawling_pants: {
-    clinical: 'לקראת התנועה העצמאית כדאי מכנסיים נוחים שמכסים את הברכיים.',
-    warm: 'הברכיים כבר על הרצפה כל היום – מכנסיים נוחים הם חובה בארון.',
+    gentle: 'רגליים קטנות שלא נחות לרגע צריכות מכנסיים שנוח לזוז בהם.',
+    warm: 'מכנסיים שנוח לזוז בהם, לכל ההרפתקאות של היום.',
   },
   sleep_sack: {
-    clinical: 'שק שינה מחליף שמיכה רופפת במיטה. חשוב לבחור מידה שמתאימה לתינוק.',
-    warm: 'שק שינה נשאר במקום גם אחרי חמש התהפכויות. חשוב לבחור מידה מתאימה.',
+    gentle: 'במקום שמיכה רופפת במיטה, וכולם ישנים רגועים יותר. חשוב לבחור מידה שמתאימה.',
+    warm: 'נשאר במקום גם אחרי חמש התהפכויות. חשוב לבחור מידה שמתאימה.',
   },
   feeding_set: {
-    clinical: 'לקראת הטעימות הראשונות כדאי להכין כלי אוכל שמיועדים לתינוקות.',
-    warm: 'שלב הטעימות מביא איתו הרבה לכלוך – כדאי להיות מוכנים.',
+    gentle: 'לקראת הטעימות הראשונות, עם כל הפרצופים המצחיקים שיגיעו איתן.',
+    warm: 'לארוחות שמתחילות בצלחת ונגמרות בשיער.',
   },
   outerwear: {
-    clinical: 'הלבשה בשכבות מאפשרת להתאים את הלבוש כשהטמפרטורה משתנה.',
-    warm: 'יוצאים לגן השעשועים? שכבה עליונה שתמיד טוב שיש ליד הדלת.',
+    gentle: 'שכבה לטיול בעגלה, שקל להוסיף וקל להוריד.',
+    warm: 'יוצאים לגן השעשועים? השכבה שתמיד טוב שיש ליד הדלת.',
   },
   hat_accessories: {
-    clinical: 'כובע שימושי ביציאה מהבית, ומומלץ להסיר אותו בתוך הבית ובשינה.',
-    warm: 'כובע ליד הדלת חוסך חיפושים בכל יציאה מהבית.',
+    gentle: 'לטיולים בחוץ. בבית ובשינה מורידים, ומרוויחים עוד נשיקה בראש.',
+    warm: 'ליד הדלת, מוכן לכל יציאה מהבית.',
   },
   socks_shoes: {
-    clinical: 'גרביים הולכות לאיבוד מהר, ולכן כדאי להחזיק כמה זוגות.',
-    warm: 'רגליים קטנות בתנועה מתמדת – וזוגות שנעלמים בכביסה.',
+    gentle: 'כפות רגליים קטנות, וגרביים שנעלמים בכביסה. טוב שיש עוד זוג.',
+    warm: 'רגליים שלא נחות לרגע, וגרביים שנעלמים בכביסה. טוב שיש עוד זוג.',
   },
   bath_care: {
-    clinical: 'מגבת מוכנה ליד האמבט מאפשרת לעטוף ולייבש את התינוק מיד אחרי הרחצה.',
-    warm: 'הרגע הכי חמוד ביום: יוצאים מהאמבט ישר לתוך המגבת.',
+    gentle: 'לרגע הכי מתוק ביום: יוצאים מהאמבט ישר לחיבוק במגבת.',
+    warm: 'לרגע הכי מתוק ביום: יוצאים מהאמבט ישר לחיבוק במגבת.',
   },
   bedding: {
-    clinical: 'חיתולי בד שימושיים לניגוב ולמצע החתלה, וכדאי להחזיק כמה.',
-    warm: 'חיתול בד הוא הפריט הכי רב-שימושי בתיק.',
+    gentle: 'על הכתף, בתיק ובעגלה. הבד הקטן שתמיד מחפשים.',
+    warm: 'על הכתף, בתיק ובעגלה. הבד הקטן שתמיד מחפשים.',
   },
   toys_development: {
-    clinical: 'משחק שמותאם לגיל מזמן תנועה, מגע והקשבה.',
-    warm: 'משחק חדש שמתאים לגיל ומעסיק גם בבית וגם בדרך.',
+    gentle: 'לרגעי המשחק הקטנים שלכם ביחד, מותאם לגיל.',
+    warm: 'לרגעי המשחק שלכם ביחד, מותאם לגיל.',
   },
   diapers: {
-    clinical: 'חיתולים נגמרים מהר בגיל הזה, ולכן הם תמיד חלק מהסל.',
-    warm: 'חיתולים תמיד נגמרים ברגע הכי פחות מתאים. עכשיו יש חבילה מוכנה.',
+    gentle: 'שלא תיתקעו בלי. חבילה מוכנה, ודבר אחד פחות לזכור.',
+    warm: 'שלא תיתקעו בלי. חבילה מוכנה, ודבר אחד פחות לזכור.',
   },
   wipes: {
-    clinical: 'מגבונים משמשים בכל החתלה, ולכן הם תמיד חלק מהסל.',
-    warm: 'מגבונים לבית, לתיק ולאוטו. תמיד טוב שיש עוד חבילה.',
+    gentle: 'לבית, לתיק ולאוטו. דבר אחד פחות לזכור.',
+    warm: 'לבית, לתיק ולאוטו. דבר אחד פחות לזכור.',
   },
   first_walk: {
-    clinical: 'לקראת ההליכה כדאי למדוד את כף הרגל לפני שבוחרים נעל.',
-    warm: 'הצעדים הראשונים ממש כאן – כדאי למדוד את כף הרגל לפני שבוחרים.',
+    gentle: 'לצעדים שעוד יגיעו, כל אחד בקצב שלו. כדאי למדוד את כף הרגל לפני שבוחרים.',
+    warm: 'לכל המקומות שעוד תגיעו אליהם ביחד. כדאי למדוד את כף הרגל לפני שבוחרים.',
   },
 };
 
@@ -315,7 +309,7 @@ const REASON_TEMPLATES: Record<ProductCategory, Record<ReasonTone, string>> = {
  * "the first taste of sweet potato" is a year out of date.
  */
 const LATE_TODDLER_OVERRIDES: Partial<Record<ProductCategory, string>> = {
-  feeding_set: 'הפעוט מתעקש לאכול לבד? כלים בגודל הנכון הופכים את הארוחה להרבה פחות מלחמה.',
+  feeding_set: '״אני לבד!״ גם בארוחה? הנה כלים בגודל הנכון לידיים קטנות.',
 };
 
 /** Age from which `LATE_TODDLER_OVERRIDES` replaces the standard warm copy. */
@@ -353,28 +347,22 @@ export function buildReason(context: ReasonContext): string {
   const clauses: string[] = [];
   if (outgrownSize) {
     clauses.push(
-      `קניתם ${CATEGORY_LABELS[product.category]} במידה ${outgrownSize}, ועכשיו צריך ${growth.recommendedSize}.`,
+      `בפעם הקודמת קניתם במידה ${outgrownSize}, ועכשיו הגיע תורה של ${growth.recommendedSize}.`,
     );
   } else if (trigger === 'milestone_gap' && gap) {
-    clauses.push(
-      `${CATEGORY_LABELS[gap.category]}: חלק מהרשימה לגיל הזה, ועוד לא מופיע בקניות שלכם.`,
-    );
+    clauses.push('טוב שיהיה בגיל הזה, ועוד לא ראינו בקניות שלכם.');
   }
   if (product.season === season) clauses.push(`מתאים ל${SEASON_LABELS[season]}.`);
   clauses.push(base);
 
   if (trigger === 'size_upgrade' || (supportsSize && growth.upgradedFromOwnedSize)) {
-    clauses.push(
-      tone === 'clinical'
-        ? `המידה הנוכחית כבר מכוסה ברכישות קודמות, ולכן ההמלצה היא ${sizeLabel}.`
-        : `כבר קניתם במידה הקודמת – הפעם עולים ל${sizeLabel}, לפני שהנוכחית נהיית קטנה.`,
-    );
+    clauses.push(`במידה הקודמת כבר הצטיידתם, אז הפעם בחרנו ${sizeLabel}.`);
   }
 
   if (trigger === 'weather' && temperatureDropC !== undefined) {
     const drop = Math.round(temperatureDropC);
     clauses.push(
-      tone === 'clinical'
+      tone === 'gentle'
         ? `נרשמה ירידה של כ-${drop} מעלות מהממוצע ב${city ?? 'אזור מגוריכם'}; שכבה נוספת מומלצת עד להתייצבות מזג האוויר.`
         : `צנח פתאום ב-${drop} מעלות ב${city ?? 'אזור שלכם'} – שווה שכבה נוספת בהישג יד.`,
     );
@@ -770,7 +758,7 @@ function buildSummary(
   const ageWord =
     profile.babyGender === 'girl' ? 'בת' : profile.babyGender === 'boy' ? 'בן' : 'בגיל';
   const opening =
-    tone === 'clinical'
+    tone === 'gentle'
       ? `${profile.babyName} ${ageWord} ${profile.babyAgeMonths} חודשים, בשלב ${rule.title}.`
       : `${profile.babyName} כבר ${ageWord} ${profile.babyAgeMonths} חודשים – ואנחנו בשלב ${rule.title}!`;
 

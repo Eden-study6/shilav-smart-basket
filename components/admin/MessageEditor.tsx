@@ -8,7 +8,9 @@ import { cn } from '@/lib/utils';
 const FIELDS: Array<[key: string, label: string]> = [
   ['parentName', 'שם ההורה'],
   ['babyName', 'שם הילד/ה'],
-  ['babyAge', 'גיל'],
+  ['nowAge', 'הגיל עכשיו'],
+  ['ageMoment', 'משפט על הגיל'],
+  ['seasonCare', 'איחול לעונה'],
   ['fromSize', 'המידה הקודמת'],
   ['toSize', 'המידה עכשיו'],
   ['fromSeason', 'העונה הקודמת'],

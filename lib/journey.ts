@@ -2,10 +2,10 @@
  * What changed for this baby since the last purchases: the size and the season.
  * Pure; built from the demo order history and the basket on screen.
  */
-import { monthsBetween } from './campaignEngine';
 import { getPurchaseHistoryForCustomer } from './demoProfiles';
 import { getCurrentSeason } from './engine';
-import { monthsText, seasonName } from './season';
+import { seasonName } from './season';
+import { forChild, nowAge, seasonCare } from './story';
 import {
   SIZE_ORDER,
   type CustomerProfile,
@@ -72,26 +72,20 @@ export function getJourney(
   const isNewSeason = boughtIn !== null && seasonName(boughtIn) !== toSeason;
   const fromSeason = isNewSeason ? seasonName(boughtIn) : null;
 
-  // The same story the message told, so the page keeps what it promised.
-  const since = boughtIn
-    ? `עברו ${monthsText(Math.floor(monthsBetween(boughtIn, now)))} מהקנייה האחרונה. `
-    : '';
-  const headline =
-    fromSize && fromSeason
-      ? `${since}${name} כנראה כבר במידה ${toSize}, והסל מותאם למידה ול${toSeason}.`
-      : fromSize
-        ? `${since}${name} כנראה כבר במידה ${toSize}, והסל מותאם לה.`
-        : fromSeason
-          ? `${since}עכשיו ${toSeason}, והסל של ${name} מותאם לעונה.`
-          : `הסל מותאם למידה ${toSize} ול${toSeason}.`;
+  // The same conversation the message opened, so the page keeps what it promised.
+  const age = nowAge(customer);
+  const memory = fromSize
+    ? `רק ב${seasonName(boughtIn ?? now)} הבגדים היו קטנים יותר, והנה ${age}.`
+    : `והנה ${age}.`;
+  const headline = `${memory} בחרנו ${forChild(customer)} סל ל${toSeason}, ${seasonCare(customer, now)}.`;
 
   const { nextSize, monthsToNextSize } = basket.growth;
   const sizeText =
     !nextSize || monthsToNextSize === null
-      ? 'זו המידה האחרונה בסולם.'
+      ? `${name} כבר במידה הכי גדולה אצלנו בסל.`
       : monthsToNextSize <= 2
-        ? `${inMonths(monthsToNextSize)} צפוי מעבר למידה ${nextSize}. זה הזמן להתחיל להצטייד גם בה.`
-        : `הבגדים במידה הזאת ישמשו עוד כ-${monthsToNextSize} חודשים, עד המעבר למידה ${nextSize}.`;
+        ? `${inMonths(monthsToNextSize)} כבר יגיע תורה של מידה ${nextSize}.`
+        : `הבגדים במידה הזאת ילוו אתכם עוד כ-${monthsToNextSize} חודשים, עד מידה ${nextSize}.`;
 
   const purchases: PurchaseGroup[] = [];
   for (const purchase of history) {

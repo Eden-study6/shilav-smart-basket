@@ -1128,4 +1128,4 @@ export function handleChatMessage(
 
 /** Opening line, naming what the chat can do for this basket. */
 export const greeting = (babyName: string, basket: GeneratedBasket): string =>
-  `מה להוסיף או לשנות בסל של ${babyName}? החיפוש הוא במוצרים שבמלאי אצל שילב, ב${getSizeBand(basket.targetSize).label}.`;
+  `מה עוד תרצו ל${babyName}? כתבו לי במילים שלכם, ואחפש במה שיש עכשיו במלאי אצל שילב, ב${getSizeBand(basket.targetSize).label}.`;

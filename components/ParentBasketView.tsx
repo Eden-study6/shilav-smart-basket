@@ -174,9 +174,7 @@ export function ParentBasketView({
       {/* ------------------------------- Hero ------------------------------- */}
       <section className="relative grid grid-cols-[1fr_9rem] items-center gap-x-3 gap-y-2 overflow-hidden rounded-panel bg-blush px-5 py-4 sm:px-10 md:grid-cols-[1.4fr_1fr] md:gap-x-6 md:py-5">
         <div className="md:self-end">
-          <p className="text-sm sm:text-base">
-            שלום {customer.name.split(' ')[0]}, הכנו לך סל אישי
-          </p>
+          <p className="text-sm sm:text-base">{customer.name.split(' ')[0]}, איך הזמן טס ❤️</p>
           <h1 className="mt-1 text-3xl font-bold leading-[1.1] text-brand-dark sm:text-5xl">
             הסל של {customer.babyName}
           </h1>
@@ -227,7 +225,7 @@ export function ParentBasketView({
         </div>
 
         <div className="mt-2 flex flex-wrap items-center gap-2">
-          <h3 className="text-sm font-bold">מה צריך בשלב הזה:</h3>
+          <h3 className="text-sm font-bold">מה טוב שיהיה בארון עכשיו:</h3>
           <ul className="flex flex-wrap gap-2">
             {rule.requiredCategories.map((category) => {
               const Icon = CATEGORY_ICONS[category];
@@ -303,7 +301,7 @@ export function ParentBasketView({
                 <Plus className="size-7" aria-hidden />
               </span>
               <span className="text-base font-bold text-brand">חסר משהו?</span>
-              <span className="text-sm">כתבו לנו ונוסיף לסל</span>
+              <span className="text-sm">ספרו לנו ונמצא לכם</span>
             </button>
           </li>
         </ul>

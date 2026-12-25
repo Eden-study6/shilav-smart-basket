@@ -28,9 +28,11 @@ Everything serves one moment: since the last purchase the child moved up a size 
 `getLifecycleSignals` compares that purchase with today, and the message, the top of the basket page, the
 badges and the reasons all tell the same change. A family with no change gets no message.
 
-Wording: open with the child, tell size and season together, say "כנראה" about size (it is estimated by
-age), and end with the basket that is waiting. No prices, discounts or urgency in the message. Season names
-come from `lib/season.ts` (spring and autumn, never "עונת מעבר" in a sentence).
+Wording: warm and encouraging, like a friend who remembers. Start from a feeling every parent knows, recall
+last time, then say what we prepared. No guilt, fear, urgency, prices or "כנראה"-style hedging in the
+message; the size path explains that sizes go by age. Age moments in `lib/story.ts` are never milestones,
+since children differ. The basket page repeats the message's opening. Season names come from
+`lib/season.ts` (spring and autumn, never "עונת מעבר").
 
 Promotions are separate: `lib/promotions.ts` reads them from Shilav's menu, and they appear in their own
 section and admin tab. The store applies the discount outside its prices, so never calculate it here.

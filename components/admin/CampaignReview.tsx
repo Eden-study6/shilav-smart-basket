@@ -89,9 +89,9 @@ export function CampaignReview({
 
           <section aria-labelledby="who-title">
             <h2 id="who-title" className="text-xl font-bold">
-              מה השתנה אצל כל ילד
+              מי גדל בינתיים
             </h2>
-            <p className="mt-1 text-sm">בחרו ילד כדי לראות את ההודעה שההורים שלו יקבלו.</p>
+            <p className="mt-1 text-sm">בחרו ילד וראו מה ההורים שלו יקבלו.</p>
             <ul className="mt-3 space-y-2">
               {recipients.map((customer) => {
                 const row = rows.get(customer.id);
@@ -161,7 +161,7 @@ export function CampaignReview({
           <section aria-labelledby="message-title">
             <div className="flex items-center justify-between gap-3">
               <h2 id="message-title" className="text-xl font-bold">
-                מה כתוב בהודעה
+                מה נספר להורים
               </h2>
               {isPending && !draft && (
                 <button

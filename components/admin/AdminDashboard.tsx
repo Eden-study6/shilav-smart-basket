@@ -61,11 +61,11 @@ export function AdminDashboard({
       <section className="grid items-center gap-x-10 gap-y-5 rounded-panel bg-blush px-6 py-6 sm:px-10 md:grid-cols-[1.2fr_1fr] md:py-8">
         <div>
           <h1 className="text-3xl font-bold leading-[1.1] text-brand-dark sm:text-5xl">
-            הילד גדל, הסל מתעדכן
+            הם גדלים כל כך מהר
           </h1>
           <p className="mt-3 max-w-md text-base leading-relaxed sm:text-lg">
-            המערכת משווה בין הקנייה האחרונה להיום. כשהילד עלה מידה והעונה התחלפה, היא מכינה
-            להורים הודעה וסל. אתם מחליטים אם ההודעה יוצאת.
+            מידה חדשה, עונה חדשה, וארון שמחכה להתחדש. כאן רואים מי גדל מאז הקנייה האחרונה,
+            ובוחרים איך לספר על זה להורים.
           </p>
         </div>
         <div className="grid grid-cols-3 gap-2 text-center">

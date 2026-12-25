@@ -34,6 +34,10 @@ export function seasonMoment(now: Date): string {
 export const monthsText = (months: number): string =>
   months <= 1 ? 'חודש' : months === 2 ? 'חודשיים' : `${months} חודשים`;
 
-/** The same, with "שנה" and "שנתיים" for round ages. */
-export const ageText = (months: number): string =>
-  months === 12 ? 'שנה' : months === 24 ? 'שנתיים' : monthsText(months);
+/** An age the way parents say it: months at first, then half years. */
+export function ageText(months: number): string {
+  if (months >= 36) return `${Math.floor(months / 12)}`;
+  if (months >= 30) return 'שנתיים וחצי';
+  if (months >= 24) return 'שנתיים';
+  return { 12: 'שנה', 18: 'שנה וחצי' }[months] ?? monthsText(months);
+}
