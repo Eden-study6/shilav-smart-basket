@@ -14,8 +14,10 @@ the current season/weather, and what the parent has not bought yet.
   in the UI.
 - `dir="rtl"` on the root `<html>` element; layouts, icons, and animations must respect RTL
   (use logical CSS properties — `ms-*` / `me-*` / `ps-*` / `pe-*` — never `ml-*` / `mr-*`).
-- **Pastel warm Shilav colors** — soft peach, cream, dusty pink, warm sand, muted mint. No harsh
-  saturated primaries. Rounded corners, generous whitespace, gentle shadows.
+- **Shilav store look** — deep crimson (`brand`, #a7243c) on white, charcoal text (`ink`), warm
+  neutral surfaces (`warm`, `mist`, `line`). Tokens live in `app/globals.css`. Rectangular buttons,
+  square product photos. Font: Assistant.
+- The top strip "הדגמה פנימית, לא האתר הרשמי של שילב" must stay visible on every view.
 - **Mobile-first** design. Build the small-breakpoint layout first, then enhance upward with
   `sm:` / `md:` / `lg:`.
 - Icons come from `lucide-react`. Class composition uses `clsx` + `tailwind-merge`.
@@ -32,16 +34,29 @@ TypeScript interfaces shared by every layer. No logic, no data — types only.
 - `MilestoneRule` — a developmental stage and the item categories it requires.
 - `GeneratedBasket` — the engine's output: chosen products, per-item reasoning, total price.
 
-### `lib/mockData.ts`
+### Live products — `lib/shilavApi.ts`, `lib/shilavCatalog.ts`
 
-28 realistic Shilav products spanning the 0–36m stages, plus 6 customer profiles with past
-purchases. Hebrew product names and descriptions. Categories include clothing, onesies (בגדי גוף),
-footies (אוברולים), crawling pants, sleep sacks (שקי שינה), and weaning feeding sets.
-This is the single source of truth for demo data — the engine reads from here.
+Every product is read live from shilav.co.il's public storefront JSON. **Never add mock products,
+a saved product file or a fallback catalog**: when the store is unreachable the UI shows an error.
+
+- `shilavApi.ts` (server only) — fetching, timeout, at most 3 parallel requests, `Retry-After`,
+  and a cache keyed by a 10-minute window. Do not work around a 403; the official route is a
+  Storefront API token from Shilav.
+- `shilavCatalog.ts` (pure) — category-to-collection mapping and normalization. The list endpoint
+  prices in shekel strings, the single-product endpoint in agorot numbers.
+- Age, season, length and gender are inferred from the source text and stay `null` when unstated.
+- The store publishes no ratings, bestseller flags or stock quantities. Do not invent them.
+- `/api/products` and `/api/products/[handle]` serve the browser. The second is never cached and
+  is used for the check right before the parent leaves to buy.
+
+### `lib/demoProfiles.ts`
+
+Six invented parents, their past orders (by kind of item, never by product) and the milestone
+rules. Ages are computed from birth dates.
 
 ### `lib/engine.ts`
 
-The core **gap-analysis algorithm**. Given a `CustomerProfile`, it:
+The core **gap-analysis algorithm**. Given a `CustomerProfile` and the live catalog, it:
 
 1. Resolves the baby's current + upcoming milestone stage from age in months.
 2. Expands that stage into a **milestone checklist** of required item categories (`MilestoneRule`).
@@ -49,8 +64,8 @@ The core **gap-analysis algorithm**. Given a `CustomerProfile`, it:
 4. Filters candidate products by age range, season/weather, and stock.
 5. Scores and ranks the remainder, returning a `GeneratedBasket` with a Hebrew reason per item.
 
-Rules: pure functions, no I/O, fully deterministic — the same profile must always yield the same
-basket so the demo is reproducible.
+Rules: pure functions, no I/O; the catalog is always passed in. Clothing is recommended only when a
+matching size is in stock, and toys only when the store states an age the baby has reached.
 
 ### `lib/campaignEngine.ts`
 
@@ -62,9 +77,8 @@ Builds every outbound campaign proposal, in **two separate streams**:
    neither. Copy is a **template** (`{{parentName}}`, `{{babyName}}`, `{{nextSize}}`, …) so one
    approval covers a whole segment while each parent still gets their own baby's details;
    `renderCampaignMessage` resolves it per recipient.
-2. **Anomaly (secondary, reactive)** — cold snaps, heatwaves and surplus stock. Each city is
-   compared against its own 7-day average. This stream is deliberately kept in its own queue so
-   it can never crowd out the routine milestone work.
+2. **Anomaly (secondary, reactive)** — cold snaps and heatwaves. No weather source is connected, so
+   this stream is empty and its tab is hidden. Pass real readings as `weather` to enable it.
 
 Audience projections (`estimatedReach`, `projectedRevenue`) are **estimates** scaled from the
 seeded sample by the documented `PROJECTION` constants — not measured figures. Swap them for a

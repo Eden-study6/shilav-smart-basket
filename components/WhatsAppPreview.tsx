@@ -13,18 +13,12 @@ interface WhatsAppPreviewProps {
   onClose: () => void;
 }
 
-/**
- * Israel runs UTC+3 in summer. Formatting the timestamp with fixed arithmetic
- * rather than `toLocaleTimeString` keeps the markup identical on server and
- * client, which a locale- or timezone-dependent format would not guarantee.
- */
-function formatChatTime(iso: string): string {
-  const utc = new Date(iso);
-  const israel = new Date(utc.getTime() + 3 * 60 * 60 * 1000);
-  const hours = String(israel.getUTCHours()).padStart(2, '0');
-  const minutes = String(israel.getUTCMinutes()).padStart(2, '0');
-  return `${hours}:${minutes}`;
-}
+/** The zone is fixed so the time does not depend on where the page is rendered. */
+const CHAT_TIME = new Intl.DateTimeFormat('he-IL', {
+  hour: '2-digit',
+  minute: '2-digit',
+  timeZone: 'Asia/Jerusalem',
+});
 
 /**
  * Shows the marketing manager exactly what a parent receives on WhatsApp,
@@ -44,7 +38,7 @@ export function WhatsAppPreview({
     return () => document.removeEventListener('keydown', onKeyDown);
   }, [onClose]);
 
-  const time = formatChatTime(campaign.detectedAt);
+  const time = CHAT_TIME.format(new Date(campaign.detectedAt));
   const discount = campaign.copy.discountPercent;
 
   return (
@@ -63,7 +57,7 @@ export function WhatsAppPreview({
           type="button"
           onClick={onClose}
           aria-label="סגירת התצוגה המקדימה"
-          className="absolute -top-11 end-0 grid size-9 place-items-center rounded-full bg-cream-50 text-ink shadow-lg transition-colors hover:bg-cream-200"
+          className="absolute -top-11 end-0 grid size-9 place-items-center rounded-full bg-white text-ink shadow-lg transition-colors hover:bg-mist"
         >
           <X className="size-4" aria-hidden />
         </button>
@@ -134,7 +128,7 @@ export function WhatsAppPreview({
           </div>
         </div>
 
-        <p className="mt-3 text-center text-xs text-cream-100">
+        <p className="mt-3 text-center text-xs text-white">
           תצוגה מקדימה עבור {customer.name} · התינוק/ת {customer.babyName}
         </p>
       </div>

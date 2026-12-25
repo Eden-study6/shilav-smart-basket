@@ -86,45 +86,46 @@ export interface GrowthProjection {
   explanation: string;
 }
 
-/** A single item in the Shilav catalog. */
-export interface Product {
+/** One purchasable size of a product, as listed by the store. */
+export interface ProductVariant {
   id: string;
-  /** Hebrew display name, e.g. "בגד גוף כותנה אורגנית". */
-  name: string;
-  /** Short Hebrew marketing description. */
-  description: string;
-  category: ProductCategory;
-  /** Age window this product is designed for. */
-  ageRange: AgeRange;
-  season: Season;
-  gender: Gender;
-  /** Retail price in ILS. */
+  sku: string;
+  /** Shilav's own size name, e.g. "3-6m" or "NB"; `null` for one-size items. */
+  size: string | null;
   price: number;
-  /** Original price when the item is discounted; `undefined` when at full price. */
+  /** Set only when the store lists a higher compare-at price. */
   originalPrice?: number;
-  /** Units currently on hand. */
-  stock: number;
-  /** Stock level above which the SKU counts as surplus for the anomaly detector. */
-  surplusThreshold: number;
-  /** Hebrew size label, e.g. "3-6 חודשים" or "מידה 80". */
-  sizeLabel: string;
-  /**
-   * Size codes this SKU is stocked in. Empty for non-apparel items
-   * (feeding sets, toys, bath care), which the size logic skips.
-   */
-  availableSizes: SizeCode[];
-  /**
-   * Sleeve length for tops, leg length for bottoms. Drives natural-language
-   * swaps like "מעדיפה ארוכים". `undefined` when the notion does not apply.
-   */
+  available: boolean;
+  /** Months the size name covers; `null` when it does not state an age. */
+  ageRange: AgeRange | null;
+}
+
+/** A single item read live from the Shilav store. */
+export interface Product {
+  /** Shilav's product id. */
+  id: string;
+  handle: string;
+  name: string;
+  vendor: string;
+  category: ProductCategory;
+  /** Product page on shilav.co.il. */
+  url: string;
+  images: string[];
+  /** Lowest in-stock price in ILS. */
+  price: number;
+  originalPrice?: number;
+  /** True when at least one size is in stock. */
+  available: boolean;
+  variants: ProductVariant[];
+
+  /* Inferred from sizes, title and description. `null` means "not stated". */
+  ageRange: AgeRange | null;
+  season: Season | null;
+  gender: Gender | null;
   garmentLength?: 'short' | 'long';
-  /** Hebrew free-text tags used for scoring and search, e.g. "כותנה אורגנית". */
-  tags: string[];
-  imageUrl: string;
-  /** Average customer rating, 0–5. */
-  rating: number;
-  /** True for items Shilav wants to push regardless of gaps. */
-  isBestseller: boolean;
+  materials: string[];
+  /** Units in a multipack; 1 for single items. */
+  packSize: number;
 }
 
 /** A parent and their baby — the input to the basket engine. */
@@ -138,7 +139,7 @@ export interface CustomerProfile {
   city: string;
   /** Hebrew baby name. */
   babyName: string;
-  /** Baby's current age in whole months (0–36). */
+  /** Baby's age in whole months, computed from `babyBirthDate`. */
   babyAgeMonths: number;
   babyGender: Gender;
   /** ISO date (YYYY-MM-DD) of the baby's birth. */
@@ -155,18 +156,19 @@ export interface CustomerProfile {
   marketingOptIn: boolean;
 }
 
-/** One past order line, linking a customer to a product they already own. */
+/**
+ * One past order line of a demo profile. It records what kind of item was bought,
+ * not a specific product, because these orders never took place.
+ */
 export interface PurchaseHistory {
   id: string;
   customerId: string;
-  productId: string;
+  category: ProductCategory;
   /** ISO date (YYYY-MM-DD) of the purchase. */
   purchaseDate: string;
   quantity: number;
-  /** Price actually paid per unit in ILS, after any discount. */
-  pricePaid: number;
-  /** The baby's age in months at the time of purchase. */
-  babyAgeAtPurchase: number;
+  /** Size bought; `null` for items without a body size. */
+  size: SizeCode | null;
   channel: 'online' | 'store' | 'app';
 }
 
@@ -203,17 +205,9 @@ export interface BasketItem {
   /** The milestone gap this item closes; `null` for weather- or bestseller-driven picks. */
   closesGap: ProductCategory | null;
   /** What drove the recommendation. */
-  trigger:
-    | 'milestone_gap'
-    | 'seasonal'
-    | 'weather'
-    | 'size_upgrade'
-    | 'bestseller'
-    | 'surplus_promo';
-  /** Size the growth index recommends; `null` for non-apparel items. */
-  recommendedSize: SizeCode | null;
-  /** Size chosen for this line — the parent's override when they picked one. */
-  selectedSize: SizeCode | null;
+  trigger: 'milestone_gap' | 'seasonal' | 'weather' | 'size_upgrade' | 'age_fit';
+  /** In-stock size chosen for this line; `null` when the parent must pick one. */
+  selectedVariant: ProductVariant | null;
   /** True once a parent action (size override or NL swap) touched this line. */
   parentAdjusted: boolean;
 }
@@ -241,6 +235,8 @@ export interface GeneratedBasket {
   secondarySuggestions: BasketItem[];
   /** Where the baby sits on the growth ladder and the size the basket assumes. */
   growth: GrowthProjection;
+  /** Size the basket is built for: the parent's pick, or the engine's. */
+  targetSize: SizeCode;
   /** Sum of `price * quantity` across items, in ILS. */
   totalPrice: number;
   /** Total saving versus `originalPrice`, in ILS. */
@@ -267,8 +263,8 @@ export type CampaignStatus = 'pending_approval' | 'approved' | 'rejected' | 'sen
  * sizes, seasons turn, and parents drift away from the brand. These fire on a
  * predictable cadence and drive most of the revenue.
  *
- * `anomaly` is the secondary, reactive stream: a cold snap, a heatwave, a
- * warehouse overhang. It is opportunistic and must never crowd out the routine
+ * `anomaly` is the secondary, reactive stream: a cold snap or a
+ * heatwave. It is opportunistic and must never crowd out the routine
  * milestone campaigns in the review queue.
  */
 export type CampaignStream = 'lifecycle' | 'anomaly';
@@ -280,8 +276,7 @@ export type CampaignType =
   | 'replenishment' // זמן רב מהרכישה האחרונה
   // anomaly stream
   | 'cold_snap'
-  | 'heatwave'
-  | 'surplus_stock';
+  | 'heatwave';
 
 /** The audience definition behind a campaign, as shown in the review queue. */
 export interface CampaignSegment {
@@ -418,15 +413,6 @@ export interface CampaignEvidence {
   averageTemperatureC?: number;
   /** Drop below average in °C (positive number = colder than usual). */
   temperatureDropC?: number;
-  /** Per-SKU surplus figures, for stock campaigns. */
-  surplusItems?: Array<{
-    productId: string;
-    productName: string;
-    stock: number;
-    surplusThreshold: number;
-    /** Units above the threshold. */
-    excessUnits: number;
-  }>;
 }
 
 /** A weather reading for one city, consumed by the cold-snap detector. */
@@ -515,3 +501,13 @@ export const SEASON_LABELS: Record<Season, string> = {
   transitional: 'עונת מעבר',
   all_season: 'כל השנה',
 };
+
+/** One page of `/api/products`. */
+export interface ProductPage {
+  products: Product[];
+  total: number;
+  hasMore: boolean;
+  /** When the store was read, ISO timestamp. */
+  fetchedAt: string;
+  failedCategories: ProductCategory[];
+}

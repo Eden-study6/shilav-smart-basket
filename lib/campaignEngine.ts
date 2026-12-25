@@ -5,9 +5,10 @@
  *      outgrow sizes on a predictable curve, seasons turn, and parents lapse.
  *      `detectLifecycleCampaigns` combines those three signals into segments.
  *
- *   2. ANOMALY (secondary, reactive) — cold snaps, heatwaves and warehouse
- *      overhang. Opportunistic, lower volume, and deliberately kept in its own
- *      queue so it never crowds out the routine milestone work.
+ *   2. ANOMALY (secondary, reactive) — cold snaps and heatwaves, in their own
+ *      queue. Runs only when a real weather reading is passed in; none is
+ *      connected yet, so the stream is empty and the UI hides it. Stock-surplus
+ *      campaigns were removed: the store does not publish stock quantities.
  *
  * Human-in-the-loop is a hard constraint, not a setting. Every detector can only
  * ever produce proposals in `pending_approval`; there is no code path from a
@@ -19,7 +20,6 @@
  */
 
 import {
-  CATEGORY_LABELS,
   SEASON_LABELS,
   type Campaign,
   type CampaignAudience,
@@ -35,7 +35,6 @@ import {
   type Season,
   type WeatherSnapshot,
 } from './types';
-import { CUSTOMERS, PRODUCTS, WEATHER_SNAPSHOTS } from './mockData';
 import {
   generateBasket,
   getCurrentSeason,
@@ -69,12 +68,6 @@ export const DETECTION_THRESHOLDS = {
   heatwaveRiseC: 5,
   /** Absolute temperature above which heat matters for babies. */
   hotAbsoluteC: 33,
-  /** Units above `surplusThreshold` before a SKU is worth a campaign. */
-  minExcessUnits: 20,
-  /** Excess units that make a surplus high severity. */
-  severeExcessUnits: 90,
-  /** Discount proposed for surplus clearance, in percent. */
-  proposedSurplusDiscount: 15,
   /** Weather campaigns lead with relevance, not price. */
   proposedWeatherDiscount: 0,
 } as const;
@@ -123,7 +116,6 @@ export const UNIT_ECONOMICS = {
     conversionRate: {
       cold_snap: 0.08,
       heatwave: 0.06,
-      surplus_stock: 0.05,
     },
   },
 } as const;
@@ -156,10 +148,12 @@ function buildAudience(params: {
   type: CampaignType;
   matched: CustomerProfile[];
   now: Date;
+  /** Live products the engine builds baskets from. */
+  catalog: Product[];
   /** Promoted SKUs — required for anomaly campaigns, unused for lifecycle. */
   products?: Product[];
 }): CampaignAudience {
-  const { stream, type, matched, now, products = [] } = params;
+  const { stream, type, matched, now, catalog, products = [] } = params;
   const model = stream === 'lifecycle' ? UNIT_ECONOMICS.lifecycle : UNIT_ECONOMICS.anomaly;
 
   const estimatedReach = Math.round(
@@ -173,7 +167,7 @@ function buildAudience(params: {
   const rawOrderValue =
     stream === 'lifecycle'
       ? // What these parents would actually be sold, straight from the engine.
-        median(matched.map((customer) => generateBasket(customer, { now }).totalPrice))
+        median(matched.map((customer) => generateBasket(customer, { now, catalog }).totalPrice))
       : // One item off the promoted shelf.
         median(products.map((product) => product.price));
 
@@ -296,9 +290,9 @@ const LIFECYCLE_TITLES: Record<string, string> = {
  * segment rather than one parent at a time.
  */
 export function detectLifecycleCampaigns(
-  options: { customers?: CustomerProfile[]; now?: Date } = {},
+  options: { customers: CustomerProfile[]; catalog: Product[]; now?: Date },
 ): Campaign[] {
-  const { customers = CUSTOMERS, now = new Date() } = options;
+  const { customers, catalog, now = new Date() } = options;
   const detectedAt = nowIso(now);
 
   const lapsed = customers
@@ -323,7 +317,7 @@ export function detectLifecycleCampaigns(
       a.customer.id.localeCompare(b.customer.id),
     );
     const matched = sorted.map((signals) => signals.customer);
-    const audience = buildAudience({ stream: 'lifecycle', type, matched, now });
+    const audience = buildAudience({ stream: 'lifecycle', type, matched, now, catalog });
 
     const minMonths = Math.min(...sorted.map((s) => s.monthsSincePurchase));
     const sizeJumps = [
@@ -471,15 +465,15 @@ export function renderCampaignMessage(
 export function detectWeatherAnomalies(
   options: {
     weather?: WeatherSnapshot[];
-    customers?: CustomerProfile[];
-    catalog?: Product[];
+    customers: CustomerProfile[];
+    catalog: Product[];
     now?: Date;
-  } = {},
+  },
 ): Campaign[] {
   const {
-    weather = WEATHER_SNAPSHOTS,
-    customers = CUSTOMERS,
-    catalog = PRODUCTS,
+    weather = [],
+    customers,
+    catalog,
     now = new Date(),
   } = options;
 
@@ -518,13 +512,15 @@ export function detectWeatherAnomalies(
     const products = catalog
       .filter(
         (product) =>
-          product.stock > 0 &&
+          product.available &&
           relevantCategories.includes(product.category) &&
+          product.season !== null &&
           relevantSeasons.includes(product.season) &&
+          product.ageRange !== null &&
           product.ageRange.minMonths <= youngestAge + 6 &&
           product.ageRange.maxMonths > youngestAge,
       )
-      .sort((a, b) => b.rating - a.rating || a.id.localeCompare(b.id))
+      .sort((a, b) => a.id.localeCompare(b.id))
       .slice(0, 4);
     if (products.length === 0) continue;
 
@@ -569,7 +565,8 @@ export function detectWeatherAnomalies(
           `הורים ב${snapshot.city}`,
         ],
       },
-      audience: buildAudience({ stream: 'anomaly', type, matched: targets, now, products }),
+      audience: buildAudience({ stream: 'anomaly', type, matched: targets, now,
+        catalog, products }),
       previewCustomerId: targets[0]?.id ?? null,
       copy,
       originalCopy: { ...copy },
@@ -599,126 +596,6 @@ export function detectWeatherAnomalies(
   return campaigns.sort((a, b) => a.id.localeCompare(b.id));
 }
 
-/**
- * Flags SKUs sitting meaningfully above their own surplus threshold and groups
- * them into a single clearance proposal, so a reviewer approves one campaign
- * rather than a dozen near-identical ones.
- */
-export function detectStockSurpluses(
-  options: {
-    catalog?: Product[];
-    customers?: CustomerProfile[];
-    now?: Date;
-  } = {},
-): Campaign[] {
-  const { catalog = PRODUCTS, customers = CUSTOMERS, now = new Date() } = options;
-  const detectedAt = nowIso(now);
-
-  const surplus = catalog
-    .map((product) => ({
-      product,
-      excessUnits: product.stock - product.surplusThreshold,
-    }))
-    .filter((entry) => entry.excessUnits >= DETECTION_THRESHOLDS.minExcessUnits)
-    .sort(
-      (a, b) => b.excessUnits - a.excessUnits || a.product.id.localeCompare(b.product.id),
-    );
-
-  if (surplus.length === 0) return [];
-
-  const surplusProducts = surplus.slice(0, 5);
-  const categories = [
-    ...new Set(surplusProducts.map((entry) => entry.product.category)),
-  ];
-
-  // Target opted-in parents whose baby's age overlaps at least one surplus SKU.
-  const targets = customers.filter(
-    (customer) =>
-      customer.marketingOptIn &&
-      surplusProducts.some(
-        ({ product }) =>
-          product.ageRange.minMonths <= customer.babyAgeMonths + 3 &&
-          product.ageRange.maxMonths > customer.babyAgeMonths,
-      ),
-  );
-  if (targets.length === 0) return [];
-
-  const categoryLabels = categories.map((category) => CATEGORY_LABELS[category]);
-  // A five-category title is unreadable in the review queue and in a push notification.
-  const categoryText =
-    categoryLabels.length > 2
-      ? `${categoryLabels.slice(0, 2).join(', ')} ועוד`
-      : categoryLabels.join(' ו');
-  const discount = DETECTION_THRESHOLDS.proposedSurplusDiscount;
-
-  const copy: CampaignCopy = {
-    title: `מבצע מלאי: ${categoryText}`,
-    message: `יש לנו עודף מלאי ב${categoryText}, ולכן הכנו הנחה של ${discount}% על פריטים נבחרים שמתאימים בדיוק לגיל של התינוק שלכם. ההצעה תקפה עד גמר המלאי.`,
-    ctaLabel: 'לצפייה בפריטים',
-    discountPercent: discount,
-  };
-
-  const totalExcess = surplusProducts.reduce(
-    (sum, entry) => sum + entry.excessUnits,
-    0,
-  );
-
-  const evidence: CampaignEvidence = {
-    surplusItems: surplusProducts.map(({ product, excessUnits }) => ({
-      productId: product.id,
-      productName: product.name,
-      stock: product.stock,
-      surplusThreshold: product.surplusThreshold,
-      excessUnits,
-    })),
-  };
-
-  return [
-    {
-      id: `camp-surplus-${detectedAt.slice(0, 10)}`,
-      stream: 'anomaly',
-      type: 'surplus_stock',
-      segment: {
-        label: `עודף מלאי · ${categoryText}`,
-        triggers: [
-          `${surplusProducts.length} מק"טים חורגים מהסף`,
-          `${totalExcess} יחידות עודפות`,
-          `הנחה מוצעת ${discount}%`,
-        ],
-      },
-      audience: buildAudience({
-        stream: 'anomaly',
-        type: 'surplus_stock',
-        matched: targets,
-        now,
-        products: surplusProducts.map((entry) => entry.product),
-      }),
-      previewCustomerId: targets[0]?.id ?? null,
-      copy,
-      originalCopy: { ...copy },
-      productIds: surplusProducts.map((entry) => entry.product.id),
-      targetCustomerIds: targets.map((customer) => customer.id),
-      status: 'pending_approval',
-      detectedAt,
-      triggerReason: `${surplusProducts.length} מק"טים חורגים מסף המלאי שלהם ב-${totalExcess} יחידות במצטבר.`,
-      evidence,
-      confidence: Math.min(0.9, 0.55 + totalExcess / 1000),
-      severity:
-        totalExcess >= DETECTION_THRESHOLDS.severeExcessUnits ? 'high' : 'medium',
-      audit: [
-        auditEntry(
-          detectedAt,
-          'detected',
-          'system',
-          'זוהה עודף מלאי; ההצעה ממתינה לאישור אנושי.',
-        ),
-      ],
-      reviewedBy: null,
-      reviewedAt: null,
-    },
-  ];
-}
-
 const SEVERITY_RANK = { high: 0, medium: 1, low: 2 } as const;
 
 const byUrgency = (a: Campaign, b: Campaign): number =>
@@ -726,18 +603,16 @@ const byUrgency = (a: Campaign, b: Campaign): number =>
   b.confidence - a.confidence ||
   a.id.localeCompare(b.id);
 
-/** Reactive stream only: weather anomalies and stock overhang. */
+/** Reactive stream only. Empty until a real weather source is passed in. */
 export function detectAnomalyCampaigns(
   options: {
     weather?: WeatherSnapshot[];
-    customers?: CustomerProfile[];
-    catalog?: Product[];
+    customers: CustomerProfile[];
+    catalog: Product[];
     now?: Date;
-  } = {},
+  },
 ): Campaign[] {
-  return [...detectWeatherAnomalies(options), ...detectStockSurpluses(options)].sort(
-    byUrgency,
-  );
+  return detectWeatherAnomalies(options).sort(byUrgency);
 }
 
 /**
@@ -747,10 +622,10 @@ export function detectAnomalyCampaigns(
 export function detectAllCampaigns(
   options: {
     weather?: WeatherSnapshot[];
-    customers?: CustomerProfile[];
-    catalog?: Product[];
+    customers: CustomerProfile[];
+    catalog: Product[];
     now?: Date;
-  } = {},
+  },
 ): Campaign[] {
   return [
     ...detectLifecycleCampaigns(options).sort(byUrgency),
@@ -794,7 +669,7 @@ export const getPendingCampaigns = (campaigns: Campaign[]): Campaign[] =>
 /** Assemble the review packet shown in the marketing manager's queue. */
 export function buildReviewSummary(
   campaign: Campaign,
-  catalog: Product[] = PRODUCTS,
+  catalog: Product[],
 ): CampaignReviewSummary {
   const products = campaign.productIds
     .map((id) => catalog.find((product) => product.id === id))
@@ -812,7 +687,7 @@ export function buildReviewSummary(
   if (campaign.stream === 'anomaly' && products.length === 0) {
     blockers.push('לא נמצאו מוצרים זמינים לקמפיין.');
   }
-  if (products.some((product) => product.stock === 0)) {
+  if (products.some((product) => !product.available)) {
     blockers.push('אחד המוצרים אזל מהמלאי.');
   }
   if (campaign.copy.discountPercent < 0 || campaign.copy.discountPercent > 100) {
@@ -897,9 +772,9 @@ export function editCampaignCopy(
 export function approveCampaign(
   campaign: Campaign,
   reviewer: string,
-  options: { note?: string; catalog?: Product[]; now?: Date } = {},
+  options: { note?: string; catalog: Product[]; now?: Date },
 ): CampaignActionResult {
-  const { note, catalog = PRODUCTS, now = new Date() } = options;
+  const { note, catalog, now = new Date() } = options;
 
   if (!isPendingApproval(campaign)) {
     return {

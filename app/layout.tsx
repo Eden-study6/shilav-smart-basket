@@ -1,18 +1,19 @@
 import type { Metadata } from 'next';
-import { Heebo } from 'next/font/google';
+import { Assistant } from 'next/font/google';
 import './globals.css';
 
-/** Heebo carries a full Hebrew glyph set and reads cleanly at small sizes on mobile. */
-const heebo = Heebo({
-  variable: '--font-heebo',
+/** Assistant is one of the fonts the Shilav store itself declares, and is openly licensed. */
+const assistant = Assistant({
+  variable: '--font-assistant',
   subsets: ['hebrew', 'latin'],
   display: 'swap',
 });
 
 export const metadata: Metadata = {
-  title: 'שילב | הסל החכם שלי',
+  title: 'הסל החכם | הדגמה עם מוצרי שילב',
   description:
-    'סל מותאם אישית לתינוק שלך – לפי שלב ההתפתחות, המידה הנוכחית והעונה. שילב.',
+    'סל מותאם אישית לתינוק שלך – לפי שלב ההתפתחות, המידה הנוכחית והעונה. הדגמה פנימית, לא האתר הרשמי של שילב.',
+  robots: { index: false, follow: false },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -27,11 +28,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html
       lang="he"
       dir="rtl"
-      className={`${heebo.variable} h-full antialiased`}
+      className={`${assistant.variable} h-full antialiased`}
       suppressHydrationWarning
     >
       <body
-        className="min-h-full flex flex-col bg-cream-100 text-ink font-sans"
+        className="min-h-full flex flex-col bg-white text-ink font-sans"
         suppressHydrationWarning
       >
         {children}

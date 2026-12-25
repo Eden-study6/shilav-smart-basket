@@ -12,7 +12,6 @@ import {
   Send,
   ShieldCheck,
   Snowflake,
-  TrendingDown,
   TrendingUp,
   TriangleAlert,
   Users,
@@ -24,6 +23,7 @@ import type {
   CampaignStream,
   CampaignType,
   CustomerProfile,
+  Product,
 } from '@/lib/types';
 import { buildReviewSummary, renderCampaignMessage } from '@/lib/campaignEngine';
 import { WhatsAppPreview } from '@/components/WhatsAppPreview';
@@ -31,6 +31,8 @@ import { cn, formatPrice } from '@/lib/utils';
 
 interface AdminDashboardProps {
   campaigns: Campaign[];
+  /** Live catalog, for resolving promoted products. */
+  catalog: Product[];
   customers: CustomerProfile[];
   onApprove: (campaignId: string) => void;
   onReject: (campaignId: string, reason: string) => void;
@@ -45,16 +47,16 @@ interface AdminDashboardProps {
 }
 
 const STATUS_STYLES: Record<Campaign['status'], { label: string; className: string }> = {
-  pending_approval: { label: 'ממתין לאישור', className: 'bg-cream-300 text-ink' },
-  approved: { label: 'אושר', className: 'bg-sage-200 text-sage-600' },
-  rejected: { label: 'נדחה', className: 'bg-blush-200 text-ink-muted' },
-  sent: { label: 'נשלח', className: 'bg-sky-baby-200 text-ink' },
+  pending_approval: { label: 'ממתין לאישור', className: 'bg-line text-ink' },
+  approved: { label: 'אושר', className: 'bg-warm text-ink' },
+  rejected: { label: 'נדחה', className: 'bg-mist text-ink-muted' },
+  sent: { label: 'נשלח', className: 'bg-mist text-ink' },
 };
 
 const SEVERITY_STYLES: Record<Campaign['severity'], string> = {
-  high: 'bg-terracotta-400 text-cream-50',
-  medium: 'bg-terracotta-200 text-terracotta-600',
-  low: 'bg-cream-300 text-ink-muted',
+  high: 'bg-brand text-white',
+  medium: 'bg-brand-tint text-brand',
+  low: 'bg-line text-ink-muted',
 };
 
 const SEVERITY_LABELS: Record<Campaign['severity'], string> = {
@@ -69,7 +71,6 @@ const TYPE_META: Record<CampaignType, { label: string; icon: typeof Baby }> = {
   replenishment: { label: 'חידוש קשר', icon: Clock },
   cold_snap: { label: 'גל קור מקומי', icon: Snowflake },
   heatwave: { label: 'גל חום', icon: Flame },
-  surplus_stock: { label: 'עודף מלאי', icon: TrendingDown },
 };
 
 const STREAM_TABS: Array<{ stream: CampaignStream; title: string; subtitle: string }> = [
@@ -81,7 +82,7 @@ const STREAM_TABS: Array<{ stream: CampaignStream; title: string; subtitle: stri
   {
     stream: 'anomaly',
     title: 'אירועים חריגים',
-    subtitle: 'מזג אוויר ומלאי',
+    subtitle: 'מזג אוויר',
   },
 ];
 
@@ -96,6 +97,7 @@ const STREAM_TABS: Array<{ stream: CampaignStream; title: string; subtitle: stri
  */
 export function AdminDashboard({
   campaigns,
+  catalog,
   customers,
   onApprove,
   onReject,
@@ -108,6 +110,12 @@ export function AdminDashboard({
   const [activeStream, setActiveStream] = useState<CampaignStream>('lifecycle');
   const [previewCampaignId, setPreviewCampaignId] = useState<string | null>(null);
 
+  /* A stream with no source behind it (weather, for now) gets no tab at all. */
+  const visibleTabs = STREAM_TABS.filter(
+    (tab) =>
+      tab.stream === 'lifecycle' ||
+      campaigns.some((campaign) => campaign.stream === tab.stream),
+  );
   const visible = campaigns.filter((campaign) => campaign.stream === activeStream);
   const pendingAll = campaigns.filter(
     (campaign) => campaign.status === 'pending_approval',
@@ -126,14 +134,14 @@ export function AdminDashboard({
   return (
     <div className="space-y-5">
       {/* ----------------------------- Header ----------------------------- */}
-      <section className="rounded-basket border border-cream-300 bg-gradient-to-bl from-sage-100 via-cream-50 to-cream-200 p-5 shadow-sm">
+      <section className="rounded-card border border-line bg-warm p-5 shadow-sm">
         <div className="flex items-center gap-2">
-          <ShieldCheck className="size-5 text-sage-600" aria-hidden />
+          <ShieldCheck className="size-5 text-ink" aria-hidden />
           <h1 className="text-xl font-bold tracking-tight">מרכז אישור קמפיינים</h1>
         </div>
         <p className="mt-2 text-sm leading-relaxed text-ink-muted">
           המערכת בונה סגמנטים ומכינה הצעות בלבד. שום הודעה לא נשלחת ללקוחות לפני אישור אנושי
-          מפורש, וכל פעולה נרשמת ביומן.
+          מפורש, וכל פעולה נרשמת ביומן. בהדגמה הזו גם ״שליחה״ רק מסומנת, ואינה יוצאת בפועל.
         </p>
         <div className="mt-4 flex flex-wrap gap-2">
           <Stat icon={Clock} label="ממתינים לאישור" value={String(pendingAll.length)} />
@@ -144,12 +152,12 @@ export function AdminDashboard({
             value={formatPrice(projectedRevenue)}
           />
         </div>
-        <p className="mt-3 text-xs text-ink-light">מאשר/ת מחובר/ת: {reviewer}</p>
+        <p className="mt-3 text-xs text-ink-muted">מאשר/ת מחובר/ת: {reviewer}</p>
       </section>
 
       {/* ------------------------------ Tabs ------------------------------ */}
-      <div role="tablist" aria-label="סוגי קמפיינים" className="grid grid-cols-2 gap-2">
-        {STREAM_TABS.map((tab) => {
+      <div role="tablist" aria-label="סוגי קמפיינים" className="grid gap-2 sm:grid-cols-2">
+        {visibleTabs.map((tab) => {
           const inStream = campaigns.filter(
             (campaign) => campaign.stream === tab.stream,
           );
@@ -167,12 +175,12 @@ export function AdminDashboard({
               aria-selected={isActive}
               onClick={() => setActiveStream(tab.stream)}
               className={cn(
-                'rounded-basket border p-4 text-start transition-colors',
+                'rounded-card border p-4 text-start transition-colors',
                 isActive
                   ? isPrimary
-                    ? 'border-terracotta-400 bg-terracotta-100'
-                    : 'border-sage-400 bg-sage-100'
-                  : 'border-cream-300 bg-cream-50 hover:border-cream-300 hover:bg-cream-100',
+                    ? 'border-brand bg-brand-tint'
+                    : 'border-brand bg-warm'
+                  : 'border-line bg-white hover:border-line hover:bg-mist',
               )}
             >
               <div className="flex items-start justify-between gap-2">
@@ -180,20 +188,20 @@ export function AdminDashboard({
                   className={cn(
                     'font-bold leading-tight',
                     isPrimary ? 'text-base' : 'text-sm',
-                    isActive && isPrimary && 'text-terracotta-600',
+                    isActive && isPrimary && 'text-brand',
                   )}
                 >
                   {tab.title}
                 </p>
                 {pending > 0 && (
-                  <span className="ltr-nums grid min-w-5 shrink-0 place-items-center rounded-full bg-terracotta-400 px-1 text-[11px] font-semibold text-cream-50">
+                  <span className="ltr-nums grid min-w-5 shrink-0 place-items-center rounded-full bg-brand px-1 text-[11px] font-semibold text-white">
                     {pending}
                   </span>
                 )}
               </div>
               <p className="mt-1 text-xs text-ink-muted">{tab.subtitle}</p>
               {isPrimary && (
-                <p className="mt-2 inline-block rounded-full bg-cream-50/80 px-2 py-0.5 text-[10px] font-medium text-ink-muted">
+                <p className="mt-2 inline-block rounded-full bg-white px-2 py-0.5 text-[10px] font-medium text-ink-muted">
                   ערוץ ראשי · נפח גבוה
                 </p>
               )}
@@ -206,8 +214,8 @@ export function AdminDashboard({
         <p
           role="status"
           className={cn(
-            'rounded-basket px-4 py-3 text-sm',
-            notice.ok ? 'bg-sage-100 text-sage-600' : 'bg-blush-100 text-ink-muted',
+            'rounded-card px-4 py-3 text-sm',
+            notice.ok ? 'bg-warm text-ink' : 'bg-brand-tint text-ink-muted',
           )}
         >
           {notice.text}
@@ -216,7 +224,7 @@ export function AdminDashboard({
 
       {/* ----------------------------- Queue ----------------------------- */}
       {visible.length === 0 ? (
-        <p className="rounded-basket border border-dashed border-cream-300 bg-cream-50 p-8 text-center text-sm text-ink-muted">
+        <p className="rounded-card border border-dashed border-line bg-white p-8 text-center text-sm text-ink-muted">
           {activeStream === 'lifecycle'
             ? 'אין כרגע סגמנטים שוטפים. כל ההורים רכשו לאחרונה או שטרם הגיעו לצומת גדילה.'
             : 'לא זוהו אנומליות. אין הצעות שממתינות לטיפול.'}
@@ -227,6 +235,7 @@ export function AdminDashboard({
             <li key={campaign.id}>
               <CampaignCard
                 campaign={campaign}
+                catalog={catalog}
                 customers={customers}
                 now={now}
                 onApprove={onApprove}
@@ -258,6 +267,7 @@ export function AdminDashboard({
 
 function CampaignCard({
   campaign,
+  catalog,
   customers,
   now,
   onApprove,
@@ -267,6 +277,7 @@ function CampaignCard({
   onPreview,
 }: {
   campaign: Campaign;
+  catalog: Product[];
   customers: CustomerProfile[];
   now: Date;
   onApprove: (campaignId: string) => void;
@@ -275,7 +286,7 @@ function CampaignCard({
   onSend: (campaignId: string) => void;
   onPreview: () => void;
 }) {
-  const summary = buildReviewSummary(campaign);
+  const summary = buildReviewSummary(campaign, catalog);
   const [isEditing, setIsEditing] = useState(false);
   const [draft, setDraft] = useState<CampaignCopy>(campaign.copy);
   const [rejectReason, setRejectReason] = useState('');
@@ -292,9 +303,9 @@ function CampaignCard({
   const isWardrobeAov = audience.aovBasis === 'seasonal_wardrobe';
 
   return (
-    <article className="overflow-hidden rounded-basket border border-cream-300 bg-cream-50 shadow-sm">
+    <article className="overflow-hidden rounded-card border border-line bg-white shadow-sm">
       {/* Header */}
-      <div className="flex flex-wrap items-center gap-2 border-b border-cream-200 bg-cream-100 px-5 py-3">
+      <div className="flex flex-wrap items-center gap-2 border-b border-line bg-mist px-5 py-3">
         <TypeIcon className="size-4 text-ink-muted" aria-hidden />
         <span className="text-xs font-medium text-ink-muted">{meta.label}</span>
         <span
@@ -310,7 +321,7 @@ function CampaignCard({
         >
           {status.label}
         </span>
-        <span className="ltr-nums ms-auto text-[11px] text-ink-light">
+        <span className="ltr-nums ms-auto text-[11px] text-ink-muted">
           ודאות {Math.round(campaign.confidence * 100)}%
         </span>
       </div>
@@ -323,7 +334,7 @@ function CampaignCard({
             {campaign.segment.triggers.map((trigger) => (
               <li
                 key={trigger}
-                className="rounded-full bg-sage-100 px-2.5 py-1 text-[11px] font-medium text-sage-600"
+                className="rounded-full bg-warm px-2.5 py-1 text-[11px] font-medium text-ink"
               >
                 {trigger}
               </li>
@@ -349,7 +360,7 @@ function CampaignCard({
           />
         </div>
         <div className="-mt-2 space-y-1">
-          <p className="text-[11px] leading-relaxed text-ink-light">
+          <p className="text-[11px] leading-relaxed text-ink-muted">
             חישוב מבוסס:{' '}
             <span className="ltr-nums font-medium">
               {audience.estimatedReach.toLocaleString('en-US')}
@@ -362,7 +373,7 @@ function CampaignCard({
             <span className="ltr-nums font-medium">{audience.averageBasketValue}</span> ₪ סל
             ממוצע
           </p>
-          <p className="text-[11px] leading-relaxed text-ink-light">
+          <p className="text-[11px] leading-relaxed text-ink-muted">
             {isWardrobeAov
               ? 'סל עונתי מלא (5-8 פריטי בסיס)'
               : 'פריט בודד ברכישת דחף'}{' '}
@@ -378,16 +389,16 @@ function CampaignCard({
               value={draft.title}
               onChange={(event) => setDraft({ ...draft, title: event.target.value })}
               aria-label="כותרת הקמפיין"
-              className="w-full rounded-xl border border-cream-300 bg-cream-100 px-3 py-2 text-sm font-semibold outline-none focus:border-terracotta-400"
+              className="w-full rounded-xl border border-control bg-white px-3 py-2 text-sm font-semibold focus:border-brand"
             />
             <textarea
               value={draft.message}
               rows={5}
               onChange={(event) => setDraft({ ...draft, message: event.target.value })}
               aria-label="תוכן ההודעה"
-              className="w-full rounded-xl border border-cream-300 bg-cream-100 px-3 py-2 text-sm leading-relaxed outline-none focus:border-terracotta-400"
+              className="w-full rounded-xl border border-control bg-white px-3 py-2 text-sm leading-relaxed focus:border-brand"
             />
-            <p className="text-[11px] text-ink-light">
+            <p className="text-[11px] text-ink-muted">
               ניתן להשתמש בשדות אישיים: {'{{parentName}}'} · {'{{babyName}}'} ·{' '}
               {'{{babyAgeMonths}}'} · {'{{nextSize}}'} · {'{{upcomingSeason}}'}
             </p>
@@ -402,7 +413,7 @@ function CampaignCard({
                   onChange={(event) =>
                     setDraft({ ...draft, discountPercent: Number(event.target.value) })
                   }
-                  className="ltr-nums w-20 rounded-lg border border-cream-300 bg-cream-100 px-2 py-1.5 text-sm outline-none focus:border-terracotta-400"
+                  className="ltr-nums w-20 rounded-lg border border-control bg-white px-2 py-1.5 text-sm focus:border-brand"
                 />
               </label>
               <label className="flex items-center gap-2 text-xs text-ink-muted">
@@ -410,7 +421,7 @@ function CampaignCard({
                 <input
                   value={draft.ctaLabel}
                   onChange={(event) => setDraft({ ...draft, ctaLabel: event.target.value })}
-                  className="w-44 rounded-lg border border-cream-300 bg-cream-100 px-2 py-1.5 text-sm outline-none focus:border-terracotta-400"
+                  className="w-44 rounded-lg border border-control bg-white px-2 py-1.5 text-sm focus:border-brand"
                 />
               </label>
             </div>
@@ -421,7 +432,7 @@ function CampaignCard({
                   onEdit(campaign.id, draft);
                   setIsEditing(false);
                 }}
-                className="rounded-full bg-sage-400 px-4 py-2 text-xs font-semibold text-cream-50 hover:bg-sage-500"
+                className="rounded-full bg-brand px-4 py-2 text-xs font-semibold text-white hover:bg-brand-dark"
               >
                 שמירת טיוטה
               </button>
@@ -431,14 +442,14 @@ function CampaignCard({
                   setDraft(campaign.copy);
                   setIsEditing(false);
                 }}
-                className="rounded-full border border-cream-300 px-4 py-2 text-xs font-medium text-ink-muted hover:bg-cream-100"
+                className="rounded-full border border-line px-4 py-2 text-xs font-medium text-ink-muted hover:bg-mist"
               >
                 ביטול
               </button>
             </div>
           </div>
         ) : (
-          <div className="rounded-2xl bg-cream-100 p-4">
+          <div className="rounded-card bg-mist p-4">
             <p className="text-xs font-bold">{campaign.copy.title}</p>
             <p className="mt-1.5 whitespace-pre-line text-sm leading-relaxed text-ink-muted">
               {previewCustomer
@@ -446,21 +457,21 @@ function CampaignCard({
                 : campaign.copy.message}
             </p>
             <div className="mt-2.5 flex flex-wrap items-center gap-2 text-xs">
-              <span className="rounded-full bg-cream-200 px-2.5 py-1 text-ink-muted">
+              <span className="rounded-full bg-mist px-2.5 py-1 text-ink-muted">
                 {campaign.copy.ctaLabel}
               </span>
               {campaign.copy.discountPercent > 0 && (
-                <span className="ltr-nums rounded-full bg-terracotta-100 px-2.5 py-1 font-semibold text-terracotta-600">
+                <span className="ltr-nums rounded-full bg-brand-tint px-2.5 py-1 font-semibold text-brand">
                   {campaign.copy.discountPercent}% הנחה
                 </span>
               )}
               {summary.copyWasEdited && (
-                <span className="rounded-full bg-sky-baby-200 px-2.5 py-1 text-ink">
+                <span className="rounded-full bg-mist px-2.5 py-1 text-ink">
                   נוסח נערך ידנית
                 </span>
               )}
               {previewCustomer && (
-                <span className="rounded-full bg-cream-200 px-2.5 py-1 text-ink-light">
+                <span className="rounded-full bg-mist px-2.5 py-1 text-ink-muted">
                   מוצג עבור {previewCustomer.babyName}
                 </span>
               )}
@@ -469,7 +480,7 @@ function CampaignCard({
         )}
 
         {/* Evidence */}
-        <details className="rounded-2xl bg-cream-100 p-4">
+        <details className="rounded-card bg-mist p-4">
           <summary className="cursor-pointer list-none text-xs font-bold">
             מה הפעיל את ההצעה
           </summary>
@@ -482,7 +493,7 @@ function CampaignCard({
               {campaign.evidence.lifecycleRows.map((row) => (
                 <li
                   key={row.customerId}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-cream-50 px-3 py-2 text-xs"
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white px-3 py-2 text-xs"
                 >
                   <span className="font-medium">
                     {row.babyName} · {row.parentName}
@@ -514,22 +525,6 @@ function CampaignCard({
             </dl>
           )}
 
-          {campaign.evidence.surplusItems && (
-            <ul className="mt-3 space-y-1.5">
-              {campaign.evidence.surplusItems.map((entry) => (
-                <li
-                  key={entry.productId}
-                  className="flex items-center justify-between gap-2 text-xs"
-                >
-                  <span className="min-w-0 truncate text-ink-muted">{entry.productName}</span>
-                  <span className="ltr-nums shrink-0 font-medium text-terracotta-600">
-                    +{entry.excessUnits} יח׳
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-
           <div className="mt-3 flex flex-wrap gap-3 text-xs text-ink-muted">
             <span className="flex items-center gap-1.5">
               <Users className="size-3.5" aria-hidden />
@@ -545,7 +540,7 @@ function CampaignCard({
         </details>
 
         {summary.blockers.length > 0 && (
-          <p className="flex items-start gap-2 rounded-2xl bg-blush-100 px-4 py-3 text-xs text-ink-muted">
+          <p className="flex items-start gap-2 rounded-card bg-brand-tint px-4 py-3 text-xs text-ink-muted">
             <TriangleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden />
             {summary.blockers.join(' ')}
           </p>
@@ -557,7 +552,7 @@ function CampaignCard({
             <button
               type="button"
               onClick={onPreview}
-              className="flex items-center gap-1.5 rounded-full border border-sage-300 bg-sage-100 px-4 py-2.5 text-xs font-semibold text-sage-600 transition-colors hover:bg-sage-200"
+              className="flex items-center gap-1.5 rounded-full border border-control bg-warm px-4 py-2.5 text-xs font-semibold text-ink transition-colors hover:bg-mist"
             >
               <MessageCircle className="size-3.5" aria-hidden />
               תצוגת וואטסאפ
@@ -570,7 +565,7 @@ function CampaignCard({
                 type="button"
                 onClick={() => onApprove(campaign.id)}
                 disabled={summary.blockers.length > 0}
-                className="flex items-center gap-1.5 rounded-full bg-sage-400 px-4 py-2.5 text-xs font-semibold text-cream-50 transition-colors hover:bg-sage-500 disabled:cursor-not-allowed disabled:opacity-50"
+                className="flex items-center gap-1.5 rounded-full bg-brand px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <Check className="size-3.5" aria-hidden />
                 אישור לשליחה
@@ -578,7 +573,7 @@ function CampaignCard({
               <button
                 type="button"
                 onClick={() => setIsEditing(true)}
-                className="flex items-center gap-1.5 rounded-full border border-cream-300 px-4 py-2.5 text-xs font-medium text-ink transition-colors hover:bg-cream-100"
+                className="flex items-center gap-1.5 rounded-full border border-line px-4 py-2.5 text-xs font-medium text-ink transition-colors hover:bg-mist"
               >
                 <Pencil className="size-3.5" aria-hidden />
                 עריכת נוסח
@@ -586,7 +581,7 @@ function CampaignCard({
               <button
                 type="button"
                 onClick={() => setIsRejecting((value) => !value)}
-                className="flex items-center gap-1.5 rounded-full border border-cream-300 px-4 py-2.5 text-xs font-medium text-ink-muted transition-colors hover:bg-blush-100"
+                className="flex items-center gap-1.5 rounded-full border border-line px-4 py-2.5 text-xs font-medium text-ink-muted transition-colors hover:bg-brand-tint"
               >
                 <X className="size-3.5" aria-hidden />
                 דחייה
@@ -598,7 +593,7 @@ function CampaignCard({
             <button
               type="button"
               onClick={() => onSend(campaign.id)}
-              className="flex items-center gap-1.5 rounded-full bg-terracotta-400 px-4 py-2.5 text-xs font-semibold text-cream-50 transition-colors hover:bg-terracotta-500"
+              className="flex items-center gap-1.5 rounded-full bg-brand px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-brand-dark"
             >
               <Send className="size-3.5" aria-hidden />
               שליחה ל<span className="ltr-nums">{summary.reach}</span> נמענים
@@ -613,7 +608,7 @@ function CampaignCard({
               onChange={(event) => setRejectReason(event.target.value)}
               placeholder="סיבת הדחייה (חובה)"
               aria-label="סיבת הדחייה"
-              className="min-w-0 flex-1 rounded-xl border border-cream-300 bg-cream-100 px-3 py-2 text-xs outline-none focus:border-terracotta-400"
+              className="min-w-0 flex-1 rounded-xl border border-control bg-white px-3 py-2 text-xs focus:border-brand"
             />
             <button
               type="button"
@@ -622,7 +617,7 @@ function CampaignCard({
                 setRejectReason('');
                 setIsRejecting(false);
               }}
-              className="shrink-0 rounded-xl bg-ink-muted px-4 py-2 text-xs font-semibold text-cream-50 hover:bg-ink"
+              className="shrink-0 rounded-xl bg-ink-muted px-4 py-2 text-xs font-semibold text-white hover:bg-ink"
             >
               אישור דחייה
             </button>
@@ -634,7 +629,7 @@ function CampaignCard({
           <summary className="cursor-pointer list-none text-xs font-medium text-ink-muted underline underline-offset-4">
             יומן פעולות ({campaign.audit.length})
           </summary>
-          <ol className="mt-2 space-y-1.5 border-s-2 border-cream-300 ps-3">
+          <ol className="mt-2 space-y-1.5 border-s-2 border-line ps-3">
             {campaign.audit.map((entry, index) => (
               <li key={`${entry.at}-${index}`} className="text-xs text-ink-muted">
                 <span className="font-medium text-ink">{entry.actor}</span> · {entry.note}
@@ -657,8 +652,8 @@ function Stat({
   value: string;
 }) {
   return (
-    <div className="flex items-center gap-2 rounded-2xl bg-cream-50/80 px-3.5 py-2 shadow-sm">
-      <Icon className="size-4 text-sage-600" aria-hidden />
+    <div className="flex items-center gap-2 rounded-card bg-white px-3.5 py-2 shadow-sm">
+      <Icon className="size-4 text-ink" aria-hidden />
       <div className="leading-tight">
         <p className="ltr-nums text-base font-bold">{value}</p>
         <p className="text-[11px] text-ink-muted">{label}</p>
@@ -679,12 +674,12 @@ function Metric({
   highlight?: boolean;
 }) {
   return (
-    <div className={cn('rounded-xl px-2 py-2', highlight ? 'bg-terracotta-100' : 'bg-cream-100')}>
+    <div className={cn('rounded-xl px-2 py-2', highlight ? 'bg-brand-tint' : 'bg-mist')}>
       <dt className="text-[11px] text-ink-muted">{label}</dt>
       <dd
         className={cn(
           'ltr-nums text-sm font-bold',
-          highlight ? 'text-terracotta-600' : 'text-ink',
+          highlight ? 'text-brand' : 'text-ink',
         )}
       >
         {value}

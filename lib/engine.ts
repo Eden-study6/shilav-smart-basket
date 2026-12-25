@@ -7,8 +7,8 @@
  *   3. Everything else — weather anomalies are demoted to `secondarySuggestions`
  *      and never compete with a milestone gap for a slot in the main basket.
  *
- * Every function here is pure and deterministic: the same inputs always produce
- * the same basket, so the demo is reproducible. Ties break on product id.
+ * Every function here is pure and deterministic. The live catalog is passed in by
+ * the caller; nothing in this file reads products on its own.
  */
 
 import {
@@ -24,6 +24,7 @@ import {
   type MilestoneRule,
   type ParsedIntent,
   type Product,
+  type ProductVariant,
   type ProductCategory,
   type PurchaseHistory,
   type Season,
@@ -33,90 +34,15 @@ import {
 } from './types';
 import {
   MILESTONE_RULES,
-  PRODUCTS,
   PURCHASE_HISTORY,
   getPurchaseHistoryForCustomer,
-} from './mockData';
+} from './demoProfiles';
+import { SIZE_BANDS } from './sizeBands';
+import { SIZED_CATEGORIES, variantForSize } from './shilavCatalog';
 
 /* -------------------------------------------------------------------------- */
 /*                             Baby Growth Index                               */
 /* -------------------------------------------------------------------------- */
-
-/**
- * Israeli retail sizing ladder for 0–36 months.
- *
- * Sizes are the European cm-based codes used on Shilav labels. The height and
- * weight windows follow the WHO child growth standards, which the Israeli
- * Ministry of Health (טיפת חלב) adopted as its national growth curves — the
- * figures here are the boy/girl medians rounded to the nearest half unit, so
- * they describe an average Israeli baby rather than any individual one.
- */
-export const SIZE_BANDS: SizeBand[] = [
-  {
-    code: '50-56',
-    label: 'מידה 50-56 (יילוד עד חודשיים)',
-    ageRange: { minMonths: 0, maxMonths: 2 },
-    heightCmRange: { min: 46, max: 58 },
-    weightKgRange: { min: 2.5, max: 4.5 },
-    stage: 'newborn',
-  },
-  {
-    code: '62',
-    label: 'מידה 62 (2-4 חודשים)',
-    ageRange: { minMonths: 2, maxMonths: 4 },
-    heightCmRange: { min: 56, max: 63 },
-    weightKgRange: { min: 4.5, max: 6.5 },
-    stage: 'newborn',
-  },
-  {
-    code: '68',
-    label: 'מידה 68 (4-6 חודשים)',
-    ageRange: { minMonths: 4, maxMonths: 6 },
-    heightCmRange: { min: 62, max: 68 },
-    weightKgRange: { min: 6, max: 8 },
-    stage: 'early_infant',
-  },
-  {
-    code: '74',
-    label: 'מידה 74 (6-9 חודשים)',
-    ageRange: { minMonths: 6, maxMonths: 9 },
-    heightCmRange: { min: 67, max: 73 },
-    weightKgRange: { min: 7, max: 9 },
-    stage: 'sitting',
-  },
-  {
-    code: '80',
-    label: 'מידה 80 (9-12 חודשים)',
-    ageRange: { minMonths: 9, maxMonths: 12 },
-    heightCmRange: { min: 72, max: 79 },
-    weightKgRange: { min: 8.5, max: 10.5 },
-    stage: 'crawling',
-  },
-  {
-    code: '86',
-    label: 'מידה 86 (12-18 חודשים)',
-    ageRange: { minMonths: 12, maxMonths: 18 },
-    heightCmRange: { min: 78, max: 86 },
-    weightKgRange: { min: 10, max: 12 },
-    stage: 'first_steps',
-  },
-  {
-    code: '92',
-    label: 'מידה 92 (18-24 חודשים)',
-    ageRange: { minMonths: 18, maxMonths: 24 },
-    heightCmRange: { min: 85, max: 92 },
-    weightKgRange: { min: 11.5, max: 13.5 },
-    stage: 'toddler',
-  },
-  {
-    code: '98',
-    label: 'מידה 98 (24-36 חודשים)',
-    ageRange: { minMonths: 24, maxMonths: 36 },
-    heightCmRange: { min: 91, max: 99 },
-    weightKgRange: { min: 13, max: 15.5 },
-    stage: 'independent',
-  },
-];
 
 const clampMonths = (months: number): number => Math.min(Math.max(months, 0), 35);
 
@@ -145,15 +71,13 @@ export function getNextSize(code: SizeCode): SizeCode | null {
 /**
  * Baby Growth Index — where this baby sits on the sizing ladder and what to buy next.
  *
- * A size counts as "owned" when a past purchase of an apparel item offered that
- * size *and* the baby was in that size band at the time of purchase. When the
+ * A size counts as "owned" when a past apparel purchase was in that size. When the
  * size that fits today is already covered, the recommendation moves a rung up:
  * there is no point selling a parent the size their drawer is already full of.
  */
 export function getGrowthProjection(
   profile: CustomerProfile,
   history: PurchaseHistory[] = getPurchaseHistoryForCustomer(profile.id),
-  catalog: Product[] = PRODUCTS,
 ): GrowthProjection {
   const currentBand = getSizeBandForAge(profile.babyAgeMonths);
   const currentSize = currentBand.code;
@@ -161,14 +85,7 @@ export function getGrowthProjection(
 
   const ownedSizes: SizeCode[] = [];
   for (const purchase of history) {
-    const product = catalog.find((candidate) => candidate.id === purchase.productId);
-    if (!product || product.availableSizes.length === 0) continue;
-
-    // The size the baby actually wore when that item was bought.
-    const wornSize = getSizeBandForAge(purchase.babyAgeAtPurchase).code;
-    if (product.availableSizes.includes(wornSize) && !ownedSizes.includes(wornSize)) {
-      ownedSizes.push(wornSize);
-    }
+    if (purchase.size && !ownedSizes.includes(purchase.size)) ownedSizes.push(purchase.size);
   }
   ownedSizes.sort((a, b) => sizeIndex(a) - sizeIndex(b));
 
@@ -236,7 +153,11 @@ export function getCurrentSeason(date: Date = new Date()): Season {
 }
 
 /** How well a product's season fits the season we are buying for. */
-function seasonFit(productSeason: Season, target: Season): 'match' | 'neutral' | 'clash' {
+function seasonFit(
+  productSeason: Season | null,
+  target: Season,
+): 'match' | 'neutral' | 'clash' {
+  if (productSeason === null) return 'neutral'; // the store does not say
   if (productSeason === 'all_season' || target === 'all_season') return 'neutral';
   if (productSeason === target) return 'match';
   const opposites: Record<string, Season> = { winter: 'summer', summer: 'winter' };
@@ -263,13 +184,10 @@ export interface CategoryGap {
 /** Units owned per category, counting only items bought for this baby. */
 export function getOwnedQuantitiesByCategory(
   history: PurchaseHistory[],
-  catalog: Product[] = PRODUCTS,
 ): Partial<Record<ProductCategory, number>> {
   const owned: Partial<Record<ProductCategory, number>> = {};
   for (const purchase of history) {
-    const product = catalog.find((candidate) => candidate.id === purchase.productId);
-    if (!product) continue;
-    owned[product.category] = (owned[product.category] ?? 0) + purchase.quantity;
+    owned[purchase.category] = (owned[purchase.category] ?? 0) + purchase.quantity;
   }
   return owned;
 }
@@ -281,10 +199,9 @@ export function getOwnedQuantitiesByCategory(
 export function analyzeGaps(
   profile: CustomerProfile,
   history: PurchaseHistory[] = getPurchaseHistoryForCustomer(profile.id),
-  catalog: Product[] = PRODUCTS,
 ): CategoryGap[] {
   const rule = getMilestoneRuleForAge(profile.babyAgeMonths);
-  const owned = getOwnedQuantitiesByCategory(history, catalog);
+  const owned = getOwnedQuantitiesByCategory(history);
 
   const toGap = (category: ProductCategory, isRequired: boolean): CategoryGap => {
     const required = isRequired ? rule.minimumQuantityPerCategory : 1;
@@ -324,66 +241,58 @@ export const TONE_SWITCH_MONTHS = 6;
 export const getToneForAge = (ageMonths: number): ReasonTone =>
   ageMonths < TONE_SWITCH_MONTHS ? 'clinical' : 'warm';
 
+/*
+ * These lines sit next to real products, so they speak about the need and never
+ * about features of the item, which only the store's own page can state.
+ */
 const REASON_TEMPLATES: Record<ProductCategory, Record<ReasonTone, string>> = {
   bodysuit: {
-    clinical:
-      'בשלב זה חיוני לתמוך בחום הגוף ובוויסות חושי – שכבת בסיס צמודה מכותנה מפחיתה גירוי עורי ושומרת על טמפרטורה יציבה.',
-    warm: 'בגד גוף הוא הפריט שנגמר הכי מהר בארון – שווה מארז נוסף לפני הכביסה הבאה.',
+    clinical: 'בגד גוף הוא שכבת הבסיס היומית בחודשים הראשונים, ולכן כדאי להחזיק כמה להחלפה.',
+    warm: 'בגד גוף הוא הפריט שנגמר הכי מהר בארון – שווה להוסיף לפני הכביסה הבאה.',
   },
   footie: {
-    clinical:
-      'ויסות חום הגוף בגיל זה עדיין חלקי. אוברול שלם עם כף רגל סגורה מצמצם איבוד חום דרך הגפיים בשעות השינה.',
-    warm: 'אוברול אחד שפותר את כל הבוקר: לובשים, סוגרים רוכסן ויוצאים מהבית.',
+    clinical: 'אוברול מלביש את התינוק בפריט אחד ומקל על ההחלפות לאורך היום.',
+    warm: 'פריט אחד שפותר את כל הבוקר: לובשים, סוגרים ויוצאים מהבית.',
   },
   crawling_pants: {
-    clinical:
-      'לקראת המעבר לתנועה עצמאית נדרשת שכבה מגנה על הברכיים, המונעת שפשוף בעור הרך בזחילה.',
-    warm: 'הברכיים כבר על הרצפה כל היום – מכנסיים שנוחים לזחילה ושורדים את הכביסה.',
+    clinical: 'לקראת התנועה העצמאית כדאי מכנסיים נוחים שמכסים את הברכיים.',
+    warm: 'הברכיים כבר על הרצפה כל היום – מכנסיים נוחים הם חובה בארון.',
   },
   sleep_sack: {
-    clinical:
-      'הנחיות שינה בטוחה ממליצות על שק שינה במקום שמיכות רופפות: הוא שומר על חום גוף יציב ומונע כיסוי של הפנים.',
-    warm: 'לילות רגועים יותר – שק שינה שנשאר במקום גם אחרי חמש התהפכויות.',
+    clinical: 'שק שינה מחליף שמיכה רופפת במיטה. חשוב לבחור מידה שמתאימה לתינוק.',
+    warm: 'שק שינה נשאר במקום גם אחרי חמש התהפכויות. חשוב לבחור מידה מתאימה.',
   },
   feeding_set: {
-    clinical:
-      'עם תחילת המזון המשלים מומלץ להשתמש בכלים ייעודיים רכים, המותאמים לחניכיים ולרפלקס הבליעה המתפתח.',
-    warm: 'מתכוננים ללכלוך הראשון של הבטטה! ערכה שנשטפת בשנייה ומחזיקה מעמד מול כל טעימה חדשה.',
+    clinical: 'לקראת הטעימות הראשונות כדאי להכין כלי אוכל שמיועדים לתינוקות.',
+    warm: 'שלב הטעימות מביא איתו הרבה לכלוך – כדאי להיות מוכנים.',
   },
   outerwear: {
-    clinical:
-      'בהיעדר ויסות חום מלא מומלצת הלבשה בשכבות – שכבת ביניים רכה מאפשרת התאמה מהירה למעברי טמפרטורה.',
-    warm: 'יוצאים לגן שעשועים? שכבה חמימה שקלה מספיק כדי לא להפריע לטיפוס.',
+    clinical: 'הלבשה בשכבות מאפשרת להתאים את הלבוש כשהטמפרטורה משתנה.',
+    warm: 'יוצאים לגן השעשועים? שכבה עליונה שתמיד טוב שיש ליד הדלת.',
   },
   hat_accessories: {
-    clinical:
-      'הראש הוא אזור מרכזי לאיבוד חום בינקות, ולכן כיסוי ראש מותאם חיוני בכל יציאה מהבית.',
-    warm: 'כובע שנשאר על הראש – בזכות רצועה שהפעוט לא מצליח לפרק לבד.',
+    clinical: 'כובע שימושי ביציאה מהבית, ומומלץ להסיר אותו בתוך הבית ובשינה.',
+    warm: 'כובע ליד הדלת חוסך חיפושים בכל יציאה מהבית.',
   },
   socks_shoes: {
-    clinical:
-      'כף הרגל בגיל זה גמישה ורגישה. הנעלה מותאמת מספקת יציבות מבלי להגביל את התפתחות שרירי כף הרגל.',
-    warm: 'רגליים קטנות בתנועה מתמדת – משהו שנשאר על הרגל ולא מחליק.',
+    clinical: 'גרביים הולכות לאיבוד מהר, ולכן כדאי להחזיק כמה זוגות.',
+    warm: 'רגליים קטנות בתנועה מתמדת – וזוגות שנעלמים בכביסה.',
   },
   bath_care: {
-    clinical:
-      'לאחר הרחצה קצב איבוד החום מהיר – עטיפה מיידית במגבת סופגת שומרת על חום הגוף ומונעת צינון.',
-    warm: 'הרגע הכי חמוד ביום: יוצאים מהאמבט ישר לתוך מגבת עם אוזניים.',
+    clinical: 'מגבת מוכנה ליד האמבט מאפשרת לעטוף ולייבש את התינוק מיד אחרי הרחצה.',
+    warm: 'הרגע הכי חמוד ביום: יוצאים מהאמבט ישר לתוך המגבת.',
   },
   bedding: {
-    clinical:
-      'מצע מוסלין נושם תומך בהחתלה יציבה, המסייעת לתינוק להירגע ולהאריך את משך השינה הרצופה.',
-    warm: 'שמיכת מוסלין היא הפריט הכי רב-שימושי בתיק – הצללה, כיסוי ומשטח החתלה מאולתר.',
+    clinical: 'חיתולי בד שימושיים לניגוב ולמצע החתלה, וכדאי להחזיק כמה.',
+    warm: 'חיתול בד הוא הפריט הכי רב-שימושי בתיק.',
   },
   toys_development: {
-    clinical:
-      'גירוי חושי מדוד – מרקמים וניגודיות צבע – תומך בהתפתחות הראייה והמוטוריקה בחודשים הראשונים.',
-    warm: 'משחק שמעודד לשבת, לתפוס ולהעביר מיד ליד – ומציל גם נסיעות ארוכות.',
+    clinical: 'משחק שמותאם לגיל מזמן תנועה, מגע והקשבה.',
+    warm: 'משחק חדש שמתאים לגיל ומעסיק גם בבית וגם בדרך.',
   },
   first_walk: {
-    clinical:
-      'בשלב הצעדים הראשונים מומלצת סוליה גמישה, המאפשרת לכף הרגל לחוש את המשטח ולפתח שיווי משקל.',
-    warm: 'הצעד הראשון ממש מעבר לפינה – נעל רכה שמלווה אותו בלי להפריע.',
+    clinical: 'לקראת ההליכה כדאי למדוד את כף הרגל לפני שבוחרים נעל.',
+    warm: 'הצעדים הראשונים ממש כאן – כדאי למדוד את כף הרגל לפני שבוחרים.',
   },
 };
 
@@ -394,7 +303,6 @@ const REASON_TEMPLATES: Record<ProductCategory, Record<ReasonTone, string>> = {
 const LATE_TODDLER_OVERRIDES: Partial<Record<ProductCategory, string>> = {
   feeding_set:
     'הפעוט מתעקש לאכול לבד? כלים בגודל הנכון הופכים את הארוחה להרבה פחות מלחמה.',
-  toys_development: 'משחק שמעסיק לאורך זמן ומפתח מוטוריקה – גם בבית וגם בנסיעה.',
 };
 
 /** Age from which `LATE_TODDLER_OVERRIDES` replaces the standard warm copy. */
@@ -421,7 +329,9 @@ export function buildReason(context: ReasonContext): string {
       : undefined;
   const base = override ?? REASON_TEMPLATES[product.category][tone];
   const sizeLabel = getSizeBand(growth.recommendedSize).label;
-  const supportsSize = product.availableSizes.includes(growth.recommendedSize);
+  const supportsSize =
+    SIZED_CATEGORIES.has(product.category) &&
+    variantForSize(product, growth.recommendedSize) !== null;
 
   const clauses: string[] = [base];
 
@@ -429,7 +339,7 @@ export function buildReason(context: ReasonContext): string {
     clauses.push(
       tone === 'clinical'
         ? `הפריט משלים פער בקטגוריית ${CATEGORY_LABELS[gap.category]} עבור השלב הנוכחי.`
-        : `עדיין אין אצלכם ${CATEGORY_LABELS[gap.category]} שמתאימים לשלב הזה.`,
+        : `הוא משלים את ${CATEGORY_LABELS[gap.category]} שעוד חסרים לשלב הזה.`,
     );
   }
 
@@ -451,19 +361,7 @@ export function buildReason(context: ReasonContext): string {
   }
 
   if (trigger === 'seasonal') {
-    clauses.push(
-      tone === 'clinical'
-        ? 'הפריט תואם את טווח הגיל הנוכחי ואת העונה, ומשלים את מלאי הבסיס בארון.'
-        : 'מתאים לעונה ולגיל הנוכחי – השלמה טבעית לארון.',
-    );
-  }
-
-  if (trigger === 'bestseller') {
-    clauses.push(
-      tone === 'clinical'
-        ? 'פריט מומלץ ונרכש בהיקף רחב על ידי הורים בשלב התפתחותי זהה.'
-        : 'אחד הפריטים הכי נמכרים אצל הורים בשלב הזה.',
-    );
+    clauses.push('הפריט מתאים לעונה הנוכחית.');
   }
 
   return clauses.join(' ');
@@ -485,16 +383,65 @@ const WEIGHTS = {
   sizeFit: 14,
   buysAhead: 8,
   preferredCategory: 10,
-  bestseller: 6,
   discount: 4,
 } as const;
 
-const fitsAgeWindow = (product: Product, ageMonths: number): boolean =>
-  product.ageRange.minMonths < ageMonths + LOOKAHEAD_MONTHS &&
-  product.ageRange.maxMonths > ageMonths;
+/**
+ * Age check. Sized clothing is decided by its size instead. An unstated age is
+ * allowed and labelled in the UI, except for toys: small parts make "unknown"
+ * unsafe, and buying ahead of the stated age is not offered either.
+ */
+function fitsAgeWindow(product: Product, ageMonths: number): boolean {
+  if (SIZED_CATEGORIES.has(product.category)) return true;
+  const isToy = product.category === 'toys_development';
+  if (!product.ageRange) return !isToy;
+  const lookahead = isToy ? 0 : LOOKAHEAD_MONTHS;
+  return (
+    product.ageRange.minMonths <= ageMonths + lookahead &&
+    product.ageRange.maxMonths > ageMonths
+  );
+}
 
 const fitsGender = (product: Product, babyGender: Product['gender']): boolean =>
-  product.gender === 'unisex' || babyGender === 'unisex' || product.gender === babyGender;
+  product.gender === null ||
+  product.gender === 'unisex' ||
+  babyGender === 'unisex' ||
+  product.gender === babyGender;
+
+/**
+ * The size to put in the basket. `null` with `orderable: true` means the parent
+ * has to choose (shoe sizes); `orderable: false` means nothing in stock fits.
+ */
+function chooseVariant(
+  product: Product,
+  size: SizeCode,
+): { orderable: boolean; variant: ProductVariant | null } {
+  const matched = variantForSize(product, size);
+  if (matched) return { orderable: true, variant: matched };
+  const inStock = product.variants.filter((variant) => variant.available);
+  // Every age-named size was a miss, so the item does not fit this baby.
+  if (inStock.length === 0 || inStock.every((variant) => variant.ageRange !== null)) {
+    return { orderable: false, variant: null };
+  }
+  if (SIZED_CATEGORIES.has(product.category)) return { orderable: false, variant: null };
+  const only = product.variants.length === 1 ? inStock[0] : null;
+  return { orderable: true, variant: only };
+}
+
+/** Items worth having in duplicate; two coats or two dish sets are not. */
+const REPEATABLE: ReadonlySet<ProductCategory> = new Set<ProductCategory>([
+  'bodysuit',
+  'footie',
+  'crawling_pants',
+  'socks_shoes',
+  'bedding',
+]);
+
+/** Multipacks count as several units, so a five-pack is never suggested twice. */
+const quantityFor = (product: Product, missing: number): number =>
+  REPEATABLE.has(product.category)
+    ? Math.max(1, Math.min(2, Math.ceil(missing / product.packSize)))
+    : 1;
 
 interface ScoredCandidate {
   product: Product;
@@ -523,27 +470,24 @@ function scoreCandidate(
   const fit = seasonFit(product.season, season);
   score += fit === 'match' ? WEIGHTS.seasonMatch : WEIGHTS.seasonNeutral;
 
-  const isApparel = product.availableSizes.length > 0;
-  const supportsSize = isApparel && product.availableSizes.includes(growth.recommendedSize);
+  const supportsSize = variantForSize(product, growth.recommendedSize) !== null;
   if (supportsSize) score += WEIGHTS.sizeFit;
 
-  if (product.ageRange.maxMonths > profile.babyAgeMonths + LOOKAHEAD_MONTHS) {
+  if (product.ageRange && product.ageRange.maxMonths > profile.babyAgeMonths + LOOKAHEAD_MONTHS) {
     score += WEIGHTS.buysAhead;
   }
   if (profile.preferredCategories.includes(product.category)) {
     score += WEIGHTS.preferredCategory;
   }
-  if (product.isBestseller) score += WEIGHTS.bestseller;
   if (product.originalPrice) score += WEIGHTS.discount;
-  score += Math.round((product.rating - 4) * 10);
 
   const trigger: BasketItem['trigger'] = gap
     ? 'milestone_gap'
     : supportsSize && growth.upgradedFromOwnedSize
       ? 'size_upgrade'
-      : product.isBestseller
-        ? 'bestseller'
-        : 'seasonal';
+      : fit === 'match'
+        ? 'seasonal'
+        : 'age_fit';
 
   return { product, score, gap, trigger };
 }
@@ -553,7 +497,8 @@ function scoreCandidate(
 /* -------------------------------------------------------------------------- */
 
 export interface GenerateBasketOptions {
-  catalog?: Product[];
+  /** Live products, read by the caller. */
+  catalog: Product[];
   history?: PurchaseHistory[];
   /** Reference date for seasonality. Injectable to keep output deterministic. */
   now?: Date;
@@ -578,16 +523,9 @@ function toBasketItem(
   extra: { temperatureDropC?: number; city?: string } = {},
 ): BasketItem {
   const tone = getToneForAge(profile.babyAgeMonths);
-  const isApparel = candidate.product.availableSizes.length > 0;
-  const recommendedSize = isApparel
-    ? candidate.product.availableSizes.includes(growth.recommendedSize)
-      ? growth.recommendedSize
-      : nearestAvailableSize(candidate.product, growth.recommendedSize)
-    : null;
-
   return {
     product: candidate.product,
-    quantity: candidate.gap ? Math.min(candidate.gap.missing, 2) : 1,
+    quantity: quantityFor(candidate.product, candidate.gap?.missing ?? 1),
     score: candidate.score,
     reason: buildReason({
       product: candidate.product,
@@ -600,22 +538,9 @@ function toBasketItem(
     }),
     closesGap: candidate.gap?.category ?? null,
     trigger: candidate.trigger,
-    recommendedSize,
-    selectedSize: recommendedSize,
+    selectedVariant: chooseVariant(candidate.product, growth.recommendedSize).variant,
     parentAdjusted: false,
   };
-}
-
-/** Closest size the SKU actually stocks, measured on the size ladder. */
-function nearestAvailableSize(product: Product, target: SizeCode): SizeCode | null {
-  if (product.availableSizes.length === 0) return null;
-  const targetIndex = SIZE_ORDER.indexOf(target);
-  return [...product.availableSizes].sort(
-    (a, b) =>
-      Math.abs(SIZE_ORDER.indexOf(a) - targetIndex) -
-        Math.abs(SIZE_ORDER.indexOf(b) - targetIndex) ||
-      SIZE_ORDER.indexOf(a) - SIZE_ORDER.indexOf(b),
-  )[0];
 }
 
 /**
@@ -626,10 +551,10 @@ function nearestAvailableSize(product: Product, target: SizeCode): SizeCode | nu
  */
 export function generateBasket(
   profile: CustomerProfile,
-  options: GenerateBasketOptions = {},
+  options: GenerateBasketOptions,
 ): GeneratedBasket {
   const {
-    catalog = PRODUCTS,
+    catalog,
     history = PURCHASE_HISTORY.filter((purchase) => purchase.customerId === profile.id),
     now = new Date(),
     weather,
@@ -639,15 +564,14 @@ export function generateBasket(
 
   const season = getCurrentSeason(now);
   const rule = getMilestoneRuleForAge(profile.babyAgeMonths);
-  const growth = getGrowthProjection(profile, history, catalog);
-  const gaps = analyzeGaps(profile, history, catalog);
+  const growth = getGrowthProjection(profile, history);
+  const gaps = analyzeGaps(profile, history);
   const gapsByCategory = new Map(gaps.map((gap) => [gap.category, gap]));
-  const ownedProductIds = new Set(history.map((purchase) => purchase.productId));
 
   const eligible = catalog.filter(
     (product) =>
-      product.stock > 0 &&
-      !ownedProductIds.has(product.id) &&
+      product.available &&
+      chooseVariant(product, growth.recommendedSize).orderable &&
       fitsAgeWindow(product, profile.babyAgeMonths) &&
       fitsGender(product, profile.babyGender) &&
       seasonFit(product.season, season) !== 'clash',
@@ -668,7 +592,7 @@ export function generateBasket(
     if (chosen.length >= maxItems) break;
     if (usedCategories.has(candidate.product.category)) continue;
 
-    const quantity = candidate.gap ? Math.min(candidate.gap.missing, 2) : 1;
+    const quantity = quantityFor(candidate.product, candidate.gap?.missing ?? 1);
     const lineTotal = candidate.product.price * quantity;
     const isRequiredGap = candidate.gap?.isRequired ?? false;
 
@@ -696,9 +620,9 @@ export function generateBasket(
     const warmCandidates = catalog
       .filter(
         (product) =>
-          product.stock > 0 &&
+          product.available &&
+          chooseVariant(product, growth.recommendedSize).orderable &&
           !alreadyChosen.has(product.id) &&
-          !ownedProductIds.has(product.id) &&
           fitsAgeWindow(product, profile.babyAgeMonths) &&
           fitsGender(product, profile.babyGender) &&
           (product.season === 'winter' || product.season === 'transitional') &&
@@ -737,6 +661,7 @@ export function generateBasket(
     items,
     secondarySuggestions,
     growth,
+    targetSize: growth.recommendedSize,
     totalPrice: 0,
     totalSavings: 0,
     gapCategories: gaps.filter((gap) => gap.isRequired).map((gap) => gap.category),
@@ -747,20 +672,22 @@ export function generateBasket(
   return withRecalculatedTotals({ ...basket, summary: buildSummary(basket, profile, rule) });
 }
 
+/** Price of a line: the chosen size, or the lowest one until a size is picked. */
+export const itemPrice = (item: BasketItem): number =>
+  item.selectedVariant?.price ?? item.product.price;
+
+export const itemOriginalPrice = (item: BasketItem): number | undefined =>
+  item.selectedVariant ? item.selectedVariant.originalPrice : item.product.originalPrice;
+
 /** Recompute price fields from the current line items. Pure. */
 export function withRecalculatedTotals(basket: GeneratedBasket): GeneratedBasket {
-  const totalPrice = basket.items.reduce(
-    (sum, item) => sum + item.product.price * item.quantity,
-    0,
-  );
-  const totalSavings = basket.items.reduce(
-    (sum, item) =>
-      sum +
-      (item.product.originalPrice
-        ? (item.product.originalPrice - item.product.price) * item.quantity
-        : 0),
-    0,
-  );
+  let totalPrice = 0;
+  let totalSavings = 0;
+  for (const item of basket.items) {
+    const price = itemPrice(item);
+    totalPrice += price * item.quantity;
+    totalSavings += ((itemOriginalPrice(item) ?? price) - price) * item.quantity;
+  }
   return {
     ...basket,
     totalPrice: roundAgorot(totalPrice),
@@ -779,10 +706,12 @@ function buildSummary(
     : 'אין פערים פתוחים';
   const sizeLabel = getSizeBand(basket.growth.recommendedSize).label;
 
+  const ageWord =
+    profile.babyGender === 'girl' ? 'בת' : profile.babyGender === 'boy' ? 'בן' : 'בגיל';
   const opening =
     tone === 'clinical'
-      ? `${profile.babyName} בן ${profile.babyAgeMonths} חודשים ונמצא בשלב ${rule.title}.`
-      : `${profile.babyName} כבר בן ${profile.babyAgeMonths} חודשים – ואנחנו בשלב ${rule.title}!`;
+      ? `${profile.babyName} ${ageWord} ${profile.babyAgeMonths} חודשים, בשלב ${rule.title}.`
+      : `${profile.babyName} כבר ${ageWord} ${profile.babyAgeMonths} חודשים – ואנחנו בשלב ${rule.title}!`;
 
   return [
     opening,
@@ -796,35 +725,76 @@ function buildSummary(
 /*                          Basket manipulation helpers                        */
 /* -------------------------------------------------------------------------- */
 
-const isSizeDependent = (item: BasketItem): boolean =>
-  item.product.availableSizes.length > 0;
+export interface ResizeResult {
+  basket: GeneratedBasket;
+  /** Hebrew confirmation, including anything that had to change. */
+  message: string;
+}
 
 /**
- * Bulk-apply a parent-selected size to every size-dependent line in the basket.
+ * Rebuild the basket for a size the parent picked.
  *
- * Feeding sets, toys, bath and bedding items carry no cm sizing and are left
- * untouched. A SKU that does not stock `newSize` falls back to the closest size
- * it does stock, so the basket never ends up with an unorderable line.
- * Pure: returns a new basket, mutating nothing.
+ * A line whose product is out of stock in that size is swapped for another live
+ * product of the same category, or removed when there is none, so the basket
+ * never holds something that cannot be ordered. Pure.
  */
 export function updateBasketSizes(
   basket: GeneratedBasket,
   newSize: SizeCode,
-): GeneratedBasket {
-  const applySize = (item: BasketItem): BasketItem => {
-    if (!isSizeDependent(item)) return item;
-    const selectedSize = item.product.availableSizes.includes(newSize)
-      ? newSize
-      : nearestAvailableSize(item.product, newSize);
-    if (selectedSize === item.selectedSize) return { ...item, parentAdjusted: true };
-    return { ...item, selectedSize, parentAdjusted: true };
-  };
+  catalog: Product[],
+): ResizeResult {
+  const used = new Set(basket.items.map((item) => item.product.id));
+  const swapped: string[] = [];
+  const removed: string[] = [];
 
-  return withRecalculatedTotals({
-    ...basket,
-    items: basket.items.map(applySize),
-    secondarySuggestions: basket.secondarySuggestions.map(applySize),
+  const items = basket.items.flatMap((item): BasketItem[] => {
+    const isSized = item.product.variants.some((variant) => variant.ageRange !== null);
+    if (!isSized) return [item];
+
+    const own = variantForSize(item.product, newSize);
+    if (own) return [{ ...item, selectedVariant: own, parentAdjusted: true }];
+
+    const substitute = catalog
+      .filter(
+        (product) =>
+          product.category === item.product.category &&
+          !used.has(product.id) &&
+          variantForSize(product, newSize) !== null &&
+          seasonFit(product.season, basket.season) !== 'clash' &&
+          fitsGender(product, item.product.gender),
+      )
+      .sort(
+        (a, b) =>
+          Number(seasonFit(b.season, basket.season) === 'match') -
+            Number(seasonFit(a.season, basket.season) === 'match') ||
+          a.id.localeCompare(b.id),
+      )[0];
+    if (!substitute) {
+      removed.push(item.product.name);
+      return [];
+    }
+    used.add(substitute.id);
+    swapped.push(item.product.name);
+    return [
+      {
+        ...item,
+        product: substitute,
+        selectedVariant: variantForSize(substitute, newSize),
+        quantity: quantityFor(substitute, item.quantity * item.product.packSize),
+        reason: `«${item.product.name}» לא במלאי במידה שבחרתם, ולכן החלפנו אותו בפריט מאותה קטגוריה.`,
+        parentAdjusted: true,
+      },
+    ];
   });
+
+  return {
+    basket: withRecalculatedTotals({ ...basket, items, targetSize: newSize }),
+    message: [
+      `הסל הותאם ל${getSizeBand(newSize).label}.`,
+      ...(swapped.length > 0 ? [`הוחלפו כי המידה אזלה: ${swapped.join(', ')}.`] : []),
+      ...(removed.length > 0 ? [`הוסרו כי אין חלופה במלאי: ${removed.join(', ')}.`] : []),
+    ].join(' '),
+  };
 }
 
 /* ------------------------ Natural-language modification ------------------- */
@@ -929,7 +899,7 @@ function productHasAttribute(product: Product, attribute: string): boolean {
     default: {
       const entry = ATTRIBUTE_LEXICON.find((item) => item.attribute === attribute);
       if (!entry) return false;
-      const haystack = `${product.name} ${product.description} ${product.tags.join(' ')}`;
+      const haystack = `${product.name} ${product.materials.join(' ')}`;
       return containsAny(haystack, entry.stems);
     }
   }
@@ -1012,7 +982,9 @@ function findReplacement(
       (product) =>
         product.id !== removed.product.id &&
         product.category === removed.product.category &&
-        product.stock > 0 &&
+        product.available &&
+        chooseVariant(product, basket.targetSize).orderable &&
+        fitsGender(product, removed.product.gender) &&
         !inBasket.has(product.id) &&
         fitsAgeWindow(product, basket.babyAgeMonths) &&
         intent.preferred.every((attribute) => productHasAttribute(product, attribute)) &&
@@ -1023,7 +995,6 @@ function findReplacement(
         seasonFit(product.season, basket.season) === 'match' ? 0 : 1;
       return (
         seasonRank(a) - seasonRank(b) ||
-        b.rating - a.rating ||
         a.id.localeCompare(b.id)
       );
     })[0];
@@ -1039,7 +1010,7 @@ function findReplacement(
 export function modifyBasketWithNaturalLanguage(
   basket: GeneratedBasket,
   query: string,
-  catalog: Product[] = PRODUCTS,
+  catalog: Product[],
 ): BasketModificationResult {
   const intent = parseBasketInstruction(query);
   const modifications: BasketModification[] = [];
@@ -1083,16 +1054,11 @@ export function modifyBasketWithNaturalLanguage(
     }
 
     const tone = getToneForAge(basket.babyAgeMonths);
-    const selectedSize =
-      replacement.availableSizes.length > 0
-        ? nearestAvailableSize(replacement, basket.growth.recommendedSize)
-        : null;
-
     items = [
       ...items,
       {
         product: replacement,
-        quantity: removed.quantity,
+        quantity: quantityFor(replacement, removed.quantity * removed.product.packSize),
         score: removed.score,
         reason: `${buildReason({
           product: replacement,
@@ -1104,8 +1070,7 @@ export function modifyBasketWithNaturalLanguage(
         })} החלפנו לבקשתכם את «${removed.product.name}».`,
         closesGap: removed.closesGap,
         trigger: removed.trigger,
-        recommendedSize: selectedSize,
-        selectedSize,
+        selectedVariant: chooseVariant(replacement, basket.targetSize).variant,
         parentAdjusted: true,
       },
     ];
