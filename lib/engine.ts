@@ -312,8 +312,7 @@ const REASON_TEMPLATES: Record<ProductCategory, Record<ReasonTone, string>> = {
  * "the first taste of sweet potato" is a year out of date.
  */
 const LATE_TODDLER_OVERRIDES: Partial<Record<ProductCategory, string>> = {
-  feeding_set:
-    'הפעוט מתעקש לאכול לבד? כלים בגודל הנכון הופכים את הארוחה להרבה פחות מלחמה.',
+  feeding_set: 'הפעוט מתעקש לאכול לבד? כלים בגודל הנכון הופכים את הארוחה להרבה פחות מלחמה.',
 };
 
 /** Age from which `LATE_TODDLER_OVERRIDES` replaces the standard warm copy. */
@@ -505,9 +504,7 @@ function scoreCandidate(
 
   if (gap) {
     const rule = getMilestoneRuleForAge(profile.babyAgeMonths);
-    score += gap.isRequired
-      ? WEIGHTS.requiredGap + rule.priority * 2
-      : WEIGHTS.optionalGap;
+    score += gap.isRequired ? WEIGHTS.requiredGap + rule.priority * 2 : WEIGHTS.optionalGap;
   }
 
   const fit = seasonFit(product.season, season);
@@ -516,7 +513,10 @@ function scoreCandidate(
   const supportsSize = variantForSize(product, growth.recommendedSize) !== null;
   if (supportsSize) score += WEIGHTS.sizeFit;
 
-  if (product.ageRange && product.ageRange.maxMonths > profile.babyAgeMonths + LOOKAHEAD_MONTHS) {
+  if (
+    product.ageRange &&
+    product.ageRange.maxMonths > profile.babyAgeMonths + LOOKAHEAD_MONTHS
+  ) {
     score += WEIGHTS.buysAhead;
   }
   if (profile.preferredCategories.includes(product.category)) {
@@ -680,9 +680,7 @@ export function generateBasket(
 
   /* --- Secondary layer: weather anomalies, strictly subordinate to the above --- */
   const secondarySuggestions: BasketItem[] = [];
-  const temperatureDropC = weather
-    ? weather.averageTemperatureC - weather.temperatureC
-    : 0;
+  const temperatureDropC = weather ? weather.averageTemperatureC - weather.temperatureC : 0;
 
   if (weather && temperatureDropC >= COLD_SNAP_THRESHOLD_C) {
     const alreadyChosen = new Set(items.map((item) => item.product.id));
@@ -695,9 +693,7 @@ export function generateBasket(
           fitsAgeWindow(product, profile.babyAgeMonths) &&
           fitsGender(product, profile.babyGender) &&
           (product.season === 'winter' || product.season === 'transitional') &&
-          ['outerwear', 'sleep_sack', 'footie', 'hat_accessories'].includes(
-            product.category,
-          ),
+          ['outerwear', 'sleep_sack', 'footie', 'hat_accessories'].includes(product.category),
       )
       .map((product) => scoreCandidate(product, profile, growth, 'winter', gapsByCategory))
       .sort((a, b) => b.score - a.score || a.product.id.localeCompare(b.product.id));
@@ -708,14 +704,10 @@ export function generateBasket(
       if (usedSecondaryCategories.has(candidate.product.category)) continue;
       usedSecondaryCategories.add(candidate.product.category);
       secondarySuggestions.push(
-        toBasketItem(
-          { ...candidate, trigger: 'weather' },
-          profile,
-          growth,
-          season,
-          history,
-          { temperatureDropC, city: weather.city },
-        ),
+        toBasketItem({ ...candidate, trigger: 'weather' }, profile, growth, season, history, {
+          temperatureDropC,
+          city: weather.city,
+        }),
       );
     }
   }
@@ -846,7 +838,8 @@ export function getAlternatives(
   catalog: Product[],
 ): Product[] {
   const inBasket = new Set(basket.items.map((entry) => entry.product.id));
-  const isMatch = (product: Product) => Number(seasonFit(product.season, basket.season) === 'match');
+  const isMatch = (product: Product) =>
+    Number(seasonFit(product.season, basket.season) === 'match');
   return catalog
     .filter(
       (product) =>
@@ -917,18 +910,6 @@ export function replaceItem(
   });
 }
 
-/**
- * Demo-only incentive for buying the complete basket. Shilav does not know about
- * it, so every place that shows it must say it is a demo.
- */
-export const FULL_BASKET_DISCOUNT = 0.05;
-
-/** The discount in ILS, earned while nothing was taken out of the suggested basket. */
-export const fullBasketDiscount = (basket: GeneratedBasket, fullCount: number): number =>
-  basket.items.length > 0 && basket.items.length >= fullCount
-    ? roundAgorot(basket.totalPrice * FULL_BASKET_DISCOUNT)
-    : 0;
-
 export interface ResizeResult {
   basket: GeneratedBasket;
   /** Hebrew confirmation, including anything that had to change. */
@@ -970,8 +951,7 @@ export function updateBasketSizes(
       .sort(
         (a, b) =>
           Number(seasonFit(b.season, basket.season) === 'match') -
-            Number(seasonFit(a.season, basket.season) === 'match') ||
-          a.id.localeCompare(b.id),
+            Number(seasonFit(a.season, basket.season) === 'match') || a.id.localeCompare(b.id),
       )[0];
     if (!substitute) {
       removed.push(item.product.name);

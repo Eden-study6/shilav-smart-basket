@@ -4,7 +4,6 @@ import { useState } from 'react';
 import { ExternalLink, RefreshCw } from 'lucide-react';
 import { CountUp } from '@/components/CountUp';
 import { checkLive, type LiveCheck } from '@/lib/liveCheck';
-import { FULL_BASKET_DISCOUNT, fullBasketDiscount } from '@/lib/engine';
 import { cartLink } from '@/lib/shilavCatalog';
 import { FREE_SHIPPING_FROM, SHIPPING_PRICE } from '@/lib/shipping';
 import type { BasketItem, GeneratedBasket } from '@/lib/types';
@@ -44,18 +43,9 @@ const checkItems = (
  * Sticky total with two actions: re-check prices and stock, or send the whole
  * basket to Shilav's own cart. Payment always happens on their site.
  */
-export function BasketTotal({
-  basket,
-  fullCount,
-}: {
-  basket: GeneratedBasket;
-  /** Lines in the original suggestion; buying all of them earns the demo discount. */
-  fullCount: number;
-}) {
+export function BasketTotal({ basket }: { basket: GeneratedBasket }) {
   const [running, setRunning] = useState<Action | null>(null);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
-  const discount = fullBasketDiscount(basket, fullCount);
-  const percent = `${FULL_BASKET_DISCOUNT * 100}%`;
   const withoutSize = basket.items.filter((item) => !item.selectedVariant);
 
   const run = async (action: Action) => {
@@ -140,28 +130,14 @@ export function BasketTotal({
                 data-testid="total"
                 className="ltr-nums font-display text-xl font-bold text-brand-dark"
               >
-                <CountUp value={basket.totalPrice - discount} />
+                <CountUp value={basket.totalPrice} />
               </span>
             </span>
-            {discount > 0 && (
-              <>
-                <s className="ltr-nums text-ink-muted">
-                  <span className="sr-only">לפני הנחה </span>
-                  {formatPrice(basket.totalPrice)}
-                </s>
-                <span className="rounded-full bg-mint px-2.5 py-0.5 text-xs font-bold">
-                  {percent} על כל הסל
-                </span>
-              </>
-            )}
           </p>
           <p className="mt-0.5 text-xs text-ink-muted">
             {basket.totalPrice >= FREE_SHIPPING_FROM
-              ? 'משלוח חינם. '
-              : `ועוד ${formatPrice(SHIPPING_PRICE)} משלוח. `}
-            {discount > 0
-              ? 'ההנחה להדגמה, ולא תופיע בקופה של שילב.'
-              : `קונים את כל הסל המקורי? ${percent} הנחה (להדגמה).`}
+              ? 'המשלוח חינם'
+              : `ועוד ${formatPrice(SHIPPING_PRICE)} משלוח`}
           </p>
         </div>
         <div className="grid grid-cols-[auto_1fr] gap-2">

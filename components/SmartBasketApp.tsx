@@ -189,7 +189,6 @@ export function SmartBasketApp({
             }}
             removedName={removal?.name ?? null}
             onUndoRemove={() => removal && applyBasket(removal.before)}
-            fullCount={baseBasket.items.length}
             catalog={catalog}
             now={now}
             messages={messages}

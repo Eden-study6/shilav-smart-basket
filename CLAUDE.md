@@ -59,7 +59,7 @@ and set `photo` on the profile in `lib/demoProfiles.ts`. Use only pictures you h
 - The product name and logo is "הסל החכם שלי" (`components/Logo.tsx`), an original mark. Do not use
   Shilav's logo.
 - The footer line "הדגמה פנימית, לא האתר הרשמי של שילב" must stay on every view.
-- The 5% full-basket discount is invented. Always label it as a demo next to the price.
+- Show only prices and sales that Shilav's store returns. No invented discounts: the total must match their checkout.
 - **Mobile-first** design. Build the small-breakpoint layout first, then enhance upward with
   `sm:` / `md:` / `lg:`.
 - Icons come from `lucide-react`. Class composition uses `clsx` + `tailwind-merge`.

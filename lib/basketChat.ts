@@ -943,7 +943,7 @@ function handleGeneral(
   if (/כמה (?:זה |הכל |הסל )?(?:עולה|יוצא|יעלה)|מה המחיר|סהכ/.test(text)) {
     return {
       basket,
-      text: `הסל עולה ${formatPrice(basket.totalPrice)} לפני ההנחה להדגמה ולפני משלוח.`,
+      text: `הסל עולה ${formatPrice(basket.totalPrice)} לפני משלוח.`,
     };
   }
   if (/מה יש (?:לי )?(?:ב|ל)?(?:ה)?סל|מה בסל/.test(text)) {

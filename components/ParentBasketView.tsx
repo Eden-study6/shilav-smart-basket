@@ -49,8 +49,6 @@ interface ParentBasketViewProps {
   /** Name of the item just removed, while it can still be brought back. */
   removedName: string | null;
   onUndoRemove: () => void;
-  /** Lines in the original suggestion. */
-  fullCount: number;
   /** Live products, for finding alternatives. */
   catalog: Product[];
   now: Date;
@@ -90,7 +88,6 @@ export function ParentBasketView({
   onRemoveItem,
   removedName,
   onUndoRemove,
-  fullCount,
   catalog,
   now,
   messages,
@@ -314,9 +311,7 @@ export function ParentBasketView({
         </button>
       )}
 
-      {basket.items.length > 0 && (
-        <BasketTotal key={itemsKey} basket={basket} fullCount={fullCount} />
-      )}
+      {basket.items.length > 0 && <BasketTotal key={itemsKey} basket={basket} />}
 
       {picking && (
         <SwapDialog
