@@ -725,6 +725,22 @@ function buildSummary(
 /*                          Basket manipulation helpers                        */
 /* -------------------------------------------------------------------------- */
 
+/** Set the size of one line, for items whose size only the parent can know. Pure. */
+export function selectItemVariant(
+  basket: GeneratedBasket,
+  productId: string,
+  variant: ProductVariant,
+): GeneratedBasket {
+  return withRecalculatedTotals({
+    ...basket,
+    items: basket.items.map((item) =>
+      item.product.id === productId
+        ? { ...item, selectedVariant: variant, parentAdjusted: true }
+        : item,
+    ),
+  });
+}
+
 export interface ResizeResult {
   basket: GeneratedBasket;
   /** Hebrew confirmation, including anything that had to change. */

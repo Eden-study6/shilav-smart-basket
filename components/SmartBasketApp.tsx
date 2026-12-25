@@ -15,6 +15,7 @@ import {
 import {
   generateBasket,
   modifyBasketWithNaturalLanguage,
+  selectItemVariant,
   updateBasketSizes,
 } from '@/lib/engine';
 import type {
@@ -113,6 +114,9 @@ export function SmartBasketApp({
               setEditedBasket(result.basket);
               setBasketNotice({ text: result.message, ok: true });
             }}
+            onSelectVariant={(productId, variant) =>
+              setEditedBasket(selectItemVariant(basket, productId, variant))
+            }
             onNaturalLanguage={(query) => {
               const result = modifyBasketWithNaturalLanguage(basket, query, catalog);
               if (result.understood) setEditedBasket(result.basket);

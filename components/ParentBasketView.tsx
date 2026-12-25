@@ -2,13 +2,13 @@
 
 import { useState } from 'react';
 import Image from 'next/image';
-import { Check, Lightbulb, Plus, RefreshCw, Send, ShoppingBasket } from 'lucide-react';
+import { Check, Lightbulb, Plus, Send, ShoppingBasket } from 'lucide-react';
+import { BasketTotal } from '@/components/BasketTotal';
 import { CATEGORY_ICONS } from '@/components/categoryIcons';
 import { FetchedAt } from '@/components/FetchedAt';
 import { GrowthPath } from '@/components/GrowthPath';
 import { ProductCard } from '@/components/ProductCard';
 import { getMilestoneRuleForAge, getSizeBand } from '@/lib/engine';
-import { checkLive } from '@/lib/liveCheck';
 import {
   CATEGORY_LABELS,
   SEASON_LABELS,
@@ -17,9 +17,10 @@ import {
   type CustomerProfile,
   type GeneratedBasket,
   type ProductCategory,
+  type ProductVariant,
   type SizeCode,
 } from '@/lib/types';
-import { cn, formatPrice } from '@/lib/utils';
+import { cn } from '@/lib/utils';
 
 /** Feedback from the last basket manipulation, shown under the controls. */
 export interface BasketNotice {
@@ -33,6 +34,7 @@ interface ParentBasketViewProps {
   customers: CustomerProfile[];
   onSelectCustomer: (customerId: string) => void;
   onApplySize: (size: SizeCode) => void;
+  onSelectVariant: (productId: string, variant: ProductVariant) => void;
   onNaturalLanguage: (query: string) => void;
   onReset: () => void;
   notice: BasketNotice | null;
@@ -69,6 +71,7 @@ export function ParentBasketView({
   customers,
   onSelectCustomer,
   onApplySize,
+  onSelectVariant,
   onNaturalLanguage,
   onReset,
   notice,
@@ -301,6 +304,7 @@ export function ParentBasketView({
                   badge={TRIGGERS[item.trigger]}
                   reason={item.reason}
                   quantity={item.quantity}
+                  onSelectVariant={(variant) => onSelectVariant(item.product.id, variant)}
                 />
               </li>
             ))}
@@ -348,74 +352,5 @@ function HeroPhotos({ items }: { items: BasketItem[] }) {
         </span>
       ))}
     </div>
-  );
-}
-
-/** Sticky total. The button re-reads every line from the store. */
-function BasketTotal({ basket }: { basket: GeneratedBasket }) {
-  const [isChecking, setIsChecking] = useState(false);
-  const [result, setResult] = useState<string[] | null>(null);
-  const needsSize = basket.items.some(
-    (item) => !item.selectedVariant && item.product.variants.length > 1,
-  );
-
-  const verify = async () => {
-    setIsChecking(true);
-    const checks = await Promise.all(
-      basket.items.map(async (item) => ({
-        name: item.product.name,
-        check: await checkLive(item.product, item.selectedVariant),
-      })),
-    );
-    setResult(
-      checks.flatMap(({ name, check }) =>
-        check.status === 'ok' ? [] : [`${name}: ${check.message}`],
-      ),
-    );
-    setIsChecking(false);
-  };
-
-  return (
-    <section
-      aria-label="סיכום הסל"
-      className="sticky bottom-3 z-30 mx-auto max-w-2xl rounded-[2rem] bg-white p-2.5 ps-6 shadow-[0_12px_32px_-8px_rgba(146,31,52,0.35)] ring-1 ring-blush"
-    >
-      {result && (
-        <div role="status" className="max-h-28 overflow-y-auto py-2 pe-4 text-sm">
-          {result.length === 0 ? (
-            <p>כל הפריטים במלאי והמחירים מעודכנים.</p>
-          ) : (
-            <ul className="text-brand">
-              {result.map((line) => (
-                <li key={line}>{line}</li>
-              ))}
-            </ul>
-          )}
-        </div>
-      )}
-      <div className="flex items-center justify-between gap-3">
-        <div>
-          <p className="text-sm">
-            סה״כ{' '}
-            <span className="ltr-nums font-display text-xl font-bold text-brand-dark">
-              {formatPrice(basket.totalPrice)}
-            </span>
-          </p>
-          <p className="text-xs text-ink-muted">
-            {basket.totalSavings > 0 && `חסכתם ${formatPrice(basket.totalSavings)}. `}
-            {needsSize && 'מידה חסרה תיבחר באתר. '}לא כולל משלוח.
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={verify}
-          disabled={isChecking}
-          className="flex min-h-12 shrink-0 items-center gap-2 rounded-full bg-brand px-4 text-sm font-bold text-white hover:bg-brand-dark disabled:opacity-70 sm:px-6"
-        >
-          <RefreshCw className={cn('size-4', isChecking && 'animate-spin')} aria-hidden />
-          {isChecking ? 'בודקים…' : 'בדיקת מחיר ומלאי'}
-        </button>
-      </div>
-    </section>
   );
 }

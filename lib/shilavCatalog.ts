@@ -321,3 +321,12 @@ export function dedupeProducts(products: Product[]): Product[] {
 /** Product page, opened on the exact size when one is chosen. */
 export const productLink = (product: Product, variant?: ProductVariant | null): string =>
   variant ? `${product.url}?variant=${encodeURIComponent(variant.id)}` : product.url;
+
+/**
+ * Shopify cart link: opens Shilav's own cart, already filled. `storefront=true`
+ * stops at the cart page, so the parent reviews the order before paying there.
+ */
+export const cartLink = (lines: Array<{ variantId: string; quantity: number }>): string =>
+  `${SHILAV_ORIGIN}/cart/${lines
+    .map((line) => `${encodeURIComponent(line.variantId)}:${line.quantity}`)
+    .join(',')}?storefront=true`;

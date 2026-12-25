@@ -11,6 +11,8 @@ interface ProductCardProps {
   /** Why the engine picked it. */
   reason?: string;
   quantity?: number;
+  /** Makes the sizes selectable; omitted where there is no basket line to update. */
+  onSelectVariant?: (variant: ProductVariant) => void;
 }
 
 /** A live store product, with the engine's reason as a speech bubble. */
@@ -20,11 +22,13 @@ export function ProductCard({
   badge,
   reason,
   quantity = 1,
+  onSelectVariant,
 }: ProductCardProps) {
   const price = variant?.price ?? product.price;
   const originalPrice = variant ? variant.originalPrice : product.originalPrice;
   const inStock = product.variants.filter((entry) => entry.available);
-  const sizes = inStock.flatMap((entry) => (entry.size ? [entry.size] : []));
+  const sized = inStock.filter((entry) => entry.size !== null);
+  const needsChoice = Boolean(onSelectVariant) && !variant && sized.length > 0;
   const hasPriceRange = !variant && inStock.some((entry) => entry.price !== product.price);
 
   return (
@@ -65,24 +69,36 @@ export function ProductCard({
           )}
         </p>
 
-        {sizes.length > 0 && (
+        {sized.length > 0 && (
           <div className="mt-2">
-            <p className="text-xs text-ink-muted">
-              {variant?.size ? 'המידה שנבחרה מתוך הזמינות:' : 'מידות זמינות:'}
+            <p className={cn('text-xs', needsChoice ? 'font-bold text-brand' : 'text-ink-muted')}>
+              {needsChoice ? 'בחרו מידה:' : onSelectVariant ? 'המידה שלכם:' : 'מידות במלאי:'}
             </p>
-            <ul className="mt-1 flex flex-wrap gap-1" aria-label="מידות זמינות">
-              {sizes.map((size) => {
-                const isChosen = size === variant?.size;
+            <ul className="mt-1.5 flex flex-wrap gap-1.5">
+              {sized.map((entry) => {
+                const isChosen = entry.id === variant?.id;
+                const look = cn(
+                  'ltr-nums rounded-full px-2.5 text-xs',
+                  isChosen ? 'bg-brand font-bold text-white' : 'bg-sand',
+                );
                 return (
-                  <li
-                    key={size}
-                    className={cn(
-                      'ltr-nums rounded-full px-2.5 py-1 text-xs',
-                      isChosen ? 'bg-brand font-bold text-white' : 'bg-sand',
+                  <li key={entry.id}>
+                    {onSelectVariant ? (
+                      <button
+                        type="button"
+                        aria-pressed={isChosen}
+                        aria-label={`מידה ${entry.size}, ${product.name}`}
+                        onClick={() => onSelectVariant(entry)}
+                        className={cn(look, 'min-h-9 min-w-9', !isChosen && 'hover:bg-blush')}
+                      >
+                        {entry.size}
+                      </button>
+                    ) : (
+                      <span className={cn(look, 'block py-1')}>
+                        {entry.size}
+                        {isChosen && <span className="sr-only"> (נבחרה)</span>}
+                      </span>
                     )}
-                  >
-                    {size}
-                    {isChosen && <span className="sr-only"> (נבחרה)</span>}
                   </li>
                 );
               })}
