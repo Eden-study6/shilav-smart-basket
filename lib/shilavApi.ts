@@ -21,7 +21,8 @@ const PAGE_SIZE = 250;
 /** Collections are read up to this many pages; the largest has about 1,200 items. */
 const MAX_PAGES = 6;
 const CACHE_MS = 10 * 60 * 1000;
-const TIMEOUT_MS = 12_000;
+/** A connection that hangs is tried again quickly; the last try gets the full time. */
+const ATTEMPT_TIMEOUTS_MS = [5_000, 12_000];
 const MAX_CONCURRENT = 3;
 const MAX_RETRY_WAIT_MS = 5_000;
 
@@ -74,13 +75,18 @@ async function requestJson(path: string): Promise<unknown> {
   }
 }
 
-async function request(path: string, accept: string, canRetry = true): Promise<Response> {
+async function request(
+  path: string,
+  accept: string,
+  canRetry = true,
+  attempt = 0,
+): Promise<Response> {
   let response: Response;
   try {
     response = await fetch(`${SHILAV_ORIGIN}${path}`, {
       cache: 'no-store',
       redirect: 'error',
-      signal: AbortSignal.timeout(TIMEOUT_MS),
+      signal: AbortSignal.timeout(ATTEMPT_TIMEOUTS_MS[attempt]),
       headers: {
         Accept: accept,
         // Identify ourselves honestly rather than posing as a browser.
@@ -88,6 +94,10 @@ async function request(path: string, accept: string, canRetry = true): Promise<R
       },
     });
   } catch (error) {
+    // Only for a connection that failed. An answer, a refusal included, is never retried here.
+    if (attempt + 1 < ATTEMPT_TIMEOUTS_MS.length) {
+      return request(path, accept, canRetry, attempt + 1);
+    }
     throw new ShilavApiError('unavailable', `Request failed: ${String(error)}`);
   }
 
@@ -95,7 +105,7 @@ async function request(path: string, accept: string, canRetry = true): Promise<R
     const delay = retryDelay(response.headers.get('retry-after'));
     if (canRetry && delay <= MAX_RETRY_WAIT_MS) {
       await new Promise((resolve) => setTimeout(resolve, delay));
-      return request(path, accept, false);
+      return request(path, accept, false, attempt);
     }
     throw new ShilavApiError('rate_limited', 'Store rate limit reached');
   }

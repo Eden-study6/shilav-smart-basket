@@ -1,9 +1,11 @@
 import type { Product, ProductVariant } from './types';
 import { formatPrice } from './utils';
 
+/** Nobody should wait longer than this in front of the checkout button. */
+const CHECK_TIMEOUT_MS = 8_000;
+
 export type LiveCheck =
-  | { status: 'ok' }
-  | { status: 'changed' | 'sold_out' | 'failed'; message: string };
+  { status: 'ok' } | { status: 'changed' | 'sold_out' | 'failed'; message: string };
 
 /** Compare what is on screen with a fresh read of the same product. */
 export async function checkLive(
@@ -14,6 +16,7 @@ export async function checkLive(
   try {
     const response = await fetch(
       `/api/products/${encodeURIComponent(product.handle)}?category=${product.category}`,
+      { signal: AbortSignal.timeout(CHECK_TIMEOUT_MS) },
     );
     const body = (await response.json()) as { product?: Product; message?: string };
     if (!response.ok || !body.product) {

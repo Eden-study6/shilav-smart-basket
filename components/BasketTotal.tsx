@@ -88,8 +88,25 @@ export function BasketTotal({
     setRunning(null);
 
     const problems = checks.flatMap(({ item, check }) =>
-      check.status === 'ok' ? [] : [`${item.product.name}: ${check.message}`],
+      check.status === 'ok' || check.status === 'failed'
+        ? []
+        : [`${item.product.name}: ${check.message}`],
     );
+    // Not knowing is not a problem with the product: say so once, and let the parent go on.
+    const unchecked = checks.filter(({ check }) => check.status === 'failed').length;
+    if (unchecked > 0) {
+      const what =
+        unchecked === checks.length
+          ? 'את הסל'
+          : unchecked === 1
+            ? 'פריט אחד'
+            : `${unchecked} פריטים`;
+      problems.push(
+        action === 'checkout'
+          ? `לא הצלחנו לבדוק עכשיו ${what} מול שילב. אפשר להמשיך, והמחיר והמלאי יופיעו בסל שלהם.`
+          : `לא הצלחנו לבדוק עכשיו ${what} מול שילב. כדאי לנסות שוב בעוד רגע.`,
+      );
+    }
     if (tab && problems.length === 0) {
       tab.location.href = toCart(basket.items);
       return;
@@ -97,7 +114,7 @@ export function BasketTotal({
     tab?.close();
 
     const orderable = checks
-      .filter(({ check }) => check.status === 'ok' || check.status === 'changed')
+      .filter(({ check }) => check.status !== 'sold_out')
       .map(({ item }) => item);
     const offerLink = action === 'checkout' && orderable.length > 0;
     setOutcome({
