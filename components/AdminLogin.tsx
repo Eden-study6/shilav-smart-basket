@@ -52,7 +52,7 @@ export function AdminLogin({ onSuccess }: { onSuccess: () => void }) {
         onChange={(event) => setPassword(event.target.value)}
         aria-invalid={error !== null}
         aria-describedby={error ? 'admin-error' : undefined}
-        className="mt-1.5 min-h-12 w-full rounded-full border border-control bg-white px-5 text-center text-lg"
+        className="mt-1.5 min-h-12 w-full rounded-full border border-field bg-white px-5 text-center text-lg"
       />
       {error && (
         <p id="admin-error" role="alert" className="mt-2 text-sm font-bold text-brand">

@@ -166,7 +166,7 @@ export function SmartBasketApp({
         }
       />
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-6 pt-4">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-16 pt-4">
         {activeView === 'basket' && (
           <ParentBasketView
             basket={basket}
@@ -249,7 +249,7 @@ export function SmartBasketApp({
         )}
       </main>
 
-      <footer className="bg-cream px-4 py-8 text-center text-sm">
+      <footer className="bg-muted px-4 py-8 text-center text-sm">
         הדגמה פנימית, לא האתר הרשמי של שילב. הפרופילים מדומים, והמוצרים נקראים בזמן אמת מ-
         <a
           href="https://www.shilav.co.il"

@@ -18,7 +18,7 @@ const FIELDS: Array<[key: string, label: string]> = [
   ['timeSincePurchase', 'זמן מהקנייה'],
 ];
 
-const INPUT = 'w-full border border-control bg-white text-base';
+const INPUT = 'w-full border border-field bg-white text-base';
 
 export function MessageEditor({
   draft,
@@ -76,7 +76,9 @@ export function MessageEditor({
                 onClick={() => onChange({ ...draft, message: wording.message })}
                 className={cn(
                   'min-h-11 rounded-full px-5 text-sm font-bold transition-colors',
-                  isUsed ? 'bg-brand text-white' : 'bg-blush text-brand-dark hover:bg-stone',
+                  isUsed
+                    ? 'bg-brand text-white'
+                    : 'bg-brand-tint text-brand hover:bg-brand-tint-hover',
                 )}
               >
                 {wording.label}
@@ -105,7 +107,7 @@ export function MessageEditor({
               key={key}
               type="button"
               onClick={() => insert(key)}
-              className="min-h-9 rounded-full bg-stone px-3.5 text-sm transition-colors hover:bg-blush"
+              className="min-h-9 rounded-full bg-quiet-tint px-3.5 text-sm transition-colors hover:bg-brand-tint"
             >
               {label}
             </button>
@@ -142,7 +144,7 @@ export function MessageEditor({
         <button
           type="button"
           onClick={onCancel}
-          className="min-h-12 rounded-full bg-cream px-6 text-sm font-bold transition-colors hover:bg-stone"
+          className="min-h-12 rounded-full bg-muted px-6 text-sm font-bold transition-colors hover:bg-quiet-tint"
         >
           ביטול
         </button>

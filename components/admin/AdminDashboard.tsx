@@ -6,7 +6,7 @@ import { CampaignReview, type CampaignActions } from '@/components/admin/Campaig
 import { FamiliesPanel } from '@/components/admin/FamiliesPanel';
 import { PromotionsPanel } from '@/components/admin/PromotionsPanel';
 import { SiteOnPhone } from '@/components/admin/SiteOnPhone';
-import { generateBasket, getCurrentSeason } from '@/lib/engine';
+import { generateBasket } from '@/lib/engine';
 import type { Promotion } from '@/lib/promotions';
 import type { Campaign, CustomerProfile, GeneratedBasket, Product } from '@/lib/types';
 import { cn, formatRoundPrice } from '@/lib/utils';
@@ -58,8 +58,8 @@ export function AdminDashboard({
     .reduce((sum, campaign) => sum + campaign.audience.projectedRevenue, 0);
 
   return (
-    <div className="space-y-6" data-season={getCurrentSeason(now)}>
-      <section className="grid items-center gap-x-10 gap-y-5 rounded-panel bg-rose px-6 py-6 sm:px-10 md:grid-cols-[1.2fr_1fr] md:py-8">
+    <div className="space-y-6">
+      <section className="grid items-center gap-x-10 gap-y-5 rounded-panel bg-hero px-6 py-6 sm:px-10 md:grid-cols-[1.2fr_1fr] md:py-8">
         <div>
           <h1 className="text-3xl font-bold leading-[1.1] sm:text-5xl">הם גדלים כל כך מהר</h1>
           <p className="mt-3 max-w-md text-base leading-relaxed sm:text-lg">
@@ -74,7 +74,7 @@ export function AdminDashboard({
           {potential > 0 && (
             <p className="col-span-3 mt-2 text-base">
               פוטנציאל מכירות{' '}
-              <strong className="ltr-nums font-display text-xl text-brand-dark">
+              <strong className="ltr-nums font-display text-xl text-brand">
                 {formatRoundPrice(potential)}
               </strong>{' '}
               <span className="text-sm">(הערכה)</span>
@@ -106,7 +106,7 @@ export function AdminDashboard({
             onClick={() => setTab(id)}
             className={cn(
               'min-h-11 rounded-full px-3 text-sm transition-colors sm:px-6 sm:text-base',
-              tab === id ? 'bg-brand font-bold text-white' : 'hover:bg-brand-tint',
+              tab === id ? 'bg-brand font-bold text-white' : 'hover:bg-deals',
             )}
           >
             {label}

@@ -104,7 +104,7 @@ export function CampaignReview({
                       onClick={() => setRecipientId(customer.id)}
                       className={cn(
                         'flex w-full flex-wrap items-center gap-x-3 gap-y-2 rounded-[2rem] p-2 pe-4 text-start transition-colors',
-                        isShown ? 'bg-stone' : 'bg-cream hover:bg-brand-tint',
+                        isShown ? 'bg-quiet-tint' : 'bg-muted hover:bg-deals',
                       )}
                     >
                       <span className="size-12 shrink-0 overflow-hidden rounded-full bg-white">
@@ -167,7 +167,7 @@ export function CampaignReview({
                 <button
                   type="button"
                   onClick={() => setDraft(campaign.copy)}
-                  className="flex min-h-11 items-center gap-2 rounded-full bg-cream px-5 text-sm font-bold transition-colors hover:bg-stone"
+                  className="flex min-h-11 items-center gap-2 rounded-full bg-muted px-5 text-sm font-bold transition-colors hover:bg-quiet-tint"
                 >
                   <Pencil className="size-4" aria-hidden />
                   שינוי הנוסח
@@ -186,7 +186,7 @@ export function CampaignReview({
                 }}
               />
             ) : (
-              <p className="mt-3 whitespace-pre-line rounded-3xl rounded-ss-md bg-brand-tint px-5 py-4 text-base leading-relaxed">
+              <p className="mt-3 whitespace-pre-line rounded-3xl rounded-ss-md bg-deals px-5 py-4 text-base leading-relaxed">
                 {recipient ? renderCampaignMessage(copy.message, recipient, now) : copy.message}
               </p>
             )}
@@ -227,7 +227,7 @@ export function CampaignReview({
 
       <section
         aria-label="החלטה על הקמפיין"
-        className="sticky bottom-3 z-30 mx-auto max-w-3xl rounded-[2rem] bg-white p-3 shadow-[0_12px_32px_-8px_rgba(154,27,59,0.35)] ring-1 ring-blush"
+        className="sticky bottom-3 z-30 mx-auto max-w-3xl rounded-[2rem] bg-white p-3 shadow-[0_12px_32px_-8px_rgba(143,21,54,0.35)] ring-1 ring-brand-tint"
       >
         {blockers.length > 0 && (
           <p className="flex items-start gap-2 px-3 pb-3 text-sm">
@@ -256,7 +256,7 @@ export function CampaignReview({
                     'min-h-11 rounded-full px-4 text-sm transition-colors',
                     reason === label
                       ? 'bg-brand font-bold text-white'
-                      : 'bg-cream hover:bg-stone',
+                      : 'bg-muted hover:bg-quiet-tint',
                   )}
                 >
                   {label}
@@ -270,7 +270,7 @@ export function CampaignReview({
                 required
                 placeholder="או סיבה אחרת"
                 aria-label="סיבת הדחייה"
-                className="min-h-12 min-w-40 flex-1 rounded-full border border-control bg-white px-5 text-base"
+                className="min-h-12 min-w-40 flex-1 rounded-full border border-field bg-white px-5 text-base"
               />
               <button
                 type="submit"
@@ -282,7 +282,7 @@ export function CampaignReview({
               <button
                 type="button"
                 onClick={() => setIsRejecting(false)}
-                className="min-h-12 rounded-full bg-cream px-5 text-sm font-bold hover:bg-stone"
+                className="min-h-12 rounded-full bg-muted px-5 text-sm font-bold hover:bg-quiet-tint"
               >
                 ביטול
               </button>
@@ -310,7 +310,7 @@ export function CampaignReview({
                 <button
                   type="button"
                   onClick={() => setIsRejecting(true)}
-                  className="flex min-h-12 items-center justify-center gap-2 rounded-full bg-blush px-5 text-sm font-bold text-brand-dark transition-colors hover:bg-stone"
+                  className="flex min-h-12 items-center justify-center gap-2 rounded-full bg-brand-tint px-5 text-sm font-bold text-brand transition-colors hover:bg-brand-tint-hover"
                 >
                   <X className="size-4" aria-hidden />
                   דחייה
@@ -346,7 +346,7 @@ export function CampaignReview({
 /** Where the campaign stands: proposed, approved, sent. */
 function Steps({ status }: { status: Campaign['status'] }) {
   if (status === 'rejected') {
-    return <p className="w-fit rounded-full bg-cream px-5 py-2 text-sm font-bold">נדחה</p>;
+    return <p className="w-fit rounded-full bg-muted px-5 py-2 text-sm font-bold">נדחה</p>;
   }
   const done = { pending_approval: 0, approved: 1, sent: 2 }[status];
   return (
@@ -363,7 +363,7 @@ function Steps({ status }: { status: Campaign['status'] }) {
               <span
                 className={cn(
                   'mx-2 h-1.5 flex-1 rounded-full transition-colors duration-500 sm:mx-3',
-                  isDone ? 'bg-brand' : 'bg-blush',
+                  isDone ? 'bg-brand' : 'bg-brand-tint',
                 )}
                 aria-hidden
               />
@@ -371,7 +371,7 @@ function Steps({ status }: { status: Campaign['status'] }) {
             <span
               className={cn(
                 'grid size-8 place-items-center rounded-full transition-colors duration-500',
-                isDone ? 'size-ball bg-brand text-white' : 'bg-blush',
+                isDone ? 'size-ball bg-brand text-white' : 'bg-brand-tint',
               )}
             >
               {isDone && <Check className="size-4" strokeWidth={3} aria-hidden />}
@@ -386,7 +386,7 @@ function Steps({ status }: { status: Campaign['status'] }) {
 
 function Factor({ value, label }: { value: string; label: string }) {
   return (
-    <div className="flex flex-col-reverse rounded-3xl bg-cream px-1 py-3">
+    <div className="flex flex-col-reverse rounded-3xl bg-muted px-1 py-3">
       <dt className="text-sm">{label}</dt>
       <dd className="ltr-nums font-display text-lg font-bold sm:text-2xl">{value}</dd>
     </div>

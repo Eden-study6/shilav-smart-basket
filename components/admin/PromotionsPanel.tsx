@@ -41,7 +41,7 @@ export function PromotionsPanel({
           className="rounded-panel bg-white ring-1 ring-line p-5 sm:p-8"
         >
           <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-            <h2 className="text-2xl font-bold text-brand-dark">{promotion.title}</h2>
+            <h2 className="text-2xl font-bold text-brand">{promotion.title}</h2>
             <a
               href={promotion.url}
               target="_blank"
@@ -63,7 +63,7 @@ export function PromotionsPanel({
                   <button
                     type="button"
                     onClick={() => onOpenBasket(customer.id)}
-                    className="flex w-full items-center gap-3 rounded-full bg-cream p-1.5 pe-4 text-start transition-colors hover:bg-brand-tint"
+                    className="flex w-full items-center gap-3 rounded-full bg-muted p-1.5 pe-4 text-start transition-colors hover:bg-deals"
                   >
                     <span className="size-14 shrink-0 overflow-hidden rounded-full bg-white">
                       <KidPortrait customer={customer} />

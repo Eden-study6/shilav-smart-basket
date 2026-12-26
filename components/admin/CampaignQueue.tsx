@@ -33,7 +33,7 @@ export function CampaignQueue({
               className={cn(
                 'flex h-full w-full items-center gap-4 rounded-card bg-white p-4 text-start transition-shadow',
                 isSelected
-                  ? 'shadow-[0_14px_30px_-14px_rgba(154,27,59,0.45)] ring-2 ring-brand'
+                  ? 'shadow-[0_14px_30px_-14px_rgba(143,21,54,0.45)] ring-2 ring-brand'
                   : 'ring-1 ring-line hover:ring-brand',
               )}
             >

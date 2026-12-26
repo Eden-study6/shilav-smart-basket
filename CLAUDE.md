@@ -18,7 +18,7 @@ changes size and undoes, always from the live catalog. Vocabulary lives in `TOPI
 
 Set by conversion research: attention falls sharply after the first two screens, extra costs are the top
 reason carts are abandoned, and too many recommendations lower purchases. Hence a short hero, then the
-products, free-shipping progress, sizes, and folded history. One purchase action only, in the sticky bar.
+products with free-shipping progress, promotions while the parent is adding, sizes, and folded history. One purchase action only, in the sticky bar.
 Shilav's shipping terms live in `lib/shipping.ts`; keep them in step with the store. Browsing the full
 catalog happens on Shilav's site, not here.
 
@@ -61,7 +61,7 @@ invented and still ships in the page bundle. Real data needs real server-side au
 ## Motion and 3D
 
 CSS 3D only, no libraries: `HeroStage` (the basket's photos in arched frames that trade places; calm, for parents, not toy-like),
-`Tilt` (cards), `SeasonScene`, `CountUp`. Styles are at the end of `app/globals.css`. Everything stops
+`Tilt` (cards), `CountUp`. Styles are at the end of `app/globals.css`. Everything stops
 through `lib/useMotion.ts`, which obeys reduced motion and the pause button in the hero. Any new endless
 animation must respect both.
 
@@ -76,9 +76,10 @@ and set `photo` on the profile in `lib/demoProfiles.ts`. Use only pictures you h
   in the UI.
 - `dir="rtl"` on the root `<html>` element; layouts, icons, and animations must respect RTL
   (use logical CSS properties — `ms-*` / `me-*` / `ps-*` / `pe-*` — never `ml-*` / `mr-*`).
-- **Brand-coloured and round** — burgundy `brand` (#9a1b3b) for actions and the chosen state, on a warm
-  white `page`, with `rose` (banners), `cream` (basket, so colourful photos lead), `blush` and `stone` surfaces.
-  `season` colours only what the season changed, and `data-season` switches it. Badges have two levels only: `badge` and `badge-quiet`. Tokens live in `app/globals.css`. Everything is round:
+- **Colour by meaning, round shapes** — semantic variables in `app/globals.css` (`--brand-cta`, `--surface-*`,
+  `--trust-*`, `--past-*`) feed the Tailwind colours. Full burgundy is for buying and for what is active;
+  only the checkout button in the sticky bar may dominate. Green (`trust`) confirms or saves, blue-grey
+  (`past`) marks the previous size, badges have two levels. Everything is round:
   circles for people, sizes and categories, pills for buttons and inputs, `rounded-panel` for sections.
   Headings in Rubik, body in Assistant.
 - The product name and logo is "הסל החכם שלי" (`components/Logo.tsx`), an original mark. Do not use

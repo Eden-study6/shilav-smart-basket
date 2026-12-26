@@ -1,53 +1,77 @@
 @import "tailwindcss";
 
 /**
- * Rich burgundy as the anchor, over quiet neutrals that leave the colour to the product
- * photos. Shapes are round throughout: circles for people and sizes, pills for actions,
- * large soft corners for panels.
+ * Colour by meaning. Burgundy is for buying and for what is active, green for
+ * reassurance, warm neutrals for everything that should stay quiet behind the photos.
  */
+:root {
+  --brand-cta: #8f1536;
+  --brand-cta-hover: #700e29;
+  --brand-tint: #f9e6eb;
+  --brand-tint-hover: #f2d2db;
+
+  --surface-page: #f9f8f6;
+  --surface-card: #ffffff;
+  --surface-muted: #f4f1ec;
+  --surface-hero: #f7e3e8;
+  --surface-deals: #fdf4f6;
+
+  --border-subtle: #e7e1d9;
+  --border-hero: #ebcad2;
+  --border-deals: #f0d5dc;
+  --border-control: #d8d0c6;
+  /* Fields need 3:1 against white. */
+  --border-field: #8a7f7b;
+
+  --text-primary: #1f1b1c;
+  --text-secondary: #5a534f;
+
+  /* Confirmation, saving, peace of mind. */
+  --trust-text: #2a6b58;
+  --trust-bg: #e8f3ef;
+
+  /* Where the child was: the previous size, and the "now" marker. */
+  --past-text: #2c4a57;
+  --past-bg: #e3ecf0;
+
+  --badge-quiet-text: #4d4742;
+  --badge-quiet-bg: #ede9e3;
+}
+
+/* Shapes are round: circles for people and sizes, pills for actions, soft panels. */
 @theme {
-  --color-brand: #9a1b3b;
-  --color-brand-dark: #7d142f;
-  --color-brand-tint: #fcf5f6;
+  --color-brand: var(--brand-cta);
+  --color-brand-dark: var(--brand-cta-hover);
+  --color-brand-tint: var(--brand-tint);
+  --color-brand-tint-hover: var(--brand-tint-hover);
 
-  --color-page: #fffaf8;
-  /* Banners, then the softer pink of secondary buttons. */
-  --color-rose: #f8e9ec;
-  --color-blush: #fcecef;
-  --color-cream: #f8f7f5;
-  --color-stone: #eceae6;
-  --color-line: #e6dfd6;
+  --color-page: var(--surface-page);
+  --color-card: var(--surface-card);
+  --color-muted: var(--surface-muted);
+  --color-hero: var(--surface-hero);
+  --color-deals: var(--surface-deals);
 
-  --color-ink: #242220;
-  /* Secondary text; above 4.5:1 on every surface here. */
-  --color-ink-muted: #5c5753;
-  /* Form-control borders need 3:1 against white and cream. */
-  --color-control: #8a7f7b;
+  --color-line: var(--border-subtle);
+  --color-hero-line: var(--border-hero);
+  --color-deals-line: var(--border-deals);
+  --color-control: var(--border-control);
+  --color-field: var(--border-field);
 
-  /* Badges come in two levels only. */
-  --color-badge: #fcecef;
-  --color-badge-ink: #9a1b3b;
-  --color-badge-quiet: #eceae6;
-  --color-badge-quiet-ink: #4f4b47;
+  --color-ink: var(--text-primary);
+  --color-ink-muted: var(--text-secondary);
 
-  /* What the season changed, and nothing else. Winter here; other seasons below. */
-  --color-season: #dde7ee;
-  --color-season-line: #c4d4df;
+  --color-trust: var(--trust-text);
+  --color-trust-tint: var(--trust-bg);
+  --color-past: var(--past-text);
+  --color-past-tint: var(--past-bg);
+  --color-quiet: var(--badge-quiet-text);
+  --color-quiet-tint: var(--badge-quiet-bg);
 
   --font-sans: var(--font-assistant), "Assistant", system-ui, sans-serif;
   --font-display: var(--font-rubik), "Rubik", var(--font-sans);
 
   --radius-card: 1.5rem;
   --radius-panel: 2.25rem;
-}
-
-[data-season='summer'] {
-  --color-season: #f7ecd3;
-  --color-season-line: #e6d3a8;
-}
-[data-season='transitional'] {
-  --color-season: #f0e6da;
-  --color-season-line: #dccbb6;
 }
 
 body {
@@ -105,7 +129,7 @@ summary {
   border-radius: 999px 999px 1.25rem 1.25rem;
   background: #fff;
   outline: 0.3rem solid #fff;
-  box-shadow: 0 1.5rem 2.25rem -1.1rem rgb(154 27 59 / 0.45);
+  box-shadow: 0 1.5rem 2.25rem -1.1rem rgb(143 21 54 / 0.45);
   transition:
     transform 1.3s cubic-bezier(0.45, 0, 0.15, 1),
     opacity 1.3s ease;
@@ -170,7 +194,7 @@ summary {
 @media (hover: hover) and (pointer: fine) {
   .tilt:hover {
     transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
-    box-shadow: 0 24px 40px -22px rgb(154 27 59 / 0.45);
+    box-shadow: 0 24px 40px -22px rgb(143 21 54 / 0.45);
   }
   .tilt:hover::after {
     opacity: 1;
@@ -194,7 +218,7 @@ summary {
   box-shadow:
     inset 0 2px 3px rgb(255 255 255 / 0.35),
     inset 0 -3px 5px rgb(0 0 0 / 0.4),
-    0 30px 45px -22px rgb(154 27 59 / 0.55);
+    0 30px 45px -22px rgb(143 21 54 / 0.55);
 }
 
 /* Size path: glossy balls. The highlight stays off the number in the middle. */
@@ -216,38 +240,6 @@ summary {
   }
 }
 
-/* Weather behind the season panel. */
-.season-flake {
-  position: absolute;
-  top: -2rem;
-  height: auto;
-  animation: flake-fall linear infinite;
-}
-@keyframes flake-fall {
-  50% {
-    transform: translate3d(var(--drift), 11rem, 0) rotate(160deg);
-  }
-  to {
-    transform: translate3d(0, 24rem, 0) rotate(340deg);
-  }
-}
-.season-sun {
-  position: absolute;
-  inset-inline-end: -5rem;
-  top: -5rem;
-  width: 15rem;
-  height: 15rem;
-  border-radius: 9999px;
-  background: repeating-conic-gradient(rgb(242 193 78 / 0.5) 0 12deg, transparent 12deg 30deg);
-  mask: radial-gradient(#000 60%, transparent 71%);
-  animation: sun-turn 40s linear infinite;
-}
-@keyframes sun-turn {
-  to {
-    transform: rotate(1turn);
-  }
-}
-
 /* The parent's own switch; the system setting is handled by the query above. */
 [data-motion='off'] *,
 [data-motion='off'] *::after {
@@ -256,7 +248,4 @@ summary {
 }
 [data-motion='off'] .tilt:hover {
   transform: none;
-}
-[data-motion='off'] .season-flake {
-  top: calc(var(--drift) + 45%);
 }

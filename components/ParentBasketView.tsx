@@ -70,8 +70,8 @@ interface ParentBasketViewProps {
   failedCategories: ProductCategory[];
 }
 
-const EMPHASIS = 'bg-badge text-badge-ink';
-const QUIET = 'bg-badge-quiet text-badge-quiet-ink';
+const EMPHASIS = 'bg-brand-tint text-brand';
+const QUIET = 'bg-quiet-tint text-quiet';
 
 const LABELS: Record<BasketItem['trigger'], { label: string; className: string }> = {
   milestone_gap: { label: 'לגיל הזה', className: QUIET },
@@ -138,7 +138,7 @@ export function ParentBasketView({
     .join('|');
 
   return (
-    <div className="space-y-6" data-season={basket.season}>
+    <div className="space-y-6">
       {/* ----------------------- Demo profile picker ----------------------- */}
       <div role="group" aria-label="בחירת פרופיל להדגמה">
         <div className="-mx-4 flex gap-2 overflow-x-auto px-4 py-1">
@@ -173,7 +173,7 @@ export function ParentBasketView({
       </div>
 
       {/* ------------------------------- Hero ------------------------------- */}
-      <section className="relative grid grid-cols-[1fr_9rem] items-center gap-x-3 gap-y-2 overflow-hidden rounded-panel bg-rose px-5 py-4 sm:px-10 md:grid-cols-[1.4fr_1fr] md:gap-x-6 md:py-5">
+      <section className="relative grid grid-cols-[1fr_9rem] items-center gap-x-3 gap-y-2 overflow-hidden rounded-panel bg-hero px-5 ring-1 ring-inset ring-hero-line py-4 sm:px-10 md:grid-cols-[1.4fr_1fr] md:gap-x-6 md:py-5">
         <div className="md:self-end">
           <span className="mb-1.5 hidden size-12 overflow-hidden md:block rounded-full bg-white ring-2 ring-white">
             <KidPortrait customer={customer} />
@@ -207,7 +207,7 @@ export function ParentBasketView({
       </section>
 
       {failedCategories.length > 0 && (
-        <p role="status" className="rounded-card bg-cream px-5 py-4 text-sm">
+        <p role="status" className="rounded-card bg-muted px-5 py-4 text-sm">
           לא הצלחנו לטעון עכשיו:{' '}
           {failedCategories.map((category) => CATEGORY_LABELS[category]).join(', ')}. שאר
           המוצרים מעודכנים.
@@ -217,7 +217,7 @@ export function ParentBasketView({
       {/* ------------------------------ Items ------------------------------ */}
       <section
         aria-labelledby="items-title"
-        className="rounded-panel bg-cream px-5 py-6 sm:px-8"
+        className="rounded-panel bg-muted px-5 py-6 ring-1 ring-inset ring-line sm:px-8"
       >
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1">
           <h2 id="items-title" className="text-2xl font-bold sm:text-3xl">
@@ -246,11 +246,11 @@ export function ParentBasketView({
                   key={category}
                   className={cn(
                     'flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm',
-                    isOwned || isAdded ? 'bg-white' : 'ring-1 ring-control',
+                    isOwned || isAdded ? 'bg-trust-tint text-trust' : 'ring-1 ring-field',
                   )}
                 >
                   {isOwned || isAdded ? (
-                    <Check className="size-4 text-brand" strokeWidth={3} aria-hidden />
+                    <Check className="size-4" strokeWidth={3} aria-hidden />
                   ) : (
                     <Icon className="size-4" aria-hidden />
                   )}
@@ -273,7 +273,7 @@ export function ParentBasketView({
               <button
                 type="button"
                 onClick={onUndoRemove}
-                className="min-h-11 rounded-full px-2 font-bold text-brand-dark underline underline-offset-4"
+                className="min-h-11 rounded-full px-2 font-bold text-brand underline underline-offset-4"
               >
                 להחזיר לסל
               </button>
@@ -313,7 +313,7 @@ export function ParentBasketView({
             <button
               type="button"
               onClick={() => setIsChatOpen(true)}
-              className="flex h-full min-h-48 w-full flex-col items-center justify-center gap-3 rounded-card border-2 border-dashed border-brand/40 bg-white p-4 text-center transition-colors hover:border-brand hover:bg-brand-tint"
+              className="flex h-full min-h-48 w-full flex-col items-center justify-center gap-3 rounded-card border-2 border-dashed border-brand/40 bg-white p-4 text-center transition-colors hover:border-brand hover:bg-deals"
             >
               <span className="size-ball grid size-14 place-items-center rounded-full bg-brand text-white">
                 <Plus className="size-7" aria-hidden />
@@ -328,14 +328,6 @@ export function ParentBasketView({
         </p>
       </section>
 
-      <GrowthPath
-        babyName={customer.babyName}
-        growth={basket.growth}
-        targetSize={basket.targetSize}
-        notice={sizeNotice}
-        onApplySize={onApplySize}
-      />
-
       <PromotionsSection
         promotions={promotions}
         customer={customer}
@@ -343,6 +335,14 @@ export function ParentBasketView({
         catalog={catalog}
         now={now}
         onAdd={onAddDeal}
+      />
+
+      <GrowthPath
+        babyName={customer.babyName}
+        growth={basket.growth}
+        targetSize={basket.targetSize}
+        notice={sizeNotice}
+        onApplySize={onApplySize}
       />
 
       <JourneySection customer={customer} journey={journey} />

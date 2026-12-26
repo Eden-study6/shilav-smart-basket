@@ -49,7 +49,7 @@ export function ProductCard({
   const hasPriceRange = !variant && inStock.some((entry) => entry.price !== product.price);
 
   return (
-    <article className="flex h-full flex-col overflow-hidden rounded-card bg-white ring-1 ring-line">
+    <article className="flex h-full flex-col overflow-hidden rounded-card bg-white shadow-[0_6px_16px_-10px_rgba(31,27,28,0.25)] ring-1 ring-line">
       <div className="relative m-2 overflow-hidden rounded-2xl sm:m-2.5">
         <ProductImage product={product} />
         <span
@@ -103,7 +103,7 @@ export function ProductCard({
             aria-label={`מידה: ${product.name}`}
             className={cn(
               'mt-2 min-h-11 w-full rounded-full border px-3 text-sm font-bold',
-              variant ? 'border-line bg-cream' : 'border-brand bg-brand-tint text-brand',
+              variant ? 'border-line bg-muted' : 'border-brand bg-deals text-brand',
             )}
           >
             {!variant && <option value="">בחרו מידה</option>}
@@ -119,7 +119,7 @@ export function ProductCard({
           <summary className="flex min-h-9 items-center font-bold text-brand">
             למה זה בסל?
           </summary>
-          <p className="rounded-2xl bg-brand-tint px-3 py-2.5 leading-relaxed">{reason}</p>
+          <p className="rounded-2xl bg-deals px-3 py-2.5 leading-relaxed">{reason}</p>
         </details>
         {!product.ageRange && AGE_MATTERS.has(product.category) && (
           <p className="mt-2 text-xs text-ink-muted">
@@ -170,7 +170,7 @@ function CardAction({
       type="button"
       onClick={onClick}
       aria-label={title}
-      className="flex min-h-12 flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl text-xs transition-colors hover:bg-blush"
+      className="flex min-h-12 flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl text-xs transition-colors hover:bg-brand-tint"
     >
       <Icon className="size-5 text-brand" aria-hidden />
       {label}

@@ -41,7 +41,7 @@ export function SiteHeader({
                   'flex min-h-11 items-center gap-1.5 rounded-full px-4 text-base transition-colors sm:px-5',
                   isActive
                     ? 'bg-brand font-bold text-white'
-                    : 'hover:bg-brand-tint hover:text-brand',
+                    : 'hover:bg-deals hover:text-brand',
                 )}
               >
                 {label}
@@ -63,7 +63,7 @@ export function SiteHeader({
             href="https://www.shilav.co.il"
             target="_blank"
             rel="noopener noreferrer"
-            className="flex min-h-11 items-center gap-1.5 rounded-full px-4 text-base transition-colors hover:bg-brand-tint hover:text-brand"
+            className="flex min-h-11 items-center gap-1.5 rounded-full px-4 text-base transition-colors hover:bg-deals hover:text-brand"
           >
             לאתר שילב
             <ExternalLink className="size-4" aria-hidden />

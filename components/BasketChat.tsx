@@ -49,7 +49,7 @@ export function BasketChat({
       role="dialog"
       aria-labelledby="chat-title"
       onKeyDown={(event) => event.key === 'Escape' && onClose()}
-      className="chat-in fixed inset-x-3 bottom-3 z-50 flex h-[min(34rem,85dvh)] flex-col overflow-hidden rounded-panel bg-white shadow-[0_24px_60px_-12px_rgba(154,27,59,0.5)] ring-1 ring-blush sm:inset-x-auto sm:end-6 sm:bottom-6 sm:w-[25rem]"
+      className="chat-in fixed inset-x-3 bottom-3 z-50 flex h-[min(34rem,85dvh)] flex-col overflow-hidden rounded-panel bg-white shadow-[0_24px_60px_-12px_rgba(143,21,54,0.5)] ring-1 ring-brand-tint sm:inset-x-auto sm:end-6 sm:bottom-6 sm:w-[25rem]"
     >
       <div className="flex items-center justify-between gap-3 bg-brand py-2.5 pe-3 ps-6 text-white">
         <h2 id="chat-title" className="text-lg font-bold">
@@ -113,7 +113,7 @@ export function BasketChat({
               key={phrase}
               type="button"
               onClick={() => onSend(phrase)}
-              className="min-h-11 shrink-0 rounded-full bg-cream px-4 text-sm font-bold transition-colors hover:bg-blush"
+              className="min-h-11 shrink-0 rounded-full bg-muted px-4 text-sm font-bold transition-colors hover:bg-brand-tint"
             >
               {phrase}
             </button>
@@ -126,7 +126,7 @@ export function BasketChat({
             onSend(draft.trim());
             setDraft('');
           }}
-          className="flex rounded-full border border-control bg-white p-1 focus-within:border-brand focus-within:ring-2 focus-within:ring-brand"
+          className="flex rounded-full border border-field bg-white p-1 focus-within:border-brand focus-within:ring-2 focus-within:ring-brand"
         >
           <input
             autoFocus
@@ -157,7 +157,7 @@ function Bubble({ from, children }: { from: ChatMessage['from']; children: React
     <div
       className={cn(
         'w-fit max-w-[88%] rounded-3xl px-4 py-3 text-base leading-relaxed',
-        isParent ? 'ms-auto rounded-ee-md bg-brand text-white' : 'rounded-es-md bg-brand-tint',
+        isParent ? 'ms-auto rounded-ee-md bg-brand text-white' : 'rounded-es-md bg-deals',
       )}
     >
       <span className="sr-only">{isParent ? 'אתם: ' : 'הסל: '}</span>

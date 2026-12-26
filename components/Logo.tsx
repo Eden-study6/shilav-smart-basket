@@ -9,7 +9,7 @@ export function Logo() {
           fill="none"
           strokeWidth="3"
           strokeLinecap="round"
-          className="stroke-blush"
+          className="stroke-brand-tint"
         />
         <path
           d="M10.5 21h27a1.5 1.5 0 0 1 1.500 1.700A15.200 15.200 0 0 1 24 36.500 15.200 15.200 0 0 1 9 22.700 1.500 1.500 0 0 1 10.500 21z"

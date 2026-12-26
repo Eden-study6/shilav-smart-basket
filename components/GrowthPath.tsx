@@ -89,7 +89,7 @@ export function GrowthPath({
           className="relative flex w-max min-w-full items-end justify-between gap-3.5"
         >
           <span
-            className="absolute inset-x-4 bottom-14 h-1.5 rounded-full bg-blush"
+            className="absolute inset-x-4 bottom-14 h-1.5 rounded-full bg-brand-tint"
             aria-hidden
           />
           {SIZE_BANDS.map((band, index) => {
@@ -112,7 +112,7 @@ export function GrowthPath({
                 className="group relative flex shrink-0 flex-col items-center rounded-3xl"
               >
                 {isNow && (
-                  <span className="absolute -top-8 rounded-full bg-season px-3 py-0.5 ring-1 ring-inset ring-season-line text-xs font-bold">
+                  <span className="absolute -top-8 rounded-full bg-past-tint px-3 py-0.5 text-xs font-bold text-past">
                     עכשיו
                   </span>
                 )}
@@ -129,8 +129,8 @@ export function GrowthPath({
                     isTarget
                       ? 'bg-brand text-white'
                       : isOwned || isNow
-                        ? 'bg-season text-ink group-hover:bg-blush'
-                        : 'bg-cream text-ink group-hover:bg-blush',
+                        ? 'bg-past-tint text-past group-hover:bg-brand-tint'
+                        : 'bg-muted text-ink group-hover:bg-brand-tint',
                   )}
                 >
                   <span className="ltr-nums">{band.code}</span>
@@ -167,7 +167,9 @@ export function GrowthPath({
       </div>
 
       <div aria-live="polite">
-        {notice && <p className="mt-4 rounded-3xl bg-stone px-5 py-3.5 text-sm">{notice}</p>}
+        {notice && (
+          <p className="mt-4 rounded-3xl bg-quiet-tint px-5 py-3.5 text-sm">{notice}</p>
+        )}
       </div>
     </section>
   );
@@ -187,7 +189,7 @@ function SlideButton({
       type="button"
       onClick={onClick}
       disabled={isDisabled}
-      className="flex min-h-12 min-w-12 items-center justify-center gap-2 rounded-full bg-brand px-3.5 text-sm font-bold text-white transition-colors hover:bg-brand-dark disabled:bg-cream disabled:text-ink-muted sm:px-5"
+      className="flex min-h-12 min-w-12 items-center justify-center gap-2 rounded-full bg-white px-3.5 text-sm font-bold text-ink ring-1 ring-inset ring-control transition-colors hover:bg-muted disabled:bg-muted disabled:text-ink-muted disabled:ring-line sm:px-5"
     >
       {children}
     </button>

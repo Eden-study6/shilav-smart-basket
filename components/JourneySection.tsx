@@ -1,5 +1,4 @@
 import { SEASON_ICONS } from '@/components/categoryIcons';
-import { SeasonScene } from '@/components/SeasonScene';
 import type { Journey } from '@/lib/journey';
 import { SEASON_LABELS, type CustomerProfile } from '@/lib/types';
 
@@ -14,10 +13,9 @@ export function JourneySection({
   return (
     <section
       aria-label={`הקניות הקודמות של ${customer.babyName}`}
-      className="relative overflow-hidden rounded-panel bg-season ring-1 ring-inset ring-season-line px-5 py-3 sm:px-8"
+      className="rounded-panel bg-muted ring-1 ring-inset ring-line px-5 py-3 sm:px-8"
     >
-      <SeasonScene season={journey.toSeasonKey} />
-      <details className="relative">
+      <details>
         <summary className="inline-flex min-h-11 items-center text-base font-bold">
           הקניות הקודמות של {customer.babyName} (לדוגמה)
         </summary>

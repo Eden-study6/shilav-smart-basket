@@ -76,7 +76,7 @@ export function FamiliesPanel({
             <p
               className={cn(
                 'mb-4 mt-4 rounded-2xl px-4 py-2.5 text-sm font-bold',
-                campaign && campaign.status !== 'rejected' ? 'bg-stone' : 'bg-cream',
+                campaign && campaign.status !== 'rejected' ? 'bg-quiet-tint' : 'bg-muted',
               )}
             >
               {plan}
@@ -84,7 +84,7 @@ export function FamiliesPanel({
             <button
               type="button"
               onClick={() => onOpenBasket(customer.id)}
-              className="mt-auto min-h-12 rounded-full bg-blush px-5 text-sm font-bold text-brand-dark transition-colors hover:bg-brand hover:text-white"
+              className="mt-auto min-h-12 rounded-full bg-brand-tint px-5 text-sm font-bold text-brand transition-colors hover:bg-brand hover:text-white"
             >
               לסל של {customer.babyName}
             </button>

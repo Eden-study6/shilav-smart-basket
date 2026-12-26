@@ -81,7 +81,7 @@ export function SwapDialog({
             type="button"
             onClick={onClose}
             aria-label="סגירה"
-            className="grid size-11 shrink-0 place-items-center rounded-full bg-white hover:bg-blush"
+            className="grid size-11 shrink-0 place-items-center rounded-full bg-white hover:bg-brand-tint"
           >
             <X className="size-5" aria-hidden />
           </button>
@@ -129,7 +129,7 @@ export function SwapDialog({
             </div>
           )}
           {sameModel.length + similar.length === 0 && (
-            <p className="rounded-card bg-cream p-6 text-center">
+            <p className="rounded-card bg-muted p-6 text-center">
               אין כרגע חלופה במלאי במידה הזאת. אפשר להסיר את הפריט או לבחור מידה אחרת.
             </p>
           )}
@@ -162,7 +162,7 @@ function ColorChip({
     >
       {swatch && (
         <span
-          className="size-5 rounded-full ring-1 ring-control"
+          className="size-5 rounded-full ring-1 ring-field"
           style={{ backgroundColor: swatch }}
           aria-hidden
         />
@@ -197,7 +197,7 @@ function Option({
         {showColor && product.color && (
           <span className="mt-1 flex items-center gap-1.5 text-sm">
             <span
-              className="size-3.5 rounded-full ring-1 ring-control"
+              className="size-3.5 rounded-full ring-1 ring-field"
               style={{ backgroundColor: swatchOf(product.color) }}
               aria-hidden
             />

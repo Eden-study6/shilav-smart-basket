@@ -12,7 +12,7 @@ export function MotionToggle() {
       onClick={() => setMotion(!isOn)}
       aria-label={label}
       title={label}
-      className="grid size-11 place-items-center rounded-full bg-white text-brand transition-colors hover:bg-stone motion-reduce:hidden"
+      className="grid size-11 place-items-center rounded-full bg-white text-brand transition-colors hover:bg-quiet-tint motion-reduce:hidden"
     >
       {isOn ? (
         <Pause className="size-4" aria-hidden />

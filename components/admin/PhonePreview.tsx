@@ -60,7 +60,7 @@ export function PhonePreview({
                   {photos.map(({ product }) => (
                     <span
                       key={product.id}
-                      className="relative block aspect-square overflow-hidden rounded-xl bg-cream"
+                      className="relative block aspect-square overflow-hidden rounded-xl bg-muted"
                     >
                       <Image
                         src={product.images[0]}

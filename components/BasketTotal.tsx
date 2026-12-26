@@ -88,10 +88,12 @@ export function BasketTotal({ basket }: { basket: GeneratedBasket }) {
     });
   };
 
+  const hasFreeShipping = basket.totalPrice >= FREE_SHIPPING_FROM;
+
   return (
     <section
       aria-label="סיכום הסל"
-      className="sticky bottom-3 z-30 mx-auto max-w-3xl rounded-[2rem] bg-white p-3 shadow-[0_12px_32px_-8px_rgba(154,27,59,0.35)] ring-1 ring-blush"
+      className="sticky bottom-3 z-30 mx-auto max-w-3xl rounded-[2rem] bg-white p-3 shadow-[0_10px_34px_-6px_rgba(31,27,28,0.28)] ring-1 ring-line"
     >
       <div role="status">
         {outcome && (
@@ -128,16 +130,19 @@ export function BasketTotal({ basket }: { basket: GeneratedBasket }) {
               סה״כ{' '}
               <span
                 data-testid="total"
-                className="ltr-nums font-display text-xl font-bold text-brand-dark"
+                className="ltr-nums font-display text-xl font-bold text-ink"
               >
                 <CountUp value={basket.totalPrice} />
               </span>
             </span>
           </p>
-          <p className="mt-0.5 text-xs text-ink-muted">
-            {basket.totalPrice >= FREE_SHIPPING_FROM
-              ? 'המשלוח חינם'
-              : `ועוד ${formatPrice(SHIPPING_PRICE)} משלוח`}
+          <p
+            className={cn(
+              'mt-0.5 text-xs',
+              hasFreeShipping ? 'font-medium text-trust' : 'text-ink-muted',
+            )}
+          >
+            {hasFreeShipping ? 'המשלוח חינם' : `ועוד ${formatPrice(SHIPPING_PRICE)} משלוח`}
           </p>
         </div>
         <div className="grid grid-cols-[auto_1fr] gap-2">
@@ -145,7 +150,7 @@ export function BasketTotal({ basket }: { basket: GeneratedBasket }) {
             type="button"
             onClick={() => run('verify')}
             disabled={running !== null}
-            className="flex min-h-12 items-center justify-center gap-2 rounded-full bg-blush px-4 text-sm font-bold text-brand transition-colors hover:bg-stone disabled:opacity-70"
+            className="flex min-h-12 items-center justify-center gap-2 rounded-full bg-brand-tint px-4 text-sm font-bold text-brand transition-colors hover:bg-brand-tint-hover disabled:opacity-70"
           >
             <RefreshCw
               className={cn('hidden size-4 sm:block', running === 'verify' && 'animate-spin')}
@@ -157,7 +162,7 @@ export function BasketTotal({ basket }: { basket: GeneratedBasket }) {
             type="button"
             onClick={() => run('checkout')}
             disabled={running !== null}
-            className="flex min-h-12 items-center justify-center gap-2 rounded-full bg-brand px-4 text-sm font-bold text-white transition-colors hover:bg-brand-dark disabled:opacity-70 sm:px-6"
+            className="flex min-h-12 items-center justify-center gap-2 rounded-full bg-brand px-4 text-sm font-bold text-white shadow-[0_8px_18px_-6px_rgba(143,21,54,0.6)] transition-colors hover:bg-brand-dark disabled:opacity-70 sm:px-6"
           >
             {running === 'checkout' ? (
               'מכינים את הסל…'
