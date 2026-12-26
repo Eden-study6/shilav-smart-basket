@@ -19,6 +19,7 @@ import {
   STAGE_LABELS,
   type BasketItem,
   type CustomerProfile,
+  type Gender,
   type GeneratedBasket,
   type GrowthProjection,
   type MilestoneRule,
@@ -394,6 +395,9 @@ const WEIGHTS = {
   buysAhead: 8,
   preferredCategory: 10,
   discount: 4,
+  genderMatch: 10,
+  /** Outweighs season and size together, so any alternative wins. */
+  genderClash: -45,
 } as const;
 
 /** Used up daily, so every basket carries one of each. */
@@ -431,11 +435,35 @@ export function fitsAgeWindow(product: Product, ageMonths: number): boolean {
   );
 }
 
-export const fitsGender = (product: Product, babyGender: Product['gender']): boolean =>
-  product.gender === null ||
-  product.gender === 'unisex' ||
-  babyGender === 'unisex' ||
-  product.gender === babyGender;
+/** Not clothes: colour says nothing about who they suit, so nothing is filtered out. */
+const FOR_EVERY_CHILD: ReadonlySet<ProductCategory> = new Set<ProductCategory>([
+  'diapers',
+  'wipes',
+  'toys_development',
+  'feeding_set',
+  'bedding',
+  'bath_care',
+]);
+
+/**
+ * A boy is never offered clothes that are clearly a girl's. The other way round is a
+ * preference (`genderScore`): a girl gets blue only when nothing else fits.
+ */
+export const fitsGender = (product: Product, babyGender: Gender): boolean =>
+  babyGender !== 'boy' || product.gender !== 'girl' || FOR_EVERY_CHILD.has(product.category);
+
+/** How well the colour and print suit this child. Neutral items score zero. */
+export function genderScore(product: Product, babyGender: Gender): number {
+  if (babyGender === 'unisex' || !product.gender || product.gender === 'unisex') return 0;
+  if (product.gender === babyGender) return WEIGHTS.genderMatch;
+  return babyGender === 'girl' && !FOR_EVERY_CHILD.has(product.category)
+    ? WEIGHTS.genderClash
+    : -WEIGHTS.genderMatch;
+}
+
+/** Identity of a basket line. In this store a colour is a product and a size a variant. */
+export const lineId = (product: Product, variant: ProductVariant | null): string =>
+  `${product.id}:${variant?.id ?? 'no-size'}`;
 
 /**
  * The size to put in the basket. `null` with `orderable: true` means the parent
@@ -467,13 +495,42 @@ const REPEATABLE: ReadonlySet<ProductCategory> = new Set<ProductCategory>([
 ]);
 
 /** Multipacks count as several units, so a five-pack is never suggested twice. */
-const quantityFor = (product: Product, missing: number): number =>
-  REPEATABLE.has(product.category)
-    ? Math.max(1, Math.min(2, Math.ceil(missing / product.packSize)))
-    : 1;
+const needsAnother = ({ product, gap }: ScoredCandidate): boolean =>
+  REPEATABLE.has(product.category) &&
+  !/נעל|מגפ|סנדל/.test(product.name) && // socks run out, one pair of shoes is enough
+  gap !== undefined &&
+  Math.ceil(gap.missing / product.packSize) > 1;
+
+/**
+ * A second item of the same kind is another colour of the model, else another model in
+ * another colour. It is a line of its own: the basket never raises a quantity by itself.
+ */
+function pickAnother(
+  first: ScoredCandidate,
+  scored: ScoredCandidate[],
+): ScoredCandidate | null {
+  const isOtherColor = ({ product }: ScoredCandidate) =>
+    product.color !== null && product.color !== first.product.color;
+  const closeness = (candidate: ScoredCandidate) =>
+    !isOtherColor(candidate) ? 0 : isSameModel(candidate.product, first.product) ? 2 : 1;
+  return (
+    scored
+      .filter(
+        (candidate) =>
+          candidate.product.category === first.product.category &&
+          candidate.product.id !== first.product.id &&
+          candidate.product.packSize === first.product.packSize &&
+          candidate.score >= first.score - WEIGHTS.seasonMatch,
+      )
+      .sort((a, b) => closeness(b) - closeness(a) || b.score - a.score)
+      .at(0) ?? null
+  );
+}
 
 interface ScoredCandidate {
   product: Product;
+  /** The second item of its kind, beside one already chosen. */
+  isAnother?: boolean;
   score: number;
   gap?: CategoryGap;
   trigger: BasketItem['trigger'];
@@ -510,6 +567,7 @@ function scoreCandidate(
     score += WEIGHTS.preferredCategory;
   }
   if (product.originalPrice) score += WEIGHTS.discount;
+  score += genderScore(product, profile.babyGender);
 
   const trigger: BasketItem['trigger'] = gap
     ? 'milestone_gap'
@@ -560,23 +618,28 @@ function toBasketItem(
   const outgrownSize =
     lastSize && sizeIndex(lastSize) < sizeIndex(growth.recommendedSize) ? lastSize : undefined;
 
+  const { variant } = chooseVariant(candidate.product, growth.recommendedSize);
+
   return {
+    id: lineId(candidate.product, variant),
     product: candidate.product,
-    quantity: quantityFor(candidate.product, candidate.gap?.missing ?? 1),
+    quantity: 1,
     score: candidate.score,
-    reason: buildReason({
-      product: candidate.product,
-      tone,
-      trigger: candidate.trigger,
-      gap: candidate.gap,
-      growth,
-      season,
-      outgrownSize,
-      ...extra,
-    }),
+    reason: candidate.isAnother
+      ? 'בחרנו עוד אחד, שיהיה במה להחליף. טוב שתמיד יש אחד נקי במגירה.'
+      : buildReason({
+          product: candidate.product,
+          tone,
+          trigger: candidate.trigger,
+          gap: candidate.gap,
+          growth,
+          season,
+          outgrownSize,
+          ...extra,
+        }),
     closesGap: candidate.gap?.category ?? null,
     trigger: candidate.trigger,
-    selectedVariant: chooseVariant(candidate.product, growth.recommendedSize).variant,
+    selectedVariant: variant,
     parentAdjusted: false,
   };
 }
@@ -620,7 +683,7 @@ export function generateBasket(
     .map((product) => scoreCandidate(product, profile, growth, season, gapsByCategory))
     .sort((a, b) => b.score - a.score || a.product.id.localeCompare(b.product.id));
 
-  // One SKU per category keeps the basket legible; budget is a soft ceiling that
+  // One kind per category keeps the basket legible; budget is a soft ceiling that
   // never blocks a required milestone gap.
   const budgetCeiling = profile.averageOrderValue * 1.3;
   const usedCategories = new Set<ProductCategory>();
@@ -628,18 +691,23 @@ export function generateBasket(
   let runningTotal = 0;
 
   for (const candidate of scored) {
-    if (chosen.length >= maxItems) break;
+    if (usedCategories.size >= maxItems) break;
     if (usedCategories.has(candidate.product.category)) continue;
 
-    const quantity = quantityFor(candidate.product, candidate.gap?.missing ?? 1);
-    const lineTotal = candidate.product.price * quantity;
+    const another = needsAnother(candidate) ? pickAnother(candidate, scored) : null;
+    const lineTotal = candidate.product.price + (another?.product.price ?? 0);
     const isRequiredGap = candidate.gap?.isRequired ?? false;
 
-    if (!isRequiredGap && runningTotal + lineTotal > budgetCeiling && chosen.length >= 3) {
+    if (
+      !isRequiredGap &&
+      runningTotal + lineTotal > budgetCeiling &&
+      usedCategories.size >= 3
+    ) {
       continue;
     }
 
     chosen.push(candidate);
+    if (another) chosen.push({ ...another, isAnother: true });
     usedCategories.add(candidate.product.category);
     runningTotal += lineTotal;
   }
@@ -706,6 +774,7 @@ export function generateBasket(
     currentStage: rule.stage,
     upcomingStage: getUpcomingStage(profile.babyAgeMonths),
     babyAgeMonths: profile.babyAgeMonths,
+    babyGender: profile.babyGender,
     season,
     items,
     secondarySuggestions,
@@ -777,15 +846,13 @@ function buildSummary(
 /** Set the size of one line, for items whose size only the parent can know. Pure. */
 export function selectItemVariant(
   basket: GeneratedBasket,
-  productId: string,
+  itemId: string,
   variant: ProductVariant,
 ): GeneratedBasket {
   return withRecalculatedTotals({
     ...basket,
     items: basket.items.map((item) =>
-      item.product.id === productId
-        ? { ...item, selectedVariant: variant, parentAdjusted: true }
-        : item,
+      item.id === itemId ? { ...item, selectedVariant: variant, parentAdjusted: true } : item,
     ),
   });
 }
@@ -795,14 +862,14 @@ export const MAX_QUANTITY = 10;
 /** Set how many units of one line to buy. Pure. */
 export function setItemQuantity(
   basket: GeneratedBasket,
-  productId: string,
+  itemId: string,
   quantity: number,
 ): GeneratedBasket {
   const safe = Math.max(1, Math.min(MAX_QUANTITY, Math.round(quantity)));
   return withRecalculatedTotals({
     ...basket,
     items: basket.items.map((item) =>
-      item.product.id === productId ? { ...item, quantity: safe, parentAdjusted: true } : item,
+      item.id === itemId ? { ...item, quantity: safe, parentAdjusted: true } : item,
     ),
   });
 }
@@ -820,10 +887,10 @@ export function sizeName(product: Product, variant: ProductVariant, target: Size
 }
 
 /** Take one line out of the basket. Pure. */
-export function removeItem(basket: GeneratedBasket, productId: string): GeneratedBasket {
+export function removeItem(basket: GeneratedBasket, itemId: string): GeneratedBasket {
   return withRecalculatedTotals({
     ...basket,
-    items: basket.items.filter((item) => item.product.id !== productId),
+    items: basket.items.filter((item) => item.id !== itemId),
   });
 }
 
@@ -864,11 +931,16 @@ export function getAlternatives(
         !inBasket.has(product.id) &&
         variantLike(product, item, basket.targetSize).orderable &&
         fitsAgeWindow(product, basket.babyAgeMonths) &&
-        fitsGender(product, item.product.gender) &&
+        fitsGender(product, basket.babyGender) &&
         (seasonFit(product.season, basket.season) !== 'clash' ||
           isSameModel(product, item.product)),
     )
-    .sort((a, b) => isMatch(b) - isMatch(a) || a.id.localeCompare(b.id));
+    .sort(
+      (a, b) =>
+        isMatch(b) - isMatch(a) ||
+        genderScore(b, basket.babyGender) - genderScore(a, basket.babyGender) ||
+        a.id.localeCompare(b.id),
+    );
 }
 
 export interface ColorOptions {
@@ -900,21 +972,19 @@ export function getColorOptions(
 /** Swap one line for a product the parent picked, in the line's size. Pure. */
 export function replaceItem(
   basket: GeneratedBasket,
-  productId: string,
+  itemId: string,
   product: Product,
 ): GeneratedBasket {
   return withRecalculatedTotals({
     ...basket,
     items: basket.items.map((item) =>
-      item.product.id === productId
+      item.id === itemId
         ? {
             ...item,
             product,
+            id: lineId(product, variantLike(product, item, basket.targetSize).variant),
             selectedVariant: variantLike(product, item, basket.targetSize).variant,
-            quantity:
-              product.packSize === item.product.packSize
-                ? item.quantity
-                : quantityFor(product, item.quantity * item.product.packSize),
+            quantity: product.packSize === item.product.packSize ? item.quantity : 1,
             reason:
               isSameModel(product, item.product) && product.color
                 ? `אותו דגם, בצבע שבחרתם: ${product.color}.`
@@ -953,7 +1023,16 @@ export function updateBasketSizes(
     if (!isSized) return [item];
 
     const own = variantForSize(item.product, newSize);
-    if (own) return [{ ...item, selectedVariant: own, parentAdjusted: true }];
+    if (own) {
+      return [
+        {
+          ...item,
+          id: lineId(item.product, own),
+          selectedVariant: own,
+          parentAdjusted: true,
+        },
+      ];
+    }
 
     const substitute = catalog
       .filter(
@@ -962,12 +1041,14 @@ export function updateBasketSizes(
           !used.has(product.id) &&
           variantForSize(product, newSize) !== null &&
           seasonFit(product.season, basket.season) !== 'clash' &&
-          fitsGender(product, item.product.gender),
+          fitsGender(product, basket.babyGender),
       )
       .sort(
         (a, b) =>
-          Number(seasonFit(b.season, basket.season) === 'match') -
-            Number(seasonFit(a.season, basket.season) === 'match') || a.id.localeCompare(b.id),
+          (seasonFit(b.season, basket.season) === 'match' ? WEIGHTS.seasonMatch : 0) +
+            genderScore(b, basket.babyGender) -
+            (seasonFit(a.season, basket.season) === 'match' ? WEIGHTS.seasonMatch : 0) -
+            genderScore(a, basket.babyGender) || a.id.localeCompare(b.id),
       )[0];
     if (!substitute) {
       removed.push(item.product.name);
@@ -978,9 +1059,10 @@ export function updateBasketSizes(
     return [
       {
         ...item,
+        id: lineId(substitute, variantForSize(substitute, newSize)),
         product: substitute,
         selectedVariant: variantForSize(substitute, newSize),
-        quantity: quantityFor(substitute, item.quantity * item.product.packSize),
+        quantity: 1,
         reason: `«${item.product.name}» לא במלאי במידה שבחרתם, ולכן החלפנו אותו בפריט מאותה קטגוריה.`,
         parentAdjusted: true,
       },

@@ -19,15 +19,19 @@ changes size and undoes, always from the live catalog. Vocabulary lives in `TOPI
 The owner's direction (Dec 2026): not a stack of boxes but a short story that flows. The image behind it is the
 clothes a parent lays out in the evening for tomorrow: someone already thought of everything.
 
-1. `Opening`: the feeling ("איתי גדל. דאגנו לך למה שצריך עכשיו.") beside the basket's own clothes. No greeting line
-   above it, no 3D, no rotation.
+1. `Opening`: the feeling ("איתי גדל. דאגנו לך למה שצריך עכשיו.") beside the basket's own clothes, on the richest pink of
+   the page. Then one sentence that says what was matched (size and season), then "מעבר מידה" and "מעבר עונה".
+   No greeting line above it, no 3D, no rotation.
 2. The basket as a calm vertical list (`BasketLine`), grouped by reason (`groupByReason`). The group heading replaces badges.
 3. Refining: "חסר משהו?" opens the chat, then the sizes as a height ruler (`GrowthPath`).
 4. Saving: Shilav's promotions, once the basket is settled.
-5. Closing: "הסל של ... מוכן", beside or above the checkout.
+5. Closing: "הסל של ... מוכן" with three true promises, beside or above the checkout. Nothing there may raise a doubt:
+   the price and stock check runs silently, and only a real change stops the parent. Past purchases live under the
+   size ruler. "משלוח חינם" is unconditional only above the store's threshold.
 
 Rules that hold it together:
-- One ground (`.ground`): warm pink at both ends, neutral between. Sections are separated by space, never by a box or band.
+- One ground (`.ground`): warm at both ends, neutral between. Only the opening has a surface; other sections are
+  separated by space, never by a box or band.
 - `Garment` drops the store's grey photo background with a blend. No transform, opacity, filter, mask or z-index on
   its ancestors, or the grey square comes back.
 - The order summary (`BasketTotal`) is the only card and holds the only filled burgundy button. Beside the page on wide
@@ -36,6 +40,10 @@ Rules that hold it together:
 - Motion: the clothes settle once, a new line is lit once. Nothing loops.
 - Headings in medium weight, sentence-long where they tell the story.
 
+The automatic basket never holds a quantity above 1. When two of a kind are needed, `pickAnother` adds a second line in
+another colour or model. A line's `id` is product + variant (in this store a colour is a product, a size a variant).
+Clothes follow the child's gender by the store's own words (`inferGender`): a boy is never offered a girl's item, a
+girl gets a boy's only when nothing else fits. Diapers, wipes, toys, feeding, bedding and bath are never filtered.
 Sizes are named "68 (3-6m)" through `sizeName`: the page's size with the store's own name beside it.
 Parent edits are kept per child in this browser (`lib/savedBasket.ts`): ids and quantities only, rebuilt from
 live products. Items in a promotion are tagged, and the total says it is before the store's discount.

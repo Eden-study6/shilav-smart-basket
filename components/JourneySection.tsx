@@ -12,12 +12,12 @@ export function JourneySection({
   journey: Journey;
 }) {
   return (
-    <section aria-label={`הקניות הקודמות של ${customer.babyName}`} className="mt-8">
+    <section aria-label={`הקניות הקודמות של ${customer.babyName}`} className="mt-2">
       <details>
-        <summary className="inline-flex min-h-11 items-center gap-2 text-base font-medium text-ink-muted hover:text-brand">
-          הקניות הקודמות של {customer.babyName} (לדוגמה)
+        <summary className="inline-flex min-h-11 items-center gap-1.5 text-sm text-ink-muted hover:text-brand">
+          לצפייה בקניות הקודמות של {customer.babyName}
           <ChevronDown
-            className="chevron size-5 text-ink-muted transition-transform"
+            className="chevron size-4 text-ink-muted transition-transform"
             aria-hidden
           />
         </summary>

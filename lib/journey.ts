@@ -5,7 +5,7 @@
 import { getPurchaseHistoryForCustomer } from './demoProfiles';
 import { getCurrentSeason } from './engine';
 import { seasonName } from './season';
-import { forChild, nowAge, rightSize, seasonCare } from './story';
+import { nowAge } from './story';
 import {
   SIZE_ORDER,
   type CustomerProfile,
@@ -27,7 +27,9 @@ export interface PurchaseGroup {
 export interface Journey {
   /** The page's opening, in two breaths. */
   title: [string, string];
-  headline: string;
+  /** What the basket was matched to: the size on screen and the season. */
+  fitted: string;
+  memory: string;
   fromSize: SizeCode | null;
   toSize: SizeCode;
   sizeText: string;
@@ -65,7 +67,6 @@ export function getJourney(
   const name = customer.babyName;
   // The parent's pick when there is one, so the top of the page matches the basket.
   const toSize = basket.targetSize;
-  const isPicked = toSize !== basket.growth.currentSize;
 
   const lastClothes = history.find((purchase) => purchase.size !== null);
   const lastSize = lastClothes?.size ?? null;
@@ -81,9 +82,12 @@ export function getJourney(
   const memory = fromSize
     ? `רק ב${seasonName(boughtIn ?? now)} הבגדים היו קטנים יותר, והנה ${age}.`
     : `והנה ${age}.`;
-  const headline = isPicked
-    ? `והנה ${age}. התאמנו ${forChild(customer)} את הסל ל${toSeason} למידה ${toSize}, כמו שבחרתם.`
-    : `${memory} בחרנו ${forChild(customer)} סל ל${toSeason}, ${seasonCare(customer, now)}.${fromSize ? ` ${rightSize(customer)}` : ''}`;
+  const stage = {
+    girl: 'לשלב הגדילה שלה',
+    boy: 'לשלב הגדילה שלו',
+    unisex: 'לשלב הגדילה הנוכחי',
+  }[customer.babyGender];
+  const fitted = `התאמנו את הסל של ${name} ${stage} (מידה ${toSize}) ולעונת ה${toSeason}!`;
 
   const { nextSize, monthsToNextSize } = basket.growth;
   const sizeText =
@@ -124,7 +128,8 @@ export function getJourney(
 
   return {
     title: [grew[customer.babyGender], 'דאגנו לך למה שצריך עכשיו.'],
-    headline,
+    fitted,
+    memory,
     fromSize,
     toSize,
     sizeText,

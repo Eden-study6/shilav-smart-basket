@@ -2,7 +2,13 @@
  * Shilav's own promotions. The store applies them outside the product prices, so
  * the title comes from its menu and the discount itself is never calculated here.
  */
-import { chooseVariant, fitsAgeWindow, fitsGender, getCurrentSeason } from './engine';
+import {
+  chooseVariant,
+  fitsAgeWindow,
+  fitsGender,
+  genderScore,
+  getCurrentSeason,
+} from './engine';
 import type {
   CustomerProfile,
   GeneratedBasket,
@@ -28,6 +34,7 @@ export interface Deal {
 const IS_PROMOTION = /\d\s*%|final sale|מבצע|שני ב|\d\s*\+\s*\d/i;
 const MAX_PER_CATEGORY = 3;
 const MAX_DEALS = 10;
+const FEW_DEALS = 4;
 
 /** Promotion links in the store menu, without duplicates. */
 export function parsePromotions(html: string): Array<{ title: string; handle: string }> {
@@ -74,18 +81,27 @@ export function dealsFor(
   const included = new Set(promotion.productIds);
   const inBasket = new Set(basket.items.map((item) => item.product.id));
   const perCategory = new Map<string, number>();
-  const deals: Deal[] = [];
+  const suitable: Deal[] = [];
   for (const product of catalog) {
-    if (deals.length >= MAX_DEALS) break;
     if (!included.has(product.id) || inBasket.has(product.id) || !product.available) continue;
     if (basket.season === 'winter' && product.garmentLength === 'short') continue;
     if (!fitsGender(product, customer.babyGender)) continue;
     if (!fitsAgeWindow(product, customer.babyAgeMonths)) continue;
     const { variant } = chooseVariant(product, basket.targetSize);
-    const count = perCategory.get(product.category) ?? 0;
-    if (!variant?.size || count >= MAX_PER_CATEGORY) continue;
-    perCategory.set(product.category, count + 1);
-    deals.push({ product, variant });
+    if (variant?.size) suitable.push({ product, variant });
+  }
+
+  // Colours that suit the child come first; the wrong ones only when little else is left.
+  const score = ({ product }: Deal) => genderScore(product, customer.babyGender);
+  const welcome = suitable.filter((deal) => score(deal) >= 0);
+  const offered = welcome.length >= FEW_DEALS ? welcome : suitable;
+  const deals: Deal[] = [];
+  for (const deal of [...offered].sort((a, b) => score(b) - score(a))) {
+    if (deals.length >= MAX_DEALS) break;
+    const count = perCategory.get(deal.product.category) ?? 0;
+    if (count >= MAX_PER_CATEGORY) continue;
+    perCategory.set(deal.product.category, count + 1);
+    deals.push(deal);
   }
   return deals;
 }

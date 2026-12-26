@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { SIZE_BANDS } from '@/lib/sizeBands';
 import type { GrowthProjection, SizeCode } from '@/lib/types';
@@ -20,12 +20,15 @@ export function GrowthPath({
   targetSize,
   notice,
   onApplySize,
+  children,
 }: {
   babyName: string;
   growth: GrowthProjection;
   targetSize: SizeCode;
   notice: string | null;
   onApplySize: (size: SizeCode) => void;
+  /** Quiet context below the ruler. */
+  children?: ReactNode;
 }) {
   const track = useRef<HTMLDivElement>(null);
   const current = useRef<HTMLButtonElement>(null);
@@ -159,6 +162,7 @@ export function GrowthPath({
       <div aria-live="polite">
         {notice && <p className="mt-4 rounded-2xl bg-white px-5 py-3.5 text-sm">{notice}</p>}
       </div>
+      {children}
     </section>
   );
 }
@@ -172,7 +176,7 @@ function SlideButton({
   label: string;
   isDisabled: boolean;
   onClick: () => void;
-  children: React.ReactNode;
+  children: ReactNode;
 }) {
   return (
     <button

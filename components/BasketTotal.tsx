@@ -92,20 +92,17 @@ export function BasketTotal({
         ? []
         : [`${item.product.name}: ${check.message}`],
     );
-    // Not knowing is not a problem with the product: say so once, and let the parent go on.
+    // The parent is stopped only for a real change. When the store could not be asked,
+    // checkout goes on quietly: its own cart shows the price and the stock.
     const unchecked = checks.filter(({ check }) => check.status === 'failed').length;
-    if (unchecked > 0) {
+    if (action === 'verify' && unchecked > 0) {
       const what =
         unchecked === checks.length
           ? 'את הסל'
           : unchecked === 1
             ? 'פריט אחד'
             : `${unchecked} פריטים`;
-      problems.push(
-        action === 'checkout'
-          ? `לא הצלחנו לבדוק עכשיו ${what} מול שילב. אפשר להמשיך, והמחיר והמלאי יופיעו בסל שלהם.`
-          : `לא הצלחנו לבדוק עכשיו ${what} מול שילב. כדאי לנסות שוב בעוד רגע.`,
-      );
+      problems.push(`לא הצלחנו לבדוק עכשיו ${what} מול שילב. כדאי לנסות שוב בעוד רגע.`);
     }
     if (tab && problems.length === 0) {
       tab.location.href = toCart(basket.items);

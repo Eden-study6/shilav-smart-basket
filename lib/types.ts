@@ -241,6 +241,8 @@ export interface MilestoneRule {
 
 /** Why a single product made it into the basket. */
 export interface BasketItem {
+  /** Product and variant, so two colours of one model are two lines. */
+  id: string;
   product: Product;
   /** Suggested units to buy. */
   quantity: number;
@@ -276,6 +278,7 @@ export interface GeneratedBasket {
   /** Stage the baby is approaching — the engine buys slightly ahead. */
   upcomingStage: MilestoneStage | null;
   babyAgeMonths: number;
+  babyGender: Gender;
   /** Season the basket was built for. */
   season: Season;
   /** Primary recommendations: milestone gaps and generic seasonality. */

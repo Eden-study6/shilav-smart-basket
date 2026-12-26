@@ -213,14 +213,25 @@ function inferLength(text: string): 'short' | 'long' | undefined {
   return short === long ? undefined : short ? 'short' : 'long';
 }
 
-/** Hebrew "לבנות"/"לבנים" also mean "white", so only unambiguous words count. */
-const inferGender = (name: string, text: string): Gender | null =>
-  // Ruffles, bows and dresses: the store files them for girls without saying so in words.
-  /לילדות|לתינוקת/.test(text) || /וולן|וולנים|פפיונים|שמלה|שמלת|חצאית|טוטו/.test(name)
-    ? 'girl'
-    : /יוניסקס/.test(text)
-      ? 'unisex'
-      : null;
+/*
+ * Who an item is clearly made for, by the store's own words: its colour, print and cut.
+ * "לבנות"/"לבנים" also mean "white", so they never count. Neutral colours stay `null`.
+ */
+const GIRL_NAME =
+  /וולן|וולנים|פפיונים|שמלה|שמלת|שמלות|טוניק|חצאית|טוטו|פרח|לבבות|נסיכ|פיות|חד[- ]?קרן|פרפר|בלרינ|מיני מאוס|קיטי|ורוד|ורדרד|פוקסיה|פודרה|סגול|לילך|מג'נטה/;
+const GIRL_TEXT = /לילדות|לתינוקת|פרחוני|הדפסי? (?:של )?(?:פרח|לבבות)/;
+const BOY_NAME =
+  /דינוזאור|מכוני|משאי|טרקטור|כלי רכב|רכבי|כבאית|כדורגל|ספיידרמן|באטמן|כחול|נייבי|תכלת|תכול/;
+const GIRL_COLORS: ReadonlySet<string> = new Set(['ורוד', 'סגול']);
+const BOY_COLORS: ReadonlySet<string> = new Set(['כחול', 'תכלת']);
+
+function inferGender(name: string, text: string, color: string | null): Gender | null {
+  if (GIRL_NAME.test(name) || GIRL_TEXT.test(text) || GIRL_COLORS.has(color ?? '')) {
+    return 'girl';
+  }
+  if (/יוניסקס/.test(text)) return 'unisex';
+  return BOY_NAME.test(name) || BOY_COLORS.has(color ?? '') ? 'boy' : null;
+}
 
 /** Units in a multipack, so a five-pack is not suggested twice. */
 function inferPackSize(title: string): number {
@@ -296,6 +307,7 @@ export function normalizeProduct(raw: unknown, category: ProductCategory): Produ
         }
       : ageFromText(name, text);
 
+  const color = mainColor(name) ?? mainColor(text);
   const inStock = variants.filter((variant) => variant.available);
   const cheapest = [...(inStock.length > 0 ? inStock : variants)].sort(
     (a, b) => a.price - b.price,
@@ -315,13 +327,13 @@ export function normalizeProduct(raw: unknown, category: ProductCategory): Produ
     variants,
     ageRange,
     season: inferSeason(text, tags),
-    gender: inferGender(name, text),
+    gender: inferGender(name, text, color),
     garmentLength: SIZED_CATEGORIES.has(category) ? inferLength(text) : undefined,
     materials: [
       ...(/כותנה/.test(text) ? ['כותנה'] : []),
       ...(/אורגני/.test(text) ? ['אורגני'] : []),
     ],
-    color: mainColor(name) ?? mainColor(text),
+    color,
     styleCode: tags.find((tag) => /^\d{7,8}$/.test(tag)) ?? null,
     modelName: withoutColor(name),
     diaperSize: category === 'diapers' ? inferDiaperSize(name) : null,

@@ -4,10 +4,10 @@
  * Only ids, sizes and quantities are kept. Products and prices always come from the
  * live catalog, so a saved basket can never show an old price.
  */
-import { withRecalculatedTotals } from './engine';
+import { lineId, withRecalculatedTotals } from './engine';
 import type { BasketItem, GeneratedBasket, Product, SizeCode } from './types';
 
-const KEY = 'basket-edits-v1';
+const KEY = 'basket-edits-v2';
 const MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
 
 interface SavedLine {
@@ -109,6 +109,7 @@ export function restoreBasket(
     const original = base.items.find((item) => item.product.id === line.id);
     return [
       {
+        id: lineId(product, variant ?? null),
         product,
         quantity: line.quantity,
         score: original?.score ?? 0,

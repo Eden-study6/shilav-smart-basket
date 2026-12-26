@@ -44,11 +44,3 @@ export function seasonCare(child: Child, now: Date): string {
     ? `שיהיה ${feeling}`
     : `שיהיה ${forChild(child)} ${feeling}`;
 }
-
-/** Closes the page headline when the child moved up a size. */
-export const rightSize = ({ babyGender }: Child): string =>
-  ({
-    girl: 'בול במידה שהיא הגיעה אליה.',
-    boy: 'בול במידה שהוא הגיע אליה.',
-    unisex: 'בול במידה החדשה.',
-  })[babyGender];

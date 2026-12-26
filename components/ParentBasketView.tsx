@@ -34,6 +34,7 @@ import {
   type ProductVariant,
   type SizeCode,
 } from '@/lib/types';
+import { FREE_SHIPPING_FROM } from '@/lib/shipping';
 import { promotionsNow, type Deal, type Promotion } from '@/lib/promotions';
 import { cn } from '@/lib/utils';
 
@@ -45,9 +46,9 @@ interface ParentBasketViewProps {
   onApplySize: (size: SizeCode) => void;
   /** What the last size change did to the basket. */
   sizeNotice: string | null;
-  onSelectVariant: (productId: string, variant: ProductVariant) => void;
-  onChangeQuantity: (productId: string, quantity: number) => void;
-  onReplaceItem: (productId: string, product: Product) => void;
+  onSelectVariant: (itemId: string, variant: ProductVariant) => void;
+  onChangeQuantity: (itemId: string, quantity: number) => void;
+  onReplaceItem: (itemId: string, product: Product) => void;
   onRemoveItem: (item: BasketItem) => void;
   /** Name of the item just removed, while it can still be brought back. */
   removedName: string | null;
@@ -162,7 +163,7 @@ export function ParentBasketView({
     current.find((promotion) => promotion.productIds.includes(product.id))?.title;
 
   const lastAdded = addedName
-    ? basket.items.findLast((item) => item.trigger === 'requested')?.product.id
+    ? basket.items.findLast((item) => item.trigger === 'requested')?.id
     : null;
 
   return (
@@ -280,22 +281,15 @@ export function ParentBasketView({
                   <ul>
                     {group.items.map((item) => (
                       <li
-                        key={item.product.id}
-                        className={cn(
-                          'rounded-2xl',
-                          item.product.id === lastAdded && 'just-added',
-                        )}
+                        key={item.id}
+                        className={cn('rounded-2xl', item.id === lastAdded && 'just-added')}
                       >
                         <BasketLine
                           item={item}
                           targetSize={basket.targetSize}
                           promotion={promotionOf(item.product)}
-                          onChangeQuantity={(quantity) =>
-                            onChangeQuantity(item.product.id, quantity)
-                          }
-                          onSelectVariant={(variant) =>
-                            onSelectVariant(item.product.id, variant)
-                          }
+                          onChangeQuantity={(quantity) => onChangeQuantity(item.id, quantity)}
+                          onSelectVariant={(variant) => onSelectVariant(item.id, variant)}
                           onRecolor={
                             hasColors(item)
                               ? () => setPicking({ item, mode: 'color' })
@@ -335,7 +329,9 @@ export function ParentBasketView({
             targetSize={basket.targetSize}
             notice={sizeNotice}
             onApplySize={onApplySize}
-          />
+          >
+            <JourneySection customer={customer} journey={journey} />
+          </GrowthPath>
 
           <PromotionsSection
             promotions={promotions}
@@ -353,12 +349,25 @@ export function ParentBasketView({
                 הסל של {customer.babyName} מוכן
               </h2>
               <p className="mt-3 max-w-prose text-base leading-relaxed sm:text-lg">
-                רגע לפני שעוברים לתשלום נבדוק שוב שכל פריט במלאי ושהמחיר נכון. התשלום עצמו נעשה
-                באתר שילב.
+                הכול נבחר לפי המידה והעונה — בלחיצה אחת הפריטים עוברים ישר לעגלה המאובטחת שלך
+                בשילב.
               </p>
+              <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-1.5 text-base font-medium text-trust">
+                {[
+                  basket.totalPrice >= FREE_SHIPPING_FROM
+                    ? 'משלוח חינם'
+                    : `משלוח חינם מעל ${FREE_SHIPPING_FROM} ₪`,
+                  'החלפה נוחה בסניפי שילב',
+                  'קנייה מאובטחת',
+                ].map((promise) => (
+                  <li key={promise} className="flex items-center gap-1.5">
+                    <Check className="size-4 shrink-0" strokeWidth={2.5} aria-hidden />
+                    {promise}
+                  </li>
+                ))}
+              </ul>
             </section>
           )}
-          <JourneySection customer={customer} journey={journey} />
         </div>
 
         {basket.items.length > 0 && (
@@ -383,7 +392,7 @@ export function ParentBasketView({
 
       {picking && (
         <SwapDialog
-          key={`${picking.item.product.id}:${picking.mode}`}
+          key={`${picking.item.id}:${picking.mode}`}
           item={picking.item}
           options={
             picking.mode === 'color'
@@ -396,7 +405,7 @@ export function ParentBasketView({
           }
           getSizeName={(product, variant) => sizeName(product, variant, basket.targetSize)}
           onPick={(product) => {
-            onReplaceItem(picking.item.product.id, product);
+            onReplaceItem(picking.item.id, product);
             setPicking(null);
           }}
           onClose={() => setPicking(null)}

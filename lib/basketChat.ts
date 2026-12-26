@@ -13,6 +13,7 @@ import {
   getSizeBand,
   isSameModel,
   itemPrice,
+  lineId,
   seasonFit,
   updateBasketSizes,
   withRecalculatedTotals,
@@ -504,7 +505,8 @@ function search(
         // A size named by the parent overrides the baby's age, except for toys.
         ((request.size !== null && product.category !== 'toys_development') ||
           fitsAgeWindow(product, basket.babyAgeMonths)) &&
-        fitsGender(product, gender) &&
+        // A colour or print the parent asked for by name is theirs to choose.
+        (features.length > 0 || fitsGender(product, gender)) &&
         (isSeasonAsked ||
           topic?.label === 'סנדלים' ||
           seasonFit(product.season, basket.season) !== 'clash') &&
@@ -629,6 +631,7 @@ function createItem(
   basket: GeneratedBasket,
 ): BasketItem {
   return {
+    id: lineId(product, variant),
     product,
     quantity,
     score: 0,

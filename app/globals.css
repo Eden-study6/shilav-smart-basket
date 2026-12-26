@@ -17,7 +17,9 @@
   --surface-deals: #fdf4f6;
 
   --border-subtle: #e7e1d9;
-  --border-hero: #ebcad2;
+  --border-hero: #ebc5cf;
+  --surface-hero-from: #f7dce3;
+  --surface-hero-to: #fbf2f4;
   --border-deals: #f0d5dc;
   --border-control: #d8d0c6;
   /* Fields need 3:1 against white. */
@@ -155,15 +157,25 @@ summary {
 /* ----------------------------- The page as one surface ----------------------------- */
 
 /*
- * One ground from top to bottom: it opens in the warm pink of the story, settles into the
- * neutral behind the basket, and warms again toward the end. No section has its own box.
+ * One ground from top to bottom: a hint of pink behind the opening, neutral behind the
+ * basket, and warm again toward the end. Only the opening has a surface of its own.
  */
 .ground {
   background-color: var(--surface-page);
   background-image:
-    linear-gradient(to bottom, var(--surface-hero), rgb(247 227 232 / 0) 46rem),
+    linear-gradient(to bottom, var(--surface-hero-to), rgb(251 242 244 / 0) 46rem),
     linear-gradient(to top, var(--surface-hero), rgb(247 227 232 / 0) 44rem);
   background-repeat: no-repeat;
+}
+
+/* The opening: the richest colour on the page, so the eye lands here first. */
+.opening {
+  border: 1px solid var(--border-hero);
+  background-image: linear-gradient(
+    to bottom left,
+    var(--surface-hero-from) 15%,
+    var(--surface-hero-to)
+  );
 }
 
 /* The store's pale grey backdrop is lifted to white and then multiplied away. */

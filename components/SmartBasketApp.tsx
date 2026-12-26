@@ -232,18 +232,18 @@ export function SmartBasketApp({
               setSizeOrigin(isBack ? null : origin);
               setSizeNotice(result.message);
             }}
-            onSelectVariant={(productId, variant) =>
-              applyBasket(selectItemVariant(basket, productId, variant))
+            onSelectVariant={(itemId, variant) =>
+              applyBasket(selectItemVariant(basket, itemId, variant))
             }
-            onChangeQuantity={(productId, quantity) =>
-              applyBasket(setItemQuantity(basket, productId, quantity))
+            onChangeQuantity={(itemId, quantity) =>
+              applyBasket(setItemQuantity(basket, itemId, quantity))
             }
-            onReplaceItem={(productId, product) =>
-              applyBasket(replaceItem(basket, productId, product))
+            onReplaceItem={(itemId, product) =>
+              applyBasket(replaceItem(basket, itemId, product))
             }
             onRemoveItem={(item) => {
               setRemoval({ name: item.product.name, before: basket });
-              keepBasket(removeItem(basket, item.product.id));
+              keepBasket(removeItem(basket, item.id));
               setSizeOrigin(null);
               setSizeNotice(null);
               setAdded(null);
