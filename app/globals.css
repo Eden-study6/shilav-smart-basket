@@ -122,11 +122,13 @@ a {
   overflow-x: auto;
   scrollbar-width: none;
 }
-/* Beside the order summary a row keeps to its own column. */
+/* Beside the order summary a row keeps to its own column on both sides, so sliding it
+   never spills past the text above it. */
 @media (min-width: 64rem) {
   .rail-in-column {
-    margin-inline-end: 0;
-    padding-inline-end: 0;
+    margin-inline: 0;
+    padding-inline: 0;
+    scroll-padding-inline: 0;
   }
 }
 

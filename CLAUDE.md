@@ -34,7 +34,8 @@ Rules that hold it together:
   separated by space, never by a box or band.
 - `Garment` drops the store's grey photo background with a blend. No transform, opacity, filter, mask or z-index on
   its ancestors, or the grey square comes back.
-- The order summary (`BasketTotal`) is the only card and holds the only filled burgundy button. Beside the page on wide
+- The order summary (`BasketTotal`) is the only card. `CheckoutButton` is the only filled burgundy button; wide screens
+  repeat it at the close. There is no separate "check price and stock" button: `useCheckout` does it silently. Beside the page on wide
   screens, a bar at the bottom on small ones.
 - On a phone the first product must show above the bar, so the checklist follows the list there.
 - Motion: the clothes settle once, a new line is lit once. Nothing loops.
@@ -89,7 +90,7 @@ invented and still ships in the page bundle. Real data needs real server-side au
 
 ## Children's pictures
 
-`components/KidPortrait.tsx` draws the six demo children. To use a photo, put a file in `public/kids/`
+`components/KidPortrait.tsx` draws the six demo children in plain lines, without fills. Keep it that way. To use a photo, put a file in `public/kids/`
 and set `photo` on the profile in `lib/demoProfiles.ts`. Use only pictures you have permission for.
 
 ## Language & UI

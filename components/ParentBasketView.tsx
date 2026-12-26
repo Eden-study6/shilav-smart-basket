@@ -5,6 +5,7 @@ import { Check, Plus } from 'lucide-react';
 import { BasketChat, type ChatMessage } from '@/components/BasketChat';
 import { BasketLine } from '@/components/BasketLine';
 import { BasketTotal } from '@/components/BasketTotal';
+import { CheckoutButton } from '@/components/CheckoutButton';
 import { FetchedAt } from '@/components/FetchedAt';
 import { GrowthPath } from '@/components/GrowthPath';
 import { JourneySection } from '@/components/JourneySection';
@@ -36,6 +37,7 @@ import {
 } from '@/lib/types';
 import { FREE_SHIPPING_FROM } from '@/lib/shipping';
 import { promotionsNow, type Deal, type Promotion } from '@/lib/promotions';
+import { useCheckout } from '@/lib/useCheckout';
 import { cn } from '@/lib/utils';
 
 interface ParentBasketViewProps {
@@ -151,6 +153,7 @@ export function ParentBasketView({
   const [isChatOpen, setIsChatOpen] = useState(false);
   const journey = getJourney(customer, basket, now);
   const rule = getMilestoneRuleForAge(customer.babyAgeMonths);
+  const checkout = useCheckout(basket);
   const groups = groupByReason(basket, journey.outgrown);
   const inBasket = new Set(basket.items.map((item) => item.product.category));
   const missing = new Set(basket.gapCategories);
@@ -366,6 +369,11 @@ export function ParentBasketView({
                   </li>
                 ))}
               </ul>
+              {/* On small screens the bar right below already holds this button. */}
+              <CheckoutButton
+                checkout={checkout}
+                className="mt-7 min-h-14 px-10 text-lg max-lg:hidden"
+              />
             </section>
           )}
         </div>
@@ -373,6 +381,7 @@ export function ParentBasketView({
         {basket.items.length > 0 && (
           <BasketTotal
             basket={basket}
+            checkout={checkout}
             addedName={addedName}
             hasPromotion={basket.items.some((item) => promotionOf(item.product))}
           />
