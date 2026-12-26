@@ -1,18 +1,18 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
+import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { SIZE_BANDS } from '@/lib/sizeBands';
 import type { GrowthProjection, SizeCode } from '@/lib/types';
 import { cn } from '@/lib/utils';
 
-/** Circles grow along the path, starting at a 44px touch target. */
-const diameter = (index: number): number => 44 + index * 3;
+/** Marks rise along the ruler, the way a child's height climbs the door frame. */
+const markHeight = (index: number): number => 10 + index * 3;
 
 /**
- * The sizes as circles that grow along the path. It opens centred on the child's
- * current size, with at least four sizes to each side, and slides with the arrows,
- * a swipe or the keyboard. Picking a circle rebuilds the basket for that size.
+ * The sizes as marks on a height ruler. It opens centred on the child's current size
+ * and slides with the arrows, a swipe or the keyboard. Picking a mark rebuilds the
+ * basket for that size.
  */
 export function GrowthPath({
   babyName,
@@ -67,32 +67,42 @@ export function GrowthPath({
   };
 
   return (
-    <section
-      aria-labelledby="growth-title"
-      className="band border-y border-line bg-white py-6 sm:py-10"
-    >
-      <h2 id="growth-title" className="text-xl font-bold sm:text-3xl">
-        בחר מידה לעדכון הסל
-      </h2>
-      <p className="mt-2 max-w-2xl text-base leading-relaxed text-ink-muted">
+    <section aria-labelledby="growth-title" className="mt-16 sm:mt-24">
+      <div className="flex items-start justify-between gap-6">
+        <h2 id="growth-title" className="text-xl font-medium sm:text-3xl">
+          בחר מידה לעדכון הסל
+        </h2>
+        <div className="flex shrink-0 gap-1">
+          <SlideButton
+            label="מידות קטנות יותר"
+            isDisabled={edges.atSmallest}
+            onClick={() => slide(-1)}
+          >
+            <ArrowRight className="size-5" aria-hidden />
+          </SlideButton>
+          <SlideButton
+            label="מידות גדולות יותר"
+            isDisabled={edges.atLargest}
+            onClick={() => slide(1)}
+          >
+            <ArrowLeft className="size-5" aria-hidden />
+          </SlideButton>
+        </div>
+      </div>
+      <p className="mt-2 max-w-prose text-base leading-relaxed text-ink-muted">
         {growth.explanation}
       </p>
 
-      <div ref={track} onScroll={updateEdges} className="rail mt-4 pb-2 pt-9">
+      <div ref={track} onScroll={updateEdges} className="rail rail-in-column mt-4">
         <div
           role="group"
           aria-label="בחירת מידה לסל"
-          className="relative flex w-max min-w-full items-end justify-between gap-3.5"
+          className="flex w-max min-w-full items-end"
         >
-          <span
-            className="absolute inset-x-4 bottom-14 h-1.5 rounded-full bg-brand-tint"
-            aria-hidden
-          />
           {SIZE_BANDS.map((band, index) => {
             const isTarget = band.code === targetSize;
             const isNow = band.code === growth.currentSize;
             const isOwned = growth.ownedSizes.includes(band.code);
-            const isWordCode = band.code.length > 3 || band.code === 'SNB';
             return (
               <button
                 key={band.code}
@@ -105,41 +115,36 @@ export function GrowthPath({
                   ...(isOwned ? ['כבר נרכשה'] : []),
                 ].join(', ')}
                 onClick={() => onApplySize(band.code)}
-                className="group relative flex shrink-0 flex-col items-center rounded-3xl"
+                className="group flex w-[4.5rem] shrink-0 flex-col items-center text-center"
               >
-                {isNow && (
-                  <span className="absolute -top-8 rounded-full bg-past-tint px-3 py-0.5 text-xs font-bold text-past">
-                    עכשיו
-                  </span>
-                )}
-                <span
-                  style={{ width: diameter(index), height: diameter(index) }}
-                  className={cn(
-                    'size-ball relative grid place-items-center rounded-full font-display font-bold ring-4 ring-white transition-colors',
-                    isTarget && 'size-ball-chosen',
-                    band.code.length > 4 && band.code !== '50-56'
-                      ? 'text-[0.6875rem] tracking-tight'
-                      : isWordCode
-                        ? 'text-xs'
-                        : 'text-lg',
-                    isTarget
-                      ? 'bg-brand text-white'
-                      : isOwned || isNow
-                        ? 'bg-past-tint text-past group-hover:bg-brand-tint'
-                        : 'bg-muted text-ink group-hover:bg-brand-tint',
-                  )}
-                >
-                  <span className="ltr-nums">{band.code}</span>
-                  {isOwned && (
-                    <span className="absolute -end-1 -top-1 grid size-5 place-items-center rounded-full bg-white text-brand ring-1 ring-line">
-                      <Check className="size-3.5" strokeWidth={3} aria-hidden />
-                    </span>
-                  )}
+                <span className="h-5 text-xs font-medium text-past">
+                  {isNow ? 'עכשיו' : isOwned ? 'קניתם' : ''}
                 </span>
                 <span
                   className={cn(
-                    'mt-3 h-10 whitespace-nowrap text-center text-xs leading-4',
-                    isTarget && 'font-bold text-brand',
+                    'ltr-nums grid h-11 place-items-center rounded-full px-3 font-display transition-colors',
+                    band.code.length > 3 ? 'text-sm' : 'text-lg',
+                    isTarget
+                      ? 'bg-brand font-medium text-white'
+                      : isOwned
+                        ? 'text-past group-hover:bg-white'
+                        : 'text-ink group-hover:bg-white group-hover:text-brand',
+                  )}
+                >
+                  {band.code}
+                </span>
+                <span
+                  className={cn(
+                    'mt-2 w-0.5 rounded-t-full transition-colors',
+                    isTarget ? 'bg-brand' : 'bg-field/50 group-hover:bg-brand',
+                  )}
+                  style={{ height: markHeight(index) }}
+                  aria-hidden
+                />
+                <span
+                  className={cn(
+                    'h-12 w-full border-t-2 border-field/50 pt-1.5 text-xs leading-4',
+                    isTarget ? 'font-semibold text-brand' : 'text-ink-muted',
                   )}
                 >
                   <span className="block">{band.short[0]}</span>
@@ -151,31 +156,20 @@ export function GrowthPath({
         </div>
       </div>
 
-      <div className="mt-2 flex items-center justify-between gap-3">
-        <SlideButton isDisabled={edges.atSmallest} onClick={() => slide(-1)}>
-          <ArrowRight className="size-5" aria-hidden />
-          <span className="max-sm:sr-only">מידות קטנות יותר</span>
-        </SlideButton>
-        <SlideButton isDisabled={edges.atLargest} onClick={() => slide(1)}>
-          <span className="max-sm:sr-only">מידות גדולות יותר</span>
-          <ArrowLeft className="size-5" aria-hidden />
-        </SlideButton>
-      </div>
-
       <div aria-live="polite">
-        {notice && (
-          <p className="mt-4 rounded-3xl bg-quiet-tint px-5 py-3.5 text-sm">{notice}</p>
-        )}
+        {notice && <p className="mt-4 rounded-2xl bg-white px-5 py-3.5 text-sm">{notice}</p>}
       </div>
     </section>
   );
 }
 
 function SlideButton({
+  label,
   isDisabled,
   onClick,
   children,
 }: {
+  label: string;
   isDisabled: boolean;
   onClick: () => void;
   children: React.ReactNode;
@@ -183,9 +177,10 @@ function SlideButton({
   return (
     <button
       type="button"
+      aria-label={label}
       onClick={onClick}
       disabled={isDisabled}
-      className="flex min-h-12 min-w-12 items-center justify-center gap-2 rounded-full bg-white px-3.5 text-sm font-bold text-ink ring-1 ring-inset ring-control transition-colors hover:bg-muted disabled:bg-muted disabled:text-ink-muted disabled:ring-line sm:px-5"
+      className="grid size-11 place-items-center rounded-full text-brand transition-colors hover:bg-white disabled:text-ink-muted disabled:opacity-40"
     >
       {children}
     </button>

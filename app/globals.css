@@ -107,24 +107,25 @@ a {
   text-decoration-thickness: from-font;
 }
 
-/*
- * Sections are bands of colour across the whole window, so products are never a box
- * inside a box. `--gutter` is the distance from the window to the content column.
- */
+/* `--gutter` is the distance from the window to the content column. */
 :root {
   --gutter: max(1rem, calc((100vw - 72rem) / 2 + 1rem));
 }
-.band {
-  margin-inline: calc(-1 * var(--gutter));
-  padding-inline: var(--gutter);
-}
 /* A sideways row that runs off the edge of the window. */
 .rail {
+  position: relative;
   margin-inline: calc(-1 * var(--gutter));
   padding-inline: var(--gutter);
   scroll-padding-inline: var(--gutter);
   overflow-x: auto;
   scrollbar-width: none;
+}
+/* Beside the order summary a row keeps to its own column. */
+@media (min-width: 64rem) {
+  .rail-in-column {
+    margin-inline-end: 0;
+    padding-inline-end: 0;
+  }
 }
 
 :focus-visible {
@@ -151,97 +152,82 @@ summary {
   }
 }
 
-/* --------------------------------- 3D and motion --------------------------------- */
+/* ----------------------------- The page as one surface ----------------------------- */
 
-/* Hero: the basket's photos in arched frames, trading places in depth. */
-.gallery {
-  position: relative;
-  aspect-ratio: 1;
+/*
+ * One ground from top to bottom: it opens in the warm pink of the story, settles into the
+ * neutral behind the basket, and warms again toward the end. No section has its own box.
+ */
+.ground {
+  background-color: var(--surface-page);
+  background-image:
+    linear-gradient(to bottom, var(--surface-hero), rgb(247 227 232 / 0) 46rem),
+    linear-gradient(to top, var(--surface-hero), rgb(247 227 232 / 0) 44rem);
+  background-repeat: no-repeat;
+}
+
+/* The store's pale grey backdrop is lifted to white and then multiplied away. */
+.garment {
+  border-radius: 1rem;
+  filter: brightness(1.06);
+  mix-blend-mode: multiply;
+}
+
+/* The clothes laid out for tomorrow: one large, two beside it, none touching. */
+.laid-out {
+  display: grid;
   width: 100%;
-  max-width: 24rem;
-  margin-inline: auto;
-  perspective: 900px;
+  max-width: 25rem;
+  grid-template-columns: 1.5fr 1fr 1fr;
+  align-items: end;
+  gap: 0.5rem;
 }
-.gallery-frame {
-  position: absolute;
-  top: 6%;
-  left: 25%;
-  width: 50%;
-  height: 84%;
-  overflow: hidden;
-  border-radius: 999px 999px 1.25rem 1.25rem;
-  background: #fff;
-  outline: 0.3rem solid #fff;
-  box-shadow: 0 1.5rem 2.25rem -1.1rem rgb(143 21 54 / 0.45);
-  transition:
-    transform 1.3s cubic-bezier(0.45, 0, 0.15, 1),
-    opacity 1.3s ease;
+.laid-out .garment {
+  animation: lay-down 0.9s cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
-.gallery-frame[data-place='front'] {
-  z-index: 3;
+.laid-out > :nth-child(2) .garment {
+  animation-delay: 0.12s;
 }
-.gallery-frame[data-place='next'] {
-  z-index: 2;
-  transform: translate3d(-46%, 4%, -140px) rotateY(18deg);
+.laid-out > :nth-child(3) .garment {
+  animation-delay: 0.24s;
 }
-.gallery-frame[data-place='previous'] {
-  z-index: 2;
-  transform: translate3d(46%, 4%, -140px) rotateY(-18deg);
-}
-.gallery-frame[data-place='hidden'] {
-  z-index: 1;
-  opacity: 0;
-  transform: translate3d(0, 0, -260px);
-}
-@media (min-width: 48rem) {
-  .gallery {
-    aspect-ratio: 5 / 4;
-  }
-  .gallery-frame {
-    left: 28%;
-    width: 44%;
-  }
-}
-
-/* Product cards: turn in when they join the basket, lean toward the mouse. */
-.card-in {
-  animation: card-in 0.5s cubic-bezier(0.16, 1, 0.3, 1) backwards;
-}
-@keyframes card-in {
+@keyframes lay-down {
   from {
     opacity: 0;
-    filter: blur(4px);
-    transform: perspective(1000px) rotateY(16deg) translateY(0.75rem);
+    transform: translateY(-0.75rem);
   }
 }
-.tilt {
-  position: relative;
-  border-radius: var(--radius-card);
-  transition:
-    transform 0.25s ease-out,
-    box-shadow 0.25s ease-out;
-}
-.tilt::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: radial-gradient(
-    circle at var(--mx, 50%) var(--my, 50%),
-    rgb(255 255 255 / 0.5),
-    transparent 45%
-  );
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.25s;
-}
-@media (hover: hover) and (pointer: fine) {
-  .tilt:hover {
-    transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
-    box-shadow: 0 24px 40px -22px rgb(143 21 54 / 0.45);
+@media (min-width: 48rem) {
+  .laid-out {
+    max-width: 30rem;
+    margin-inline-start: auto;
+    grid-template-columns: 1.65fr 1fr;
+    align-items: center;
+    gap: 0 0.5rem;
   }
-  .tilt:hover::after {
-    opacity: 1;
+  .laid-out > :first-child {
+    grid-row: span 2;
+  }
+  .laid-out > :nth-child(2) {
+    align-self: end;
+  }
+  .laid-out > :nth-child(3) {
+    align-self: start;
+    margin-inline: -1.5rem 1.5rem;
+  }
+  .laid-out[data-count='1'] {
+    grid-template-columns: minmax(0, 26rem);
+    justify-content: center;
+  }
+}
+
+/* A line that just joined the basket is lit for a moment. */
+.just-added {
+  animation: just-added 2.4s ease-out;
+}
+@keyframes just-added {
+  from {
+    background-color: var(--trust-bg);
   }
 }
 
@@ -265,40 +251,16 @@ summary {
     0 30px 45px -22px rgb(143 21 54 / 0.55);
 }
 
-/* Hero pills: depth without a highlight, which would wash out the words. */
-.pill-lift {
-  box-shadow: 0 9px 12px -7px rgb(77 77 77 / 0.45);
-}
-
-/* Size path: glossy balls. The highlight stays off the number in the middle. */
+/* Glossy balls in the admin. The highlight stays off the number in the middle. */
 .size-ball {
   background-image: radial-gradient(circle at 30% 20%, rgb(255 255 255 / 0.75), transparent 34%);
   box-shadow:
     inset -5px -7px 12px rgb(77 77 77 / 0.2),
     0 9px 12px -7px rgb(77 77 77 / 0.45);
 }
-.size-ball-chosen {
-  background-image: radial-gradient(circle at 28% 14%, rgb(255 255 255 / 0.5), transparent 24%);
-  animation: ball-settle 0.45s cubic-bezier(0.16, 1, 0.3, 1);
-}
-@keyframes ball-settle {
-  from {
-    transform: scale(0.8);
-  }
-}
 summary::-webkit-details-marker {
   display: none;
 }
 details[open] > summary .chevron {
   transform: rotate(180deg);
-}
-
-/* The parent's own switch; the system setting is handled by the query above. */
-[data-motion='off'] *,
-[data-motion='off'] *::after {
-  animation: none !important;
-  transition: none !important;
-}
-[data-motion='off'] .tilt:hover {
-  transform: none;
 }

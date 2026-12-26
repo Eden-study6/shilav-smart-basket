@@ -29,7 +29,7 @@ function Change({
           <ArrowLeft className="size-4 text-brand" aria-label="ועכשיו" />
         </>
       )}
-      <span className={cn(pill, 'bg-brand text-white', !isSmall && 'pill-lift')}>{to}</span>
+      <span className={cn(pill, 'bg-brand text-white')}>{to}</span>
     </span>
   );
 }

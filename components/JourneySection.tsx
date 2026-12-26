@@ -12,9 +12,9 @@ export function JourneySection({
   journey: Journey;
 }) {
   return (
-    <section aria-label={`הקניות הקודמות של ${customer.babyName}`} className="band pb-2 pt-4">
+    <section aria-label={`הקניות הקודמות של ${customer.babyName}`} className="mt-8">
       <details>
-        <summary className="inline-flex min-h-11 items-center gap-2 text-base font-bold">
+        <summary className="inline-flex min-h-11 items-center gap-2 text-base font-medium text-ink-muted hover:text-brand">
           הקניות הקודמות של {customer.babyName} (לדוגמה)
           <ChevronDown
             className="chevron size-5 text-ink-muted transition-transform"
@@ -22,11 +22,11 @@ export function JourneySection({
           />
         </summary>
         <p className="text-sm leading-relaxed">{journey.sizeText}</p>
-        <ol className="rail mt-3 flex gap-3 pb-2">
+        <ol className="rail rail-in-column mt-3 flex gap-8 pb-2">
           {journey.purchases.map((group) => {
             const Icon = SEASON_ICONS[group.season];
             return (
-              <li key={group.date} className="w-56 shrink-0 rounded-3xl bg-muted p-4 text-sm">
+              <li key={group.date} className="w-52 shrink-0 text-sm">
                 <p className="flex items-center gap-2 font-bold">
                   <Icon className="size-4 text-brand" aria-hidden />
                   <time dateTime={group.date}>{group.when}</time>

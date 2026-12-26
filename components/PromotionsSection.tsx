@@ -1,9 +1,9 @@
 'use client';
 
 import { useRef } from 'react';
-import Image from 'next/image';
 import { CardRail } from '@/components/CardRail';
-import { ExternalLink, Plus, Tag } from 'lucide-react';
+import { Garment } from '@/components/Garment';
+import { ExternalLink, Plus } from 'lucide-react';
 import {
   dealsFor,
   promotedInBasket,
@@ -45,22 +45,19 @@ export function PromotionsSection({
   if (shown.length === 0) return null;
 
   return (
-    <section aria-labelledby="deals-title" className="band bg-deals py-6 sm:py-10">
+    <section aria-labelledby="deals-title" className="mt-16 sm:mt-24">
       <h2
         ref={title}
         id="deals-title"
         tabIndex={-1}
-        className="text-xl font-bold outline-none sm:text-3xl"
+        className="text-xl font-medium outline-none sm:text-3xl"
       >
         מבצעים של שילב במידה של {customer.babyName}
       </h2>
       {shown.map(({ promotion, deals, already }) => (
         <div key={promotion.handle} className="mt-2">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-            <h3 className="flex items-center gap-2 text-lg font-bold text-brand">
-              <Tag className="size-5 shrink-0" aria-hidden />
-              {promotion.title}
-            </h3>
+            <h3 className="font-display text-lg font-medium text-brand">{promotion.title}</h3>
             <a
               href={promotion.url}
               target="_blank"
@@ -85,27 +82,15 @@ export function PromotionsSection({
             {deals.map((deal) => (
               <li
                 key={deal.product.id}
-                className="flex w-40 shrink-0 snap-start flex-col overflow-hidden rounded-card bg-white ring-1 ring-deals-line sm:w-48"
+                className="flex w-[9.5rem] shrink-0 snap-start flex-col sm:w-44"
               >
-                <span className="relative block aspect-square bg-muted">
-                  {deal.product.images[0] && (
-                    <Image
-                      src={deal.product.images[0]}
-                      alt=""
-                      fill
-                      sizes="192px"
-                      className="object-cover"
-                    />
-                  )}
-                </span>
-                <span className="mt-2.5 block px-3 text-sm font-semibold leading-snug">
-                  {deal.product.name}
-                </span>
-                <span className="mt-1 block px-3 pb-3 text-sm">
-                  <strong className="ltr-nums text-base">
+                <Garment product={deal.product} sizes="176px" isDecorative />
+                <span className="mt-3 block text-base leading-snug">{deal.product.name}</span>
+                <span className="mb-3 mt-1 block">
+                  <span className="ltr-nums font-display text-lg font-medium">
                     {formatPrice(deal.variant.price)}
-                  </strong>
-                  <span className="block whitespace-nowrap text-ink-muted">
+                  </span>
+                  <span className="block whitespace-nowrap text-sm text-ink-muted">
                     מידה{' '}
                     <span className="ltr-nums">
                       {sizeName(deal.product, deal.variant, basket.targetSize)}
@@ -120,7 +105,7 @@ export function PromotionsSection({
                     title.current?.focus({ preventScroll: true });
                   }}
                   aria-label={`הוספה לסל: ${deal.product.name}`}
-                  className="mx-3 mb-3 mt-auto flex min-h-11 items-center justify-center gap-1.5 rounded-full border-[1.5px] border-brand bg-white text-sm font-bold text-brand transition-colors hover:bg-brand hover:text-white"
+                  className="mt-auto flex min-h-12 items-center justify-center gap-1.5 rounded-full border-[1.5px] border-brand bg-white text-base font-semibold text-brand transition-[background-color,color,transform] hover:bg-brand hover:text-white active:scale-[0.97]"
                 >
                   <Plus className="size-4" aria-hidden />
                   לסל

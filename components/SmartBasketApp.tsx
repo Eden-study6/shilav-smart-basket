@@ -30,7 +30,6 @@ import {
 } from '@/lib/engine';
 import type { Promotion } from '@/lib/promotions';
 import { nothingSaved, restoreBasket, saveBasket, savedAtLoad } from '@/lib/savedBasket';
-import { useMotion } from '@/lib/useMotion';
 import type {
   Campaign,
   CampaignCopy,
@@ -40,6 +39,7 @@ import type {
   ProductCategory,
   SizeCode,
 } from '@/lib/types';
+import { cn } from '@/lib/utils';
 
 const ADDED_NOTICE_MS = 6_000;
 const neverChanges = () => () => {};
@@ -66,7 +66,6 @@ export function SmartBasketApp({
   fetchedAt,
   failedCategories,
 }: SmartBasketAppProps) {
-  const isMoving = useMotion();
   const now = useMemo(() => new Date(nowIso), [nowIso]);
   const [activeView, setActiveView] = useState<AppView>('basket');
   /** Kept in memory only, so the password is asked again after a reload. */
@@ -191,7 +190,12 @@ export function SmartBasketApp({
   };
 
   return (
-    <div data-motion={isMoving ? 'on' : 'off'} className="flex flex-1 flex-col overflow-x-clip">
+    <div
+      className={cn(
+        'flex flex-1 flex-col overflow-x-clip',
+        activeView === 'basket' && 'ground',
+      )}
+    >
       {activeView === 'basket' && basket.items.length > 0 && (
         <a
           href="#basket-summary"
@@ -210,7 +214,7 @@ export function SmartBasketApp({
         }
       />
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-16 pt-4">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-16 pt-3">
         {activeView === 'basket' && (
           <ParentBasketView
             basket={basket}
@@ -307,7 +311,12 @@ export function SmartBasketApp({
         )}
       </main>
 
-      <footer className="bg-muted px-4 py-8 text-center text-sm">
+      <footer
+        className={cn(
+          'px-4 py-8 text-center text-sm',
+          activeView === 'admin' ? 'bg-muted' : 'text-ink-muted',
+        )}
+      >
         הדגמה פנימית, לא האתר הרשמי של שילב. הפרופילים מדומים, והמוצרים נקראים בזמן אמת מ-
         <a
           href="https://www.shilav.co.il"

@@ -62,7 +62,7 @@ export function CardRail({
         ref={rail}
         onScroll={updateMore}
         aria-label={label}
-        className="rail flex snap-x gap-3 scroll-smooth py-3 motion-reduce:scroll-auto sm:gap-4 sm:py-4"
+        className="rail rail-in-column flex snap-x gap-4 scroll-smooth py-3 motion-reduce:scroll-auto sm:gap-6"
       >
         {children}
       </ul>

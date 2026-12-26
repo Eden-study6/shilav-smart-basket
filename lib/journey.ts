@@ -25,6 +25,8 @@ export interface PurchaseGroup {
 }
 
 export interface Journey {
+  /** The page's opening, in two breaths. */
+  title: [string, string];
   headline: string;
   fromSize: SizeCode | null;
   toSize: SizeCode;
@@ -118,7 +120,10 @@ export function getJourney(
     [...largest].filter(([, size]) => SIZE_ORDER.indexOf(size) < SIZE_ORDER.indexOf(toSize)),
   );
 
+  const grew = { girl: `${name} גדלה.`, boy: `${name} גדל.`, unisex: `${name} כבר בשלב חדש.` };
+
   return {
+    title: [grew[customer.babyGender], 'דאגנו לך למה שצריך עכשיו.'],
     headline,
     fromSize,
     toSize,
