@@ -20,6 +20,10 @@ Set by conversion research: attention falls sharply after the first two screens,
 reason carts are abandoned, and too many recommendations lower purchases. Hence a short hero, then the
 products with free-shipping progress, promotions while the parent is adding, sizes, and folded history. One purchase action only, in the sticky bar.
 On a phone the first product must show above the sticky bar, so the checklist follows the cards there.
+Sections are full-width bands of colour (`.band`), and rows of cards run off the window edge (`.rail`): never put
+a card inside another box. In a card the product name leads, the vendor is small. Burgundy fill is for checkout
+and the child's current size only; navigation and the add tile use the tint.
+The `impeccable` skill in `.claude/skills` is the design reference; the owner-approved colours, order and texts win over it.
 Sizes are named "68 (3-6m)" through `sizeName`: the page's size with the store's own name beside it.
 Parent edits are kept per child in this browser (`lib/savedBasket.ts`): ids and quantities only, rebuilt from
 live products. Items in a promotion are tagged, and the total says it is before the store's discount.
@@ -84,8 +88,8 @@ and set `photo` on the profile in `lib/demoProfiles.ts`. Use only pictures you h
   `--trust-*`, `--past-*`) feed the Tailwind colours. Full burgundy is for buying and for what is active;
   only the checkout button in the sticky bar may dominate. Green (`trust`) confirms or saves, blue-grey
   (`past`) marks the previous size, badges have two levels. Everything is round:
-  circles for people, sizes and categories, pills for buttons and inputs, `rounded-panel` for sections.
-  Headings in Rubik, body in Assistant.
+  circles for people and sizes, pills for buttons and inputs, `rounded-panel` for the hero.
+  Headings and prices in Rubik, body in Assistant. Motion eases out without bounce.
 - The product name and logo is "הסל החכם שלי" (`components/Logo.tsx`), an original mark. Do not use
   Shilav's logo.
 - The footer line "הדגמה פנימית, לא האתר הרשמי של שילב" must stay on every view.

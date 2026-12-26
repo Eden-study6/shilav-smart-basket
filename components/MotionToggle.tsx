@@ -12,13 +12,15 @@ export function MotionToggle() {
       onClick={() => setMotion(!isOn)}
       aria-label={label}
       title={label}
-      className="grid size-11 place-items-center rounded-full bg-white text-brand transition-colors hover:bg-quiet-tint motion-reduce:hidden"
+      className="group grid size-11 place-items-center text-brand motion-reduce:hidden"
     >
-      {isOn ? (
-        <Pause className="size-4" aria-hidden />
-      ) : (
-        <Play className="size-4" aria-hidden />
-      )}
+      <span className="grid size-7 place-items-center rounded-full bg-white/70 transition-colors group-hover:bg-white">
+        {isOn ? (
+          <Pause className="size-3.5" aria-hidden />
+        ) : (
+          <Play className="size-3.5" aria-hidden />
+        )}
+      </span>
     </button>
   );
 }

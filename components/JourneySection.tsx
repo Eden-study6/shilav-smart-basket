@@ -1,3 +1,4 @@
+import { ChevronDown } from 'lucide-react';
 import { SEASON_ICONS } from '@/components/categoryIcons';
 import type { Journey } from '@/lib/journey';
 import { SEASON_LABELS, type CustomerProfile } from '@/lib/types';
@@ -11,20 +12,21 @@ export function JourneySection({
   journey: Journey;
 }) {
   return (
-    <section
-      aria-label={`הקניות הקודמות של ${customer.babyName}`}
-      className="rounded-panel bg-muted ring-1 ring-inset ring-line px-5 py-3 sm:px-8"
-    >
+    <section aria-label={`הקניות הקודמות של ${customer.babyName}`} className="band pb-2 pt-4">
       <details>
-        <summary className="inline-flex min-h-11 items-center text-base font-bold">
+        <summary className="inline-flex min-h-11 items-center gap-2 text-base font-bold">
           הקניות הקודמות של {customer.babyName} (לדוגמה)
+          <ChevronDown
+            className="chevron size-5 text-ink-muted transition-transform"
+            aria-hidden
+          />
         </summary>
         <p className="text-sm leading-relaxed">{journey.sizeText}</p>
-        <ol className="mt-3 flex gap-3 overflow-x-auto pb-2">
+        <ol className="rail mt-3 flex gap-3 pb-2">
           {journey.purchases.map((group) => {
             const Icon = SEASON_ICONS[group.season];
             return (
-              <li key={group.date} className="w-56 shrink-0 rounded-3xl bg-white p-4 text-sm">
+              <li key={group.date} className="w-56 shrink-0 rounded-3xl bg-muted p-4 text-sm">
                 <p className="flex items-center gap-2 font-bold">
                   <Icon className="size-4 text-brand" aria-hidden />
                   <time dateTime={group.date}>{group.when}</time>

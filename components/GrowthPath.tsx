@@ -69,20 +69,16 @@ export function GrowthPath({
   return (
     <section
       aria-labelledby="growth-title"
-      className="rounded-panel bg-white ring-1 ring-line p-5 sm:p-8"
+      className="band border-y border-line bg-white py-6 sm:py-10"
     >
-      <h2 id="growth-title" className="text-xl font-bold sm:text-2xl">
+      <h2 id="growth-title" className="text-xl font-bold sm:text-3xl">
         בחר מידה לעדכון הסל
       </h2>
       <p className="mt-2 max-w-2xl text-base leading-relaxed text-ink-muted">
         {growth.explanation}
       </p>
 
-      <div
-        ref={track}
-        onScroll={updateEdges}
-        className="-mx-5 mt-4 overflow-x-auto px-5 pb-2 pt-9 [scrollbar-width:none] sm:-mx-8 sm:px-8"
-      >
+      <div ref={track} onScroll={updateEdges} className="rail mt-4 pb-2 pt-9">
         <div
           role="group"
           aria-label="בחירת מידה לסל"

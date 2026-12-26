@@ -1,4 +1,13 @@
-import { Minus, Palette, Plus, Repeat2, Tag, Trash2, type LucideIcon } from 'lucide-react';
+import {
+  ChevronDown,
+  Minus,
+  Palette,
+  Plus,
+  Repeat2,
+  Tag,
+  Trash2,
+  type LucideIcon,
+} from 'lucide-react';
 import { ProductImage } from '@/components/ProductImage';
 import { MAX_QUANTITY, sizeName } from '@/lib/engine';
 import { productLink } from '@/lib/shilavCatalog';
@@ -59,11 +68,11 @@ export function ProductCard({
 
   return (
     <article className="flex h-full flex-col overflow-hidden rounded-card bg-white shadow-[0_6px_16px_-10px_rgba(31,27,28,0.25)] ring-1 ring-line">
-      <div className="relative m-2 overflow-hidden rounded-2xl sm:m-2.5">
+      <div className="relative border-b border-line">
         <ProductImage product={product} />
         <span
           className={cn(
-            'absolute start-2 top-2 rounded-full px-3 py-1 text-xs font-bold',
+            'absolute start-3 top-3 rounded-full px-3 py-1 text-xs font-bold',
             badge.className,
           )}
         >
@@ -71,9 +80,8 @@ export function ProductCard({
         </span>
       </div>
 
-      <div className="flex flex-1 flex-col px-3 pb-2 pt-1 sm:px-4">
-        {product.vendor && <p className="text-sm font-bold">{product.vendor}</p>}
-        <h3 className="text-sm leading-snug">
+      <div className="flex flex-1 flex-col px-4 pt-3">
+        <h3 className="text-base font-bold leading-snug">
           <a
             href={productLink(product, variant)}
             target="_blank"
@@ -83,8 +91,9 @@ export function ProductCard({
             {product.name}
           </a>
         </h3>
+        {product.vendor && <p className="mt-0.5 text-xs text-ink-muted">{product.vendor}</p>}
 
-        <p className="mt-1.5 flex flex-wrap items-baseline gap-x-2 text-lg font-bold">
+        <p className="mt-2 flex flex-wrap items-baseline gap-x-2 font-display text-xl font-bold">
           <span>
             {hasPriceRange && <span className="text-sm font-normal">החל מ-</span>}
             <span className="ltr-nums">{formatPrice(price)}</span>
@@ -104,28 +113,34 @@ export function ProductCard({
         )}
 
         {sized.length > 0 && (
-          <select
-            value={variant?.id ?? ''}
-            onChange={(event) => {
-              const chosen = sized.find((entry) => entry.id === event.target.value);
-              if (chosen) onSelectVariant(chosen);
-            }}
-            aria-label={`מידה: ${product.name}`}
-            className={cn(
-              'mt-2 min-h-11 w-full rounded-full border px-3 text-sm font-bold',
-              variant ? 'border-line bg-muted' : 'border-brand bg-deals text-brand',
-            )}
-          >
-            {!variant && <option value="">בחרו מידה</option>}
-            {sized.map((entry) => (
-              <option key={entry.id} value={entry.id}>
-                מידה {sizeName(product, entry, targetSize)}
-              </option>
-            ))}
-          </select>
+          <div className="relative mt-3">
+            <select
+              value={variant?.id ?? ''}
+              onChange={(event) => {
+                const chosen = sized.find((entry) => entry.id === event.target.value);
+                if (chosen) onSelectVariant(chosen);
+              }}
+              aria-label={`מידה: ${product.name}`}
+              className={cn(
+                'min-h-11 w-full appearance-none rounded-full border pe-10 ps-4 text-sm font-bold',
+                variant ? 'border-line bg-muted' : 'border-brand bg-deals text-brand',
+              )}
+            >
+              {!variant && <option value="">בחרו מידה</option>}
+              {sized.map((entry) => (
+                <option key={entry.id} value={entry.id}>
+                  מידה {sizeName(product, entry, targetSize)}
+                </option>
+              ))}
+            </select>
+            <ChevronDown
+              className="pointer-events-none absolute end-3.5 top-1/2 size-4 -translate-y-1/2 text-ink-muted"
+              aria-hidden
+            />
+          </div>
         )}
 
-        <div className="mt-2 flex items-center justify-between text-sm">
+        <div className="mt-1 flex items-center justify-between text-sm">
           <span aria-hidden>כמות</span>
           <div role="group" aria-label={`כמות: ${product.name}`} className="flex items-center">
             <QuantityButton
@@ -150,20 +165,21 @@ export function ProductCard({
         </div>
 
         <details className="text-sm">
-          <summary className="flex min-h-11 items-center font-bold text-brand">
+          <summary className="flex min-h-11 items-center justify-between font-medium text-ink-muted hover:text-brand">
             למה זה בסל?
+            <ChevronDown className="chevron size-4 transition-transform" aria-hidden />
           </summary>
-          <p className="rounded-2xl bg-deals px-3 py-2.5 leading-relaxed">{reason}</p>
+          <p className="pb-3 leading-relaxed">{reason}</p>
         </details>
         {!product.ageRange && AGE_MATTERS.has(product.category) && (
-          <p className="mt-2 text-xs text-ink-muted">
+          <p className="pb-3 text-xs text-ink-muted">
             {sized.length > 0
               ? 'שילב לא מציינת גיל מתאים בנתוני המוצר. כדאי לבדוק בעמוד המוצר.'
               : 'שילב לא מציינת גיל או מידה בנתוני המוצר. כדאי לבדוק בעמוד המוצר.'}
           </p>
         )}
 
-        <div className="mt-auto flex justify-between gap-1 pt-3">
+        <div className="-mx-4 mt-auto flex justify-between border-t border-line px-2">
           {onRecolor && (
             <CardAction
               label="צבע"
@@ -232,9 +248,9 @@ function CardAction({
       type="button"
       onClick={onClick}
       aria-label={title}
-      className="flex min-h-12 flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl text-xs transition-colors hover:bg-brand-tint"
+      className="flex min-h-12 flex-1 items-center justify-center gap-1.5 text-xs font-medium text-ink-muted transition-colors hover:text-brand"
     >
-      <Icon className="size-5 text-brand" aria-hidden />
+      <Icon className="size-4" aria-hidden />
       {label}
     </button>
   );

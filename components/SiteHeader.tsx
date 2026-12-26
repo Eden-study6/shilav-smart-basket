@@ -40,7 +40,7 @@ export function SiteHeader({
                 className={cn(
                   'flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-sm transition-colors sm:px-5 sm:text-base',
                   isActive
-                    ? 'bg-brand font-bold text-white'
+                    ? 'bg-brand-tint font-bold text-brand'
                     : 'hover:bg-deals hover:text-brand',
                 )}
               >
@@ -49,7 +49,7 @@ export function SiteHeader({
                   <span
                     className={cn(
                       'grid size-5 place-items-center rounded-full text-xs font-bold',
-                      isActive ? 'bg-white text-brand' : 'bg-brand text-white',
+                      'bg-brand text-white',
                     )}
                   >
                     {pendingCount}

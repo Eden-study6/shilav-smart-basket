@@ -163,7 +163,7 @@ export function BasketTotal({
             <span className="max-sm:sr-only">סה״כ</span>
             <span
               data-testid="total"
-              className="ltr-nums font-display text-lg font-bold text-ink sm:text-xl"
+              className="ltr-nums font-display tabular-nums text-lg font-bold text-ink sm:text-xl"
             >
               <CountUp value={basket.totalPrice} />
             </span>

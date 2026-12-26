@@ -151,7 +151,7 @@ export function ParentBasketView({
     <div className="space-y-6">
       {/* ----------------------- Demo profile picker ----------------------- */}
       <div role="group" aria-label="בחירת פרופיל להדגמה">
-        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 py-1">
+        <div className="rail flex gap-2 py-1">
           {customers.map((profile) => {
             const isActive = profile.id === customer.id;
             return (
@@ -183,16 +183,13 @@ export function ParentBasketView({
       </div>
 
       {/* ------------------------------- Hero ------------------------------- */}
-      <section className="relative grid grid-cols-[minmax(0,1fr)_min(9rem,40%)] items-center gap-x-3 gap-y-2 overflow-hidden rounded-panel bg-hero px-5 ring-1 ring-inset ring-hero-line py-4 sm:px-10 md:grid-cols-[1.4fr_1fr] md:gap-x-6 md:py-5">
+      <section className="relative grid grid-cols-[minmax(0,1fr)_min(9rem,40%)] items-center gap-x-3 gap-y-2 overflow-hidden rounded-panel bg-hero px-5 ring-1 ring-inset ring-hero-line py-4 sm:px-10 md:grid-cols-[1.4fr_1fr] md:gap-x-6 md:py-7">
         <div className="md:self-end">
-          <span className="mb-1.5 hidden size-12 overflow-hidden md:block rounded-full bg-white ring-2 ring-white">
-            <KidPortrait customer={customer} />
-          </span>
           <p className="text-sm sm:text-base">
             {customer.name.split(' ')[0]}, איך הזמן טס{' '}
             <span className="ms-1 inline-block">❤️</span>
           </p>
-          <h1 className="mt-1 text-3xl font-bold leading-[1.1] sm:text-5xl">
+          <h1 className="mt-1 text-3xl font-bold leading-[1.1] sm:text-5xl md:text-6xl">
             הסל של {customer.babyName}
           </h1>
         </div>
@@ -202,7 +199,7 @@ export function ParentBasketView({
         <p className="col-span-2 max-w-xl text-base leading-relaxed sm:text-lg md:col-span-1">
           {journey.headline}
         </p>
-        <div className="col-span-2 flex flex-wrap gap-x-3 gap-y-2 pb-1 sm:gap-x-5 md:col-span-1">
+        <div className="col-span-2 flex flex-wrap gap-x-3 gap-y-2 pb-1 sm:gap-x-5 md:col-span-1 md:mt-3">
           <SizeChange from={journey.fromSize} to={journey.toSize} />
           <SeasonChange
             from={journey.fromSeason}
@@ -211,149 +208,154 @@ export function ParentBasketView({
             toKey={journey.toSeasonKey}
           />
         </div>
-        <div className="absolute end-1 top-1 md:end-3 md:top-3">
+        <div className="absolute end-0 top-0 md:end-2 md:top-2">
           <MotionToggle />
         </div>
       </section>
 
       {failedCategories.length > 0 && <PartialNotice failed={failedCategories} />}
 
-      {/* ------------------------------ Items ------------------------------ */}
-      <section
-        aria-labelledby="items-title"
-        className="flex flex-col rounded-panel bg-muted px-5 py-5 ring-1 ring-inset ring-line sm:px-8 sm:py-6"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1">
-          <h2
-            id="items-title"
-            tabIndex={-1}
-            className="scroll-mt-4 outline-none text-2xl font-bold sm:text-3xl"
-          >
-            הסל החכם שלי
-          </h2>
-          {isEdited && (
-            <button
-              type="button"
-              onClick={onReset}
-              className="min-h-11 text-sm font-bold text-brand underline underline-offset-4"
-            >
-              חזרה להמלצה המקורית
-            </button>
-          )}
-        </div>
-
-        {/* On a phone the products come first and the checklist follows them. */}
-        <div className="mt-2 flex flex-wrap items-center gap-2 max-sm:order-1">
-          <h3 className="text-sm font-bold">מה טוב שיהיה בארון עכשיו:</h3>
-          <ul className="flex flex-wrap gap-2">
-            {rule.requiredCategories.map((category) => {
-              const Icon = CATEGORY_ICONS[category];
-              const isOwned = !missing.has(category);
-              const isAdded = !isOwned && inBasket.has(category);
-              return (
-                <li
-                  key={category}
-                  className={cn(
-                    'flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm',
-                    isOwned || isAdded ? 'bg-trust-tint text-trust' : 'ring-1 ring-field',
-                  )}
-                >
-                  {isOwned || isAdded ? (
-                    <Check className="size-4" strokeWidth={3} aria-hidden />
-                  ) : (
-                    <Icon className="size-4" aria-hidden />
-                  )}
-                  {CATEGORY_LABELS[category]}
-                  <span className="sr-only">
-                    {isOwned ? ', כבר יש' : isAdded ? ', בסל' : ', עוד חסר'}
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-
-        {basket.items.length > 0 && <ShippingBar total={basket.totalPrice} />}
-
-        <div aria-live="polite">
-          {goneNames.length > 0 && !removedName && (
-            <p className="mt-3 rounded-3xl bg-white px-5 py-3 text-sm">
-              אזל בשילב מאז הביקור הקודם, ולכן ירד מהסל: {goneNames.join(', ')}.
-            </p>
-          )}
-          {removedName && (
-            <UndoNotice key={removedName} name={removedName} onUndo={onUndoRemove} />
-          )}
-        </div>
-
-        <CardRail
-          label="המוצרים בסל"
-          newestId={
-            basket.items.findLast((item) => item.trigger === 'requested')?.product.id ?? null
-          }
+      <div>
+        {/* ------------------------------ Items ------------------------------ */}
+        <section
+          aria-labelledby="items-title"
+          className="band flex flex-col border-y border-line bg-muted pb-6 pt-6 sm:pb-10 sm:pt-10"
         >
-          {basket.items.map((item) => (
-            <li key={item.product.id} className="w-[13.5rem] shrink-0 snap-start sm:w-60">
-              {/* Animated inside the item: moving the item itself shifts where the rail snaps. */}
-              <div className="card-in h-full">
-                <Tilt>
-                  <ProductCard
-                    product={item.product}
-                    variant={item.selectedVariant}
-                    badge={badgeFor(item, basket, journey.outgrown)}
-                    reason={item.reason}
-                    quantity={item.quantity}
-                    targetSize={basket.targetSize}
-                    promotion={promotionOf(item.product)}
-                    onChangeQuantity={(quantity) => onChangeQuantity(item.product.id, quantity)}
-                    onSelectVariant={(variant) => onSelectVariant(item.product.id, variant)}
-                    onRecolor={
-                      hasColors(item) ? () => setPicking({ item, mode: 'color' }) : undefined
-                    }
-                    onSwap={() => setPicking({ item, mode: 'any' })}
-                    onRemove={() => onRemoveItem(item)}
-                  />
-                </Tilt>
-              </div>
-            </li>
-          ))}
-          <li className="w-44 shrink-0 snap-start sm:w-56">
-            <button
-              type="button"
-              onClick={() => setIsChatOpen(true)}
-              className="flex h-full min-h-48 w-full flex-col items-center justify-center gap-3 rounded-card border-2 border-dashed border-brand/40 bg-white p-4 text-center transition-colors hover:border-brand hover:bg-deals"
+          <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1">
+            <h2
+              id="items-title"
+              tabIndex={-1}
+              className="scroll-mt-4 text-2xl font-bold outline-none sm:text-4xl"
             >
-              <span className="size-ball grid size-14 place-items-center rounded-full bg-brand text-white">
-                <Plus className="size-7" aria-hidden />
-              </span>
-              <span className="text-base font-bold text-brand">חסר משהו?</span>
-              <span className="text-sm">ספרו לנו ונמצא לכם</span>
-            </button>
-          </li>
-        </CardRail>
-        <p className="mt-3 text-xs text-ink-muted max-sm:order-2">
-          <FetchedAt iso={fetchedAt} />
-        </p>
-      </section>
+              הסל החכם שלי
+            </h2>
+            {isEdited && (
+              <button
+                type="button"
+                onClick={onReset}
+                className="min-h-11 text-sm font-bold text-brand underline underline-offset-4"
+              >
+                חזרה להמלצה המקורית
+              </button>
+            )}
+          </div>
 
-      <PromotionsSection
-        promotions={promotions}
-        customer={customer}
-        basket={basket}
-        catalog={catalog}
-        now={now}
-        onAdd={onAddDeal}
-      />
+          {/* On a phone the products come first and the checklist follows them. */}
+          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm max-sm:order-1 max-sm:mt-4">
+            <h3 className="font-bold">מה טוב שיהיה בארון עכשיו:</h3>
+            <ul className="flex flex-wrap gap-x-4 gap-y-1">
+              {rule.requiredCategories.map((category) => {
+                const Icon = CATEGORY_ICONS[category];
+                const isOwned = !missing.has(category);
+                const isAdded = !isOwned && inBasket.has(category);
+                return (
+                  <li
+                    key={category}
+                    className={cn(
+                      'flex items-center gap-1.5',
+                      isOwned || isAdded ? 'font-medium text-trust' : 'text-ink-muted',
+                    )}
+                  >
+                    {isOwned || isAdded ? (
+                      <Check className="size-4" strokeWidth={3} aria-hidden />
+                    ) : (
+                      <Icon className="size-4" aria-hidden />
+                    )}
+                    {CATEGORY_LABELS[category]}
+                    <span className="sr-only">
+                      {isOwned ? ', כבר יש' : isAdded ? ', בסל' : ', עוד חסר'}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
 
-      <GrowthPath
-        babyName={customer.babyName}
-        growth={basket.growth}
-        targetSize={basket.targetSize}
-        notice={sizeNotice}
-        onApplySize={onApplySize}
-      />
+          {basket.items.length > 0 && <ShippingBar total={basket.totalPrice} />}
 
-      <JourneySection customer={customer} journey={journey} />
+          <div aria-live="polite">
+            {goneNames.length > 0 && !removedName && (
+              <p className="mt-3 rounded-3xl bg-white px-5 py-3 text-sm">
+                אזל בשילב מאז הביקור הקודם, ולכן ירד מהסל: {goneNames.join(', ')}.
+              </p>
+            )}
+            {removedName && (
+              <UndoNotice key={removedName} name={removedName} onUndo={onUndoRemove} />
+            )}
+          </div>
+
+          <CardRail
+            label="המוצרים בסל"
+            arrowsAt="8.25rem"
+            newestId={
+              basket.items.findLast((item) => item.trigger === 'requested')?.product.id ?? null
+            }
+          >
+            {basket.items.map((item) => (
+              <li key={item.product.id} className="w-[14rem] shrink-0 snap-start sm:w-60">
+                {/* Animated inside the item: moving the item itself shifts where the rail snaps. */}
+                <div className="card-in h-full">
+                  <Tilt>
+                    <ProductCard
+                      product={item.product}
+                      variant={item.selectedVariant}
+                      badge={badgeFor(item, basket, journey.outgrown)}
+                      reason={item.reason}
+                      quantity={item.quantity}
+                      targetSize={basket.targetSize}
+                      promotion={promotionOf(item.product)}
+                      onChangeQuantity={(quantity) =>
+                        onChangeQuantity(item.product.id, quantity)
+                      }
+                      onSelectVariant={(variant) => onSelectVariant(item.product.id, variant)}
+                      onRecolor={
+                        hasColors(item) ? () => setPicking({ item, mode: 'color' }) : undefined
+                      }
+                      onSwap={() => setPicking({ item, mode: 'any' })}
+                      onRemove={() => onRemoveItem(item)}
+                    />
+                  </Tilt>
+                </div>
+              </li>
+            ))}
+            <li className="w-44 shrink-0 snap-start sm:w-56">
+              <button
+                type="button"
+                onClick={() => setIsChatOpen(true)}
+                className="flex h-full min-h-48 w-full flex-col items-center justify-center gap-3 rounded-card border-2 border-dashed border-control p-4 text-center transition-colors hover:border-brand hover:bg-white"
+              >
+                <span className="grid size-14 place-items-center rounded-full bg-brand-tint text-brand">
+                  <Plus className="size-7" aria-hidden />
+                </span>
+                <span className="text-base font-bold text-brand">חסר משהו?</span>
+                <span className="text-sm">ספרו לנו ונמצא לכם</span>
+              </button>
+            </li>
+          </CardRail>
+          <p className="mt-3 text-xs text-ink-muted max-sm:order-2">
+            <FetchedAt iso={fetchedAt} />
+          </p>
+        </section>
+
+        <PromotionsSection
+          promotions={promotions}
+          customer={customer}
+          basket={basket}
+          catalog={catalog}
+          now={now}
+          onAdd={onAddDeal}
+        />
+
+        <GrowthPath
+          babyName={customer.babyName}
+          growth={basket.growth}
+          targetSize={basket.targetSize}
+          notice={sizeNotice}
+          onApplySize={onApplySize}
+        />
+
+        <JourneySection customer={customer} journey={journey} />
+      </div>
 
       {isChatOpen ? (
         <BasketChat

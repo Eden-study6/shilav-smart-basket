@@ -87,6 +87,45 @@ h2 {
 p {
   text-wrap: pretty;
 }
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+/* The browser's own surfaces, in the page's colours. */
+::selection {
+  background-color: var(--brand-tint-hover);
+  color: var(--text-primary);
+}
+html {
+  accent-color: var(--brand-cta);
+  caret-color: var(--brand-cta);
+  scrollbar-color: var(--border-control) transparent;
+}
+a {
+  text-decoration-thickness: from-font;
+}
+
+/*
+ * Sections are bands of colour across the whole window, so products are never a box
+ * inside a box. `--gutter` is the distance from the window to the content column.
+ */
+:root {
+  --gutter: max(1rem, calc((100vw - 72rem) / 2 + 1rem));
+}
+.band {
+  margin-inline: calc(-1 * var(--gutter));
+  padding-inline: var(--gutter);
+}
+/* A sideways row that runs off the edge of the window. */
+.rail {
+  margin-inline: calc(-1 * var(--gutter));
+  padding-inline: var(--gutter);
+  scroll-padding-inline: var(--gutter);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
 
 :focus-visible {
   outline: 2px solid var(--color-brand);
@@ -166,12 +205,13 @@ summary {
 
 /* Product cards: turn in when they join the basket, lean toward the mouse. */
 .card-in {
-  animation: card-in 0.6s cubic-bezier(0.2, 1.1, 0.4, 1) backwards;
+  animation: card-in 0.5s cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 @keyframes card-in {
   from {
     opacity: 0;
-    transform: perspective(1000px) rotateY(70deg) scale(0.92);
+    filter: blur(4px);
+    transform: perspective(1000px) rotateY(16deg) translateY(0.75rem);
   }
 }
 .tilt {
@@ -207,13 +247,13 @@ summary {
 
 /* The chat grows out of its button. */
 .chat-in {
-  animation: chat-in 0.35s cubic-bezier(0.2, 1.1, 0.4, 1);
+  animation: chat-in 0.3s cubic-bezier(0.16, 1, 0.3, 1);
   transform-origin: left bottom;
 }
 @keyframes chat-in {
   from {
     opacity: 0;
-    transform: scale(0.6) translateY(3rem);
+    transform: scale(0.85) translateY(1.5rem);
   }
 }
 
@@ -239,15 +279,18 @@ summary {
 }
 .size-ball-chosen {
   background-image: radial-gradient(circle at 28% 14%, rgb(255 255 255 / 0.5), transparent 24%);
-  animation: ball-hop 0.65s cubic-bezier(0.3, 0.7, 0.4, 1);
+  animation: ball-settle 0.45s cubic-bezier(0.16, 1, 0.3, 1);
 }
-@keyframes ball-hop {
-  35% {
-    transform: translateY(-1.1rem) scale(0.96, 1.05);
+@keyframes ball-settle {
+  from {
+    transform: scale(0.8);
   }
-  70% {
-    transform: translateY(0) scale(1.08, 0.92);
-  }
+}
+summary::-webkit-details-marker {
+  display: none;
+}
+details[open] > summary .chevron {
+  transform: rotate(180deg);
 }
 
 /* The parent's own switch; the system setting is handled by the query above. */

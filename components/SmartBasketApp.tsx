@@ -191,7 +191,7 @@ export function SmartBasketApp({
   };
 
   return (
-    <div data-motion={isMoving ? 'on' : 'off'} className="flex flex-1 flex-col">
+    <div data-motion={isMoving ? 'on' : 'off'} className="flex flex-1 flex-col overflow-x-clip">
       {activeView === 'basket' && basket.items.length > 0 && (
         <a
           href="#basket-summary"
