@@ -360,7 +360,7 @@ export function ParentBasketView({
         <button
           type="button"
           onClick={() => setIsChatOpen(true)}
-          className="size-ball fixed bottom-40 end-3 z-40 grid size-14 place-items-center rounded-full bg-brand text-white transition-colors hover:bg-brand-dark sm:bottom-6 sm:end-6"
+          className="fixed bottom-40 end-3 z-40 grid size-14 place-items-center rounded-full bg-white text-brand shadow-[0_8px_20px_-8px_rgba(31,27,28,0.35)] ring-1 ring-control transition-colors hover:bg-brand-tint sm:bottom-6 sm:end-6"
           aria-label="צ׳אט להוספת מוצרים"
         >
           <MessageCircle className="size-6" aria-hidden />
