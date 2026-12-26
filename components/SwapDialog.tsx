@@ -17,6 +17,7 @@ export function SwapDialog({
   options,
   mode,
   getVariant,
+  getSizeName,
   onPick,
   onClose,
 }: {
@@ -25,6 +26,7 @@ export function SwapDialog({
   mode: 'any' | 'color';
   /** The size this line would get with the given product. */
   getVariant: (product: Product) => ProductVariant | null;
+  getSizeName: (product: Product, variant: ProductVariant) => string;
   onPick: (product: Product) => void;
   onClose: () => void;
 }) {
@@ -51,6 +53,7 @@ export function SwapDialog({
           <Option
             product={product}
             variant={getVariant(product)}
+            getSizeName={getSizeName}
             showColor={isColorMode}
             onPick={() => onPick(product)}
           />
@@ -175,11 +178,13 @@ function ColorChip({
 function Option({
   product,
   variant,
+  getSizeName,
   showColor,
   onPick,
 }: {
   product: Product;
   variant: ProductVariant | null;
+  getSizeName: (product: Product, variant: ProductVariant) => string;
   showColor: boolean;
   onPick: () => void;
 }) {
@@ -208,7 +213,9 @@ function Option({
           <span className="ltr-nums text-base font-bold">
             {formatPrice(variant?.price ?? product.price)}
           </span>
-          {variant?.size && <span className="ltr-nums text-sm">{variant.size}</span>}
+          {variant?.size && (
+            <span className="ltr-nums text-sm">{getSizeName(product, variant)}</span>
+          )}
         </span>
       </span>
     </button>

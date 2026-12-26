@@ -1,3 +1,6 @@
+'use client';
+
+import { useRef } from 'react';
 import Image from 'next/image';
 import { CardRail } from '@/components/CardRail';
 import { ExternalLink, Plus } from 'lucide-react';
@@ -8,6 +11,7 @@ import {
   type Deal,
   type Promotion,
 } from '@/lib/promotions';
+import { sizeName } from '@/lib/engine';
 import type { CustomerProfile, GeneratedBasket, Product } from '@/lib/types';
 import { formatPrice } from '@/lib/utils';
 
@@ -30,6 +34,7 @@ export function PromotionsSection({
   now: Date;
   onAdd: (deal: Deal) => void;
 }) {
+  const title = useRef<HTMLHeadingElement>(null);
   const shown = promotionsNow(promotions, now)
     .map((promotion) => ({
       promotion,
@@ -44,7 +49,12 @@ export function PromotionsSection({
       aria-labelledby="deals-title"
       className="rounded-panel bg-deals px-5 py-6 ring-1 ring-inset ring-deals-line sm:px-8"
     >
-      <h2 id="deals-title" className="text-xl font-bold sm:text-2xl">
+      <h2
+        ref={title}
+        id="deals-title"
+        tabIndex={-1}
+        className="outline-none text-xl font-bold sm:text-2xl"
+      >
         מבצעים של שילב במידה של {customer.babyName}
       </h2>
       {shown.map(({ promotion, deals, already }) => (
@@ -94,12 +104,21 @@ export function PromotionsSection({
                   {deal.product.name}
                 </span>
                 <span className="mt-1 block px-1 pb-2 text-sm">
-                  <strong className="ltr-nums">{formatPrice(deal.variant.price)}</strong>, מידה{' '}
-                  <span className="ltr-nums">{deal.variant.size}</span>
+                  <strong className="ltr-nums">{formatPrice(deal.variant.price)}</strong>
+                  <span className="block whitespace-nowrap">
+                    מידה{' '}
+                    <span className="ltr-nums">
+                      {sizeName(deal.product, deal.variant, basket.targetSize)}
+                    </span>
+                  </span>
                 </span>
                 <button
                   type="button"
-                  onClick={() => onAdd(deal)}
+                  onClick={() => {
+                    onAdd(deal);
+                    // The card leaves the row, so keep keyboard users in this section.
+                    title.current?.focus({ preventScroll: true });
+                  }}
                   aria-label={`הוספה לסל: ${deal.product.name}`}
                   className="mt-auto flex min-h-11 items-center justify-center gap-1.5 rounded-full border-[1.5px] border-brand bg-white text-sm font-bold text-brand transition-colors hover:bg-brand hover:text-white"
                 >

@@ -190,12 +190,15 @@ function ageFromText(title: string, text: string): AgeRange | null {
   if (years) return { minMonths: Number(years[1]) * 12, maxMonths: 999 };
   if (/מגיל שנה/.test(text)) return { minMonths: 12, maxMonths: 999 };
   if (/מגיל שנתיים/.test(text)) return { minMonths: 24, maxMonths: 999 };
-  if (/מגיל לידה|גיל לידה|מגיל 0(?!\d)|מהלידה/.test(text)) return { minMonths: 0, maxMonths: 999 };
+  if (/מגיל לידה|גיל לידה|מגיל 0(?!\d)|מהלידה/.test(text))
+    return { minMonths: 0, maxMonths: 999 };
   return null;
 }
 
-const SUMMER = /קיץ|קיצי|שרוול(?:ים)? קצר|מכנסי?י?ם? (?:\S+ )?קצר|אוברול קצר|סנדל|רחב שוליים|כובע דלי/;
-const WINTER = /חורף|חורפי|פוטר|פליז|מחמם|מחממת|פרוו|צמריר|חרמונית|כיסוי אוזניים|מעיל|סרוג|סריג סוודר|סוודר/;
+const SUMMER =
+  /קיץ|קיצי|שרוול(?:ים)? קצר|מכנסי?י?ם? (?:\S+ )?קצר|אוברול קצר|סנדל|רחב שוליים|כובע דלי/;
+const WINTER =
+  /חורף|חורפי|פוטר|פליז|מחמם|מחממת|פרוו|צמריר|חרמונית|כיסוי אוזניים|מעיל|סרוג|סריג סוודר|סוודר/;
 
 function inferSeason(text: string, tags: string[]): Season | null {
   const summer = SUMMER.test(text) || tags.some((tag) => /^summer_?\d+/i.test(tag));
@@ -211,8 +214,13 @@ function inferLength(text: string): 'short' | 'long' | undefined {
 }
 
 /** Hebrew "לבנות"/"לבנים" also mean "white", so only unambiguous words count. */
-const inferGender = (text: string): Gender | null =>
-  /לילדות|לתינוקת/.test(text) ? 'girl' : /יוניסקס/.test(text) ? 'unisex' : null;
+const inferGender = (name: string, text: string): Gender | null =>
+  // Ruffles, bows and dresses: the store files them for girls without saying so in words.
+  /לילדות|לתינוקת/.test(text) || /וולן|וולנים|פפיונים|שמלה|שמלת|חצאית|טוטו/.test(name)
+    ? 'girl'
+    : /יוניסקס/.test(text)
+      ? 'unisex'
+      : null;
 
 /** Units in a multipack, so a five-pack is not suggested twice. */
 function inferPackSize(title: string): number {
@@ -307,7 +315,7 @@ export function normalizeProduct(raw: unknown, category: ProductCategory): Produ
     variants,
     ageRange,
     season: inferSeason(text, tags),
-    gender: inferGender(text),
+    gender: inferGender(name, text),
     garmentLength: SIZED_CATEGORIES.has(category) ? inferLength(text) : undefined,
     materials: [
       ...(/כותנה/.test(text) ? ['כותנה'] : []),

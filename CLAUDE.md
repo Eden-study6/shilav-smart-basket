@@ -19,6 +19,10 @@ changes size and undoes, always from the live catalog. Vocabulary lives in `TOPI
 Set by conversion research: attention falls sharply after the first two screens, extra costs are the top
 reason carts are abandoned, and too many recommendations lower purchases. Hence a short hero, then the
 products with free-shipping progress, promotions while the parent is adding, sizes, and folded history. One purchase action only, in the sticky bar.
+On a phone the first product must show above the sticky bar, so the checklist follows the cards there.
+Sizes are named "68 (3-6m)" through `sizeName`: the page's size with the store's own name beside it.
+Parent edits are kept per child in this browser (`lib/savedBasket.ts`): ids and quantities only, rebuilt from
+live products. Items in a promotion are tagged, and the total says it is before the store's discount.
 Shilav's shipping terms live in `lib/shipping.ts`; keep them in step with the store. Browsing the full
 catalog happens on Shilav's site, not here.
 

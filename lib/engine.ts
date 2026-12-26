@@ -790,6 +790,35 @@ export function selectItemVariant(
   });
 }
 
+export const MAX_QUANTITY = 10;
+
+/** Set how many units of one line to buy. Pure. */
+export function setItemQuantity(
+  basket: GeneratedBasket,
+  productId: string,
+  quantity: number,
+): GeneratedBasket {
+  const safe = Math.max(1, Math.min(MAX_QUANTITY, Math.round(quantity)));
+  return withRecalculatedTotals({
+    ...basket,
+    items: basket.items.map((item) =>
+      item.product.id === productId ? { ...item, quantity: safe, parentAdjusted: true } : item,
+    ),
+  });
+}
+
+/**
+ * Size as the page speaks of it, with the store's own name beside it: "68 (3-6m)".
+ * Only the store's name when the line is not in the basket's size.
+ */
+export function sizeName(product: Product, variant: ProductVariant, target: SizeCode): string {
+  const isTarget =
+    variant.ageRange !== null &&
+    variant.size !== target &&
+    chooseVariant(product, target).variant?.id === variant.id;
+  return isTarget ? `${target} (${variant.size})` : (variant.size ?? '');
+}
+
 /** Take one line out of the basket. Pure. */
 export function removeItem(basket: GeneratedBasket, productId: string): GeneratedBasket {
   return withRecalculatedTotals({

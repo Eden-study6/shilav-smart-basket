@@ -61,7 +61,9 @@ export function getJourney(
     b.purchaseDate.localeCompare(a.purchaseDate),
   );
   const name = customer.babyName;
-  const toSize = basket.growth.currentSize;
+  // The parent's pick when there is one, so the top of the page matches the basket.
+  const toSize = basket.targetSize;
+  const isPicked = toSize !== basket.growth.currentSize;
 
   const lastClothes = history.find((purchase) => purchase.size !== null);
   const lastSize = lastClothes?.size ?? null;
@@ -77,7 +79,9 @@ export function getJourney(
   const memory = fromSize
     ? `רק ב${seasonName(boughtIn ?? now)} הבגדים היו קטנים יותר, והנה ${age}.`
     : `והנה ${age}.`;
-  const headline = `${memory} בחרנו ${forChild(customer)} סל ל${toSeason}, ${seasonCare(customer, now)}.${fromSize ? ` ${rightSize(customer)}` : ''}`;
+  const headline = isPicked
+    ? `והנה ${age}. התאמנו ${forChild(customer)} את הסל ל${toSeason} למידה ${toSize}, כמו שבחרתם.`
+    : `${memory} בחרנו ${forChild(customer)} סל ל${toSeason}, ${seasonCare(customer, now)}.${fromSize ? ` ${rightSize(customer)}` : ''}`;
 
   const { nextSize, monthsToNextSize } = basket.growth;
   const sizeText =

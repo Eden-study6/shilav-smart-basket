@@ -122,7 +122,7 @@ export function GrowthPath({
                     'size-ball relative grid place-items-center rounded-full font-display font-bold ring-4 ring-white transition-colors',
                     isTarget && 'size-ball-chosen',
                     band.code.length > 4 && band.code !== '50-56'
-                      ? 'text-[0.625rem]'
+                      ? 'text-[0.6875rem] tracking-tight'
                       : isWordCode
                         ? 'text-xs'
                         : 'text-lg',

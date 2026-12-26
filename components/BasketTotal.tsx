@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { ExternalLink, RefreshCw } from 'lucide-react';
+import { Check, ExternalLink, RefreshCw } from 'lucide-react';
 import { CountUp } from '@/components/CountUp';
 import { checkLive, type LiveCheck } from '@/lib/liveCheck';
 import { cartLink } from '@/lib/shilavCatalog';
@@ -12,6 +12,8 @@ import { cn, formatPrice } from '@/lib/utils';
 type Action = 'verify' | 'checkout';
 
 interface Outcome {
+  /** The basket it was read for; any later change makes it stale. */
+  itemsKey: string;
   /** One line per item that is not as shown. */
   problems: string[];
   /** Cart with whatever can still be ordered, offered when something changed. */
@@ -43,14 +45,29 @@ const checkItems = (
  * Sticky total with two actions: re-check prices and stock, or send the whole
  * basket to Shilav's own cart. Payment always happens on their site.
  */
-export function BasketTotal({ basket }: { basket: GeneratedBasket }) {
+export function BasketTotal({
+  basket,
+  addedName,
+  hasPromotion,
+}: {
+  basket: GeneratedBasket;
+  /** Product that was just added from further down the page. */
+  addedName: string | null;
+  /** True when the store will take a promotion off some of these prices. */
+  hasPromotion: boolean;
+}) {
+  const itemsKey = basket.items
+    .map((item) => `${item.product.id}:${item.selectedVariant?.id ?? ''}:${item.quantity}`)
+    .join('|');
   const [running, setRunning] = useState<Action | null>(null);
-  const [outcome, setOutcome] = useState<Outcome | null>(null);
+  const [lastOutcome, setOutcome] = useState<Outcome | null>(null);
+  const outcome = lastOutcome?.itemsKey === itemsKey ? lastOutcome : null;
   const withoutSize = basket.items.filter((item) => !item.selectedVariant);
 
   const run = async (action: Action) => {
     if (action === 'checkout' && withoutSize.length > 0) {
       setOutcome({
+        itemsKey,
         problems: withoutSize.map(
           (item) => `${item.product.name}: צריך לבחור מידה בכרטיס המוצר.`,
         ),
@@ -82,6 +99,7 @@ export function BasketTotal({ basket }: { basket: GeneratedBasket }) {
       .map(({ item }) => item);
     const offerLink = action === 'checkout' && orderable.length > 0;
     setOutcome({
+      itemsKey,
       problems,
       link: offerLink ? toCart(orderable) : null,
       linkCount: orderable.length,
@@ -92,10 +110,26 @@ export function BasketTotal({ basket }: { basket: GeneratedBasket }) {
 
   return (
     <section
+      id="basket-summary"
+      tabIndex={-1}
       aria-label="סיכום הסל"
-      className="sticky bottom-3 z-30 mx-auto max-w-3xl rounded-[2rem] bg-white p-3 shadow-[0_10px_34px_-6px_rgba(31,27,28,0.28)] ring-1 ring-line"
+      className="sticky bottom-3 z-30 mx-auto max-w-3xl rounded-[2rem] bg-white p-2.5 outline-none sm:p-3 shadow-[0_10px_34px_-6px_rgba(31,27,28,0.28)] ring-1 ring-line"
     >
       <div role="status">
+        {addedName && !outcome && (
+          <div className="flex items-center justify-between gap-3 px-2 pb-1.5 text-sm">
+            <p className="flex min-w-0 items-center gap-2 font-medium text-trust">
+              <Check className="size-4 shrink-0" strokeWidth={3} aria-hidden />
+              <span className="line-clamp-2">נוסף לסל: {addedName}</span>
+            </p>
+            <a
+              href="#items-title"
+              className="flex min-h-11 shrink-0 items-center px-2 font-bold text-brand underline underline-offset-4"
+            >
+              לסל שלי
+            </a>
+          </div>
+        )}
         {outcome && (
           <div className="max-h-40 overflow-y-auto px-3 pb-3 pt-1 text-sm leading-relaxed">
             {outcome.problems.length > 0 ? (
@@ -123,52 +157,59 @@ export function BasketTotal({ basket }: { basket: GeneratedBasket }) {
         )}
       </div>
 
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="px-3">
-          <p className="flex flex-wrap items-baseline gap-x-2 text-sm">
-            <span>
-              סה״כ{' '}
-              <span
-                data-testid="total"
-                className="ltr-nums font-display text-xl font-bold text-ink"
-              >
-                <CountUp value={basket.totalPrice} />
-              </span>
+      <div className="flex items-center justify-between gap-2 max-sm:flex-wrap sm:gap-3">
+        <div className="shrink-0 ps-2 sm:ps-3">
+          <p className="flex flex-wrap items-baseline gap-x-1.5 text-sm text-ink-muted">
+            <span className="max-sm:sr-only">סה״כ</span>
+            <span
+              data-testid="total"
+              className="ltr-nums font-display text-lg font-bold text-ink sm:text-xl"
+            >
+              <CountUp value={basket.totalPrice} />
             </span>
           </p>
           <p
             className={cn(
-              'mt-0.5 text-xs',
+              'text-xs leading-tight',
               hasFreeShipping ? 'font-medium text-trust' : 'text-ink-muted',
             )}
           >
             {hasFreeShipping ? 'המשלוח חינם' : `ועוד ${formatPrice(SHIPPING_PRICE)} משלוח`}
           </p>
+          {hasPromotion && (
+            <p className="mt-0.5 text-xs leading-tight text-ink-muted">לפני הנחת מבצע</p>
+          )}
         </div>
-        <div className="grid grid-cols-[auto_1fr] gap-2">
+        <div className="flex gap-2 max-sm:ms-auto sm:shrink-0">
           <button
             type="button"
             onClick={() => run('verify')}
             disabled={running !== null}
-            className="flex min-h-12 items-center justify-center gap-2 rounded-full bg-brand-tint px-4 text-sm font-bold text-brand transition-colors hover:bg-brand-tint-hover disabled:opacity-70"
+            className="flex min-h-12 items-center justify-center gap-2 rounded-full bg-brand-tint px-4 text-sm font-bold text-brand transition-colors hover:bg-brand-tint-hover disabled:opacity-70 max-sm:flex-col max-sm:gap-0 max-sm:px-2.5 max-sm:text-xs max-[374px]:px-1.5"
           >
             <RefreshCw
-              className={cn('hidden size-4 sm:block', running === 'verify' && 'animate-spin')}
+              className={cn('size-4 shrink-0', running === 'verify' && 'animate-spin')}
               aria-hidden
             />
-            {running === 'verify' ? 'בודקים…' : 'בדיקת מחיר ומלאי'}
+            {running === 'verify' ? (
+              'בודקים…'
+            ) : (
+              <span>
+                <span className="max-sm:sr-only">בדיקת </span>מחיר ומלאי
+              </span>
+            )}
           </button>
           <button
             type="button"
             onClick={() => run('checkout')}
             disabled={running !== null}
-            className="flex min-h-12 items-center justify-center gap-2 rounded-full bg-brand px-4 text-sm font-bold text-white shadow-[0_8px_18px_-6px_rgba(143,21,54,0.6)] transition-colors hover:bg-brand-dark disabled:opacity-70 sm:px-6"
+            className="flex min-h-12 items-center justify-center gap-2 rounded-full bg-brand px-3.5 text-sm font-bold leading-tight max-[374px]:max-w-20 max-[374px]:px-2.5 text-white shadow-[0_8px_18px_-6px_rgba(143,21,54,0.6)] transition-colors hover:bg-brand-dark disabled:opacity-70 sm:px-6"
           >
             {running === 'checkout' ? (
               'מכינים את הסל…'
             ) : (
-              <span className="whitespace-nowrap">
-                <span className="max-sm:hidden">הכול </span>לסל ולתשלום בשילב
+              <span>
+                <span className="max-sm:hidden">הכול לסל ו</span>לתשלום בשילב
               </span>
             )}
             <ExternalLink className="hidden size-4 sm:block" aria-hidden />

@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useSyncExternalStore } from 'react';
 import { AdminDashboard } from '@/components/admin/AdminDashboard';
 import { AdminLogin } from '@/components/AdminLogin';
 import type { ChatMessage } from '@/components/BasketChat';
@@ -25,9 +25,11 @@ import {
   removeItem,
   replaceItem,
   selectItemVariant,
+  setItemQuantity,
   updateBasketSizes,
 } from '@/lib/engine';
 import type { Promotion } from '@/lib/promotions';
+import { nothingSaved, restoreBasket, saveBasket, savedAtLoad } from '@/lib/savedBasket';
 import { useMotion } from '@/lib/useMotion';
 import type {
   Campaign,
@@ -38,6 +40,9 @@ import type {
   ProductCategory,
   SizeCode,
 } from '@/lib/types';
+
+const ADDED_NOTICE_MS = 6_000;
+const neverChanges = () => () => {};
 
 /** Recorded on every campaign decision in the audit trail. */
 const REVIEWER = 'מנהלת שיווק (הדגמה)';
@@ -68,8 +73,11 @@ export function SmartBasketApp({
   const [isAdmin, setIsAdmin] = useState(false);
   const [activeCustomerId, setActiveCustomerId] = useState(customers[0].id);
 
-  /** Parent edits (size override, natural-language swaps) layer over the engine output. */
-  const [editedBasket, setEditedBasket] = useState<GeneratedBasket | null>(null);
+  /**
+   * Parent edits layer over the engine output, per child. `null` means back to the
+   * recommendation; a missing entry means untouched in this visit.
+   */
+  const [edits, setEdits] = useState<Record<string, GeneratedBasket | null | undefined>>({});
   /** Basket as it was before the last removal, for undo. */
   const [removal, setRemoval] = useState<{ name: string; before: GeneratedBasket } | null>(
     null,
@@ -79,6 +87,14 @@ export function SmartBasketApp({
   const [campaigns, setCampaigns] = useState<Campaign[]>(() =>
     detectAllCampaigns({ now: new Date(nowIso), customers, catalog }),
   );
+  /** Part of the store may arrive on a second try; proposals nobody touched follow it. */
+  const [detectedFrom, setDetectedFrom] = useState(catalog);
+  if (detectedFrom !== catalog) {
+    setDetectedFrom(catalog);
+    if (campaigns.every((campaign) => campaign.audit.length === 1)) {
+      setCampaigns(detectAllCampaigns({ now, customers, catalog }));
+    }
+  }
   const [adminNotice, setAdminNotice] = useState<{
     campaignId: string;
     text: string;
@@ -90,24 +106,44 @@ export function SmartBasketApp({
     () => generateBasket(customer, { now, catalog }),
     [customer, now, catalog],
   );
-  const basket = editedBasket ?? baseBasket;
+  const saved = useSyncExternalStore(neverChanges, savedAtLoad, nothingSaved);
+  const restored = useMemo(
+    // A half-loaded store would make saved products look sold out.
+    () =>
+      failedCategories.length > 0
+        ? null
+        : restoreBasket(saved[customer.id], baseBasket, catalog, now),
+    [saved, customer.id, baseBasket, catalog, now, failedCategories.length],
+  );
+  const edited = edits[customer.id];
+  const basket =
+    edited === undefined ? (restored?.basket ?? baseBasket) : (edited ?? baseBasket);
+  const [added, setAdded] = useState<{ name: string } | null>(null);
 
   /** Basket before the parent began trying sizes, so no size change is lossy. */
   const [sizeOrigin, setSizeOrigin] = useState<GeneratedBasket | null>(null);
   const [sizeNotice, setSizeNotice] = useState<string | null>(null);
 
   /** Every edit but a removal makes the old undo point stale. */
-  const applyBasket = (next: GeneratedBasket | null) => {
-    setEditedBasket(next);
+  const forgetSteps = () => {
     setRemoval(null);
     setSizeOrigin(null);
     setSizeNotice(null);
+    setAdded(null);
     setChatMemory((memory) => ({ ...memory, before: null }));
+  };
+  const keepBasket = (next: GeneratedBasket | null) => {
+    setEdits((all) => ({ ...all, [customer.id]: next }));
+    saveBasket(customer.id, next);
+  };
+  const applyBasket = (next: GeneratedBasket | null) => {
+    keepBasket(next);
+    forgetSteps();
   };
 
   const selectCustomer = (id: string) => {
     setActiveCustomerId(id);
-    applyBasket(null);
+    forgetSteps(); // each child keeps the basket as the parent left it
     setMessages([]);
     setChatMemory(EMPTY_MEMORY);
   };
@@ -156,6 +192,14 @@ export function SmartBasketApp({
 
   return (
     <div data-motion={isMoving ? 'on' : 'off'} className="flex flex-1 flex-col">
+      {activeView === 'basket' && basket.items.length > 0 && (
+        <a
+          href="#basket-summary"
+          className="sr-only focus:not-sr-only focus:fixed focus:start-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-white focus:px-5 focus:py-3 focus:font-bold focus:text-brand"
+        >
+          ישר לסיכום ולתשלום
+        </a>
+      )}
       <SiteHeader
         activeView={activeView}
         onChangeView={setActiveView}
@@ -187,14 +231,18 @@ export function SmartBasketApp({
             onSelectVariant={(productId, variant) =>
               applyBasket(selectItemVariant(basket, productId, variant))
             }
+            onChangeQuantity={(productId, quantity) =>
+              applyBasket(setItemQuantity(basket, productId, quantity))
+            }
             onReplaceItem={(productId, product) =>
               applyBasket(replaceItem(basket, productId, product))
             }
             onRemoveItem={(item) => {
               setRemoval({ name: item.product.name, before: basket });
-              setEditedBasket(removeItem(basket, item.product.id));
+              keepBasket(removeItem(basket, item.product.id));
               setSizeOrigin(null);
               setSizeNotice(null);
+              setAdded(null);
             }}
             removedName={removal?.name ?? null}
             onUndoRemove={() => removal && applyBasket(removal.before)}
@@ -204,13 +252,23 @@ export function SmartBasketApp({
             onSendChat={sendChat}
             onAddOption={addOption}
             promotions={promotions}
-            onAddDeal={(deal) => applyBasket(addFromChat(basket, { ...deal, state: 'option' }))}
+            onAddDeal={(deal) => {
+              applyBasket(addFromChat(basket, { ...deal, state: 'option' }));
+              const notice = { name: deal.product.name };
+              setAdded(notice);
+              setTimeout(
+                () => setAdded((shown) => (shown === notice ? null : shown)),
+                ADDED_NOTICE_MS,
+              );
+            }}
+            addedName={added?.name ?? null}
+            goneNames={edited === undefined ? (restored?.gone ?? []) : []}
             onReset={() => {
               applyBasket(null);
               say({ from: 'basket', text: 'הסל חזר להמלצה המקורית.' });
             }}
             sizeNotice={sizeNotice}
-            isEdited={editedBasket !== null}
+            isEdited={basket !== baseBasket}
             fetchedAt={fetchedAt}
             failedCategories={failedCategories}
           />

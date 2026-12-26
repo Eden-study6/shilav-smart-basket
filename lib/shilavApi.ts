@@ -148,7 +148,7 @@ const cachedPage = unstable_cache(
     void window; // part of the key only
     return fetchCollectionPage(category, handle, page);
   },
-  ['shilav-collection-v4'],
+  ['shilav-collection-v5'],
   { revalidate: CACHE_MS / 1000 },
 );
 

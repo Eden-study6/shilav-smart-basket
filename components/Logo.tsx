@@ -1,8 +1,8 @@
 /** Own mark: a round basket with a baby's smile. Deliberately not Shilav's logo. */
 export function Logo() {
   return (
-    <span className="flex items-center gap-3">
-      <svg viewBox="0 0 48 48" className="size-12 shrink-0 sm:size-14" aria-hidden>
+    <span className="flex items-center gap-1.5 sm:gap-3">
+      <svg viewBox="0 0 48 48" className="size-11 shrink-0 sm:size-14" aria-hidden>
         <circle cx="24" cy="24" r="24" className="fill-brand" />
         <path
           d="M15 21a9 9 0 0 1 18 0"
@@ -25,8 +25,8 @@ export function Logo() {
           className="stroke-brand"
         />
       </svg>
-      <span className="font-display text-2xl font-bold leading-none text-brand sm:text-3xl">
-        הסל החכם שלי
+      <span className="font-display text-base font-bold min-[22.5rem]:text-lg leading-[1.05] text-brand sm:text-3xl sm:leading-none">
+        <span className="max-sm:block">הסל החכם</span> שלי
       </span>
     </span>
   );

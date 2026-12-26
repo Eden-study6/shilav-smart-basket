@@ -84,6 +84,10 @@ h2 {
   font-family: var(--font-display);
 }
 
+p {
+  text-wrap: pretty;
+}
+
 :focus-visible {
   outline: 2px solid var(--color-brand);
   outline-offset: 2px;
@@ -221,6 +225,11 @@ summary {
     0 30px 45px -22px rgb(143 21 54 / 0.55);
 }
 
+/* Hero pills: depth without a highlight, which would wash out the words. */
+.pill-lift {
+  box-shadow: 0 9px 12px -7px rgb(77 77 77 / 0.45);
+}
+
 /* Size path: glossy balls. The highlight stays off the number in the middle. */
 .size-ball {
   background-image: radial-gradient(circle at 30% 20%, rgb(255 255 255 / 0.75), transparent 34%);
@@ -229,6 +238,7 @@ summary {
     0 9px 12px -7px rgb(77 77 77 / 0.45);
 }
 .size-ball-chosen {
+  background-image: radial-gradient(circle at 28% 14%, rgb(255 255 255 / 0.5), transparent 24%);
   animation: ball-hop 0.65s cubic-bezier(0.3, 0.7, 0.4, 1);
 }
 @keyframes ball-hop {

@@ -21,7 +21,7 @@ function Change({
     isSmall ? 'px-3 py-1 text-sm' : 'px-2.5 py-1.5 text-sm sm:px-4 sm:py-2 sm:text-lg',
   );
   return (
-    <span className="flex items-center gap-1.5">
+    <span className="flex flex-wrap items-center gap-1.5">
       <span className="sr-only">{label}: </span>
       {from && (
         <>
@@ -29,7 +29,7 @@ function Change({
           <ArrowLeft className="size-4 text-brand" aria-label="ועכשיו" />
         </>
       )}
-      <span className={cn(pill, 'bg-brand text-white', !isSmall && 'size-ball')}>{to}</span>
+      <span className={cn(pill, 'bg-brand text-white', !isSmall && 'pill-lift')}>{to}</span>
     </span>
   );
 }

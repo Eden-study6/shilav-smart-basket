@@ -1,7 +1,8 @@
-import { Palette, Repeat2, Trash2, type LucideIcon } from 'lucide-react';
+import { Minus, Palette, Plus, Repeat2, Tag, Trash2, type LucideIcon } from 'lucide-react';
 import { ProductImage } from '@/components/ProductImage';
+import { MAX_QUANTITY, sizeName } from '@/lib/engine';
 import { productLink } from '@/lib/shilavCatalog';
-import type { Product, ProductCategory, ProductVariant } from '@/lib/types';
+import type { Product, ProductCategory, ProductVariant, SizeCode } from '@/lib/types';
 import { cn, formatPrice } from '@/lib/utils';
 
 /** Where a missing age is worth a warning; a towel or a wipe has none to state. */
@@ -20,6 +21,11 @@ interface ProductCardProps {
   /** Why the engine picked it. */
   reason: string;
   quantity: number;
+  /** Size the basket is built for, named beside the store's own size. */
+  targetSize: SizeCode;
+  /** Title of the store promotion this product takes part in. */
+  promotion?: string;
+  onChangeQuantity: (quantity: number) => void;
   onSelectVariant: (variant: ProductVariant) => void;
   /** Omitted when no other colour is in stock. */
   onRecolor?: () => void;
@@ -37,6 +43,9 @@ export function ProductCard({
   badge,
   reason,
   quantity,
+  targetSize,
+  promotion,
+  onChangeQuantity,
   onSelectVariant,
   onRecolor,
   onSwap,
@@ -86,12 +95,13 @@ export function ProductCard({
               {formatPrice(originalPrice)}
             </s>
           )}
-          {quantity > 1 && (
-            <span className="text-sm font-normal text-ink-muted">
-              × <span className="ltr-nums">{quantity}</span>
-            </span>
-          )}
         </p>
+        {promotion && (
+          <p className="mt-1 flex items-start gap-1.5 text-xs font-medium leading-snug text-trust">
+            <Tag className="mt-px size-3.5 shrink-0" aria-hidden />
+            <span>במבצע: {promotion}</span>
+          </p>
+        )}
 
         {sized.length > 0 && (
           <select
@@ -109,21 +119,47 @@ export function ProductCard({
             {!variant && <option value="">בחרו מידה</option>}
             {sized.map((entry) => (
               <option key={entry.id} value={entry.id}>
-                מידה {entry.size}
+                מידה {sizeName(product, entry, targetSize)}
               </option>
             ))}
           </select>
         )}
 
-        <details className="mt-2 text-sm">
-          <summary className="flex min-h-9 items-center font-bold text-brand">
+        <div className="mt-2 flex items-center justify-between text-sm">
+          <span aria-hidden>כמות</span>
+          <div role="group" aria-label={`כמות: ${product.name}`} className="flex items-center">
+            <QuantityButton
+              label="פחות אחד"
+              icon={Minus}
+              isDisabled={quantity <= 1}
+              onClick={() => onChangeQuantity(quantity - 1)}
+            />
+            <span
+              className="ltr-nums min-w-6 text-center text-base font-bold"
+              aria-live="polite"
+            >
+              {quantity}
+            </span>
+            <QuantityButton
+              label="עוד אחד"
+              icon={Plus}
+              isDisabled={quantity >= MAX_QUANTITY}
+              onClick={() => onChangeQuantity(quantity + 1)}
+            />
+          </div>
+        </div>
+
+        <details className="text-sm">
+          <summary className="flex min-h-11 items-center font-bold text-brand">
             למה זה בסל?
           </summary>
           <p className="rounded-2xl bg-deals px-3 py-2.5 leading-relaxed">{reason}</p>
         </details>
         {!product.ageRange && AGE_MATTERS.has(product.category) && (
           <p className="mt-2 text-xs text-ink-muted">
-            שילב לא מציינת גיל מתאים בנתוני המוצר. כדאי לבדוק בעמוד המוצר.
+            {sized.length > 0
+              ? 'שילב לא מציינת גיל מתאים בנתוני המוצר. כדאי לבדוק בעמוד המוצר.'
+              : 'שילב לא מציינת גיל או מידה בנתוני המוצר. כדאי לבדוק בעמוד המוצר.'}
           </p>
         )}
 
@@ -151,6 +187,32 @@ export function ProductCard({
         </div>
       </div>
     </article>
+  );
+}
+
+function QuantityButton({
+  label,
+  icon: Icon,
+  isDisabled,
+  onClick,
+}: {
+  label: string;
+  icon: LucideIcon;
+  isDisabled: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      disabled={isDisabled}
+      onClick={onClick}
+      className="group grid size-11 place-items-center disabled:opacity-40"
+    >
+      <span className="grid size-8 place-items-center rounded-full ring-1 ring-inset ring-control transition-colors group-enabled:group-hover:bg-brand-tint">
+        <Icon className="size-4 text-brand" aria-hidden />
+      </span>
+    </button>
   );
 }
 
